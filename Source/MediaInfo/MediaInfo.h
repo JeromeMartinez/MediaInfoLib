@@ -256,6 +256,9 @@ private :
 /// the option CharSet set to UTF-8, as the narrow functions of the C interface (MediaInfoA_*), MediaInfoW with wide strings (the strings of the
 /// library with Unicode). The CharSet option of MediaInfoA is independent from the one of the C interface: Option() for this object,
 /// Option_Static() for the next objects and the static functions. The strings are given and returned up to their first NUL character.
+/// The option FileName_System of MediaInfoA (and of the narrow functions of the C interface) gives the name of a file for the narrow
+/// functions of the system (e.g. to create it) as the library gives it to the system: the same name, except where the system has another
+/// encoding for the names of the files (e.g. UTF-8 on macOS with a locale in another encoding).
 //***************************************************************************
 
 class MEDIAINFO_EXP MediaInfoA
