@@ -507,10 +507,10 @@ jobs:
           set Includes=/I%Source% /I%Source%\ThirdParty\aes-gladman /I%Source%\ThirdParty\hmac-gladman /I%Source%\ThirdParty\sha1-gladman /I%Source%\ThirdParty\sha2-gladman /I%Source%\ThirdParty\md5 /I%Source%\ThirdParty\base64 /I%Source%\ThirdParty /I%CD%\ZenLib\Source /I%CD%\zlib /I%CD%\brotli\c\include
           set Test=MediaInfoLib\Project\GNU\Library\test
           rem Test program for the code page of the system (cp1252) and with the code page of its manifest, which initializes WinRT as an application
-          rem does it: with Unicode with the C API of MediaInfoDLL.cpp, without Unicode only linked (C++ classes, the names given as the bytes of
-          rem the code page which are also UTF-8 text are read as UTF-8 with UWP, not as the existing name)
+          rem does it, with the C API of MediaInfoDLL.cpp: without Unicode only linked (the names given as the bytes of the code page which are
+          rem also UTF-8 text are read as UTF-8 with UWP, not as the existing name)
           cl /nologo /EHsc /O1 %Flags% /DUNICODE /D_UNICODE %Includes% /Fobuild_uwp_yes\ /Febuild_uwp_yes\mil_filename_1252.exe %Test%\Source\filename.cpp %Source%\MediaInfoDLL\MediaInfoDLL.cpp build_uwp_yes\MediaInfoLib_UWP.lib build_uwp_yes\ZenLib_UWP.lib build_uwp_yes\zlibuwp.lib build_uwp_yes\brotliuwp.lib runtimeobject.lib || exit /b 1
-          cl /nologo /EHsc /O1 %Flags% %Includes% /Fobuild_uwp_no\ /Febuild_uwp_no\mil_filename.exe %Test%\Source\filename.cpp build_uwp_no\MediaInfoLib_UWP.lib build_uwp_no\ZenLib_UWP.lib build_uwp_no\zlibuwp.lib build_uwp_no\brotliuwp.lib runtimeobject.lib || exit /b 1
+          cl /nologo /EHsc /O1 %Flags% %Includes% /Fobuild_uwp_no\ /Febuild_uwp_no\mil_filename.exe %Test%\Source\filename.cpp %Source%\MediaInfoDLL\MediaInfoDLL.cpp build_uwp_no\MediaInfoLib_UWP.lib build_uwp_no\ZenLib_UWP.lib build_uwp_no\zlibuwp.lib build_uwp_no\brotliuwp.lib runtimeobject.lib || exit /b 1
           for %%c in (65001 932) do (
             copy /y build_uwp_yes\mil_filename_1252.exe build_uwp_yes\mil_filename_%%c.exe >nul
             mt -nologo -manifest %Test%\codepage_%%c.manifest -outputresource:build_uwp_yes\mil_filename_%%c.exe;1 || exit /b 1
