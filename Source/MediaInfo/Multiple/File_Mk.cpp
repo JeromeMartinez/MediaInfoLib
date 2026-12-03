@@ -965,10 +965,11 @@ void File_Mk::Streams_Finish()
                             Utc=Item2->second;
                             Item->second.erase(Item2);
                         }
-                        if (Utc>=Hutc)
+                        Ztring WritingApp=Retrieve(Stream_General, 0, "Encoded_Application");
+                        if (Hutc.empty() ? (App.empty() || App==WritingApp) : Utc>=Hutc) // Without muxing date (e.g. FFmpeg copying the tags of the source file), only the writing application can be compared
                             Tags_Verified=true;
                         else
-                            Fill(StreamKind_Last, StreamPos_Last, "Statistics Tags Issue", App + __T(' ') + Utc + __T(" / ") + Retrieve(Stream_General, 0, "Encoded_Application") + __T(' ') + Hutc);
+                            Fill(StreamKind_Last, StreamPos_Last, "Statistics Tags Issue", App + __T(' ') + Utc + __T(" / ") + WritingApp + (Hutc.empty() ? Ztring() : (__T(' ') + Hutc)));
                     }
                     Ztring TempTag;
 
