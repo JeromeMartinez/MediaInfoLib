@@ -4284,6 +4284,15 @@ void File_Mk::Segment_Tracks_TrackEntry_Video_Projection_ProjectionPoseRoll()
         if (Segment_Info_Count>1)
             return; //First element has the priority
         Fill(StreamKind_Last, StreamPos_Last, "Spatial PoseRoll", Value);
+        if (Value && StreamKind_Last==Stream_Video && Retrieve_Const(Stream_Video, StreamPos_Last, "Spatial ProjectionType").empty()) //Rectangular projection
+        {
+            //ProjectionPoseRoll is counter-clockwise, Rotation is clockwise in [0, 360[ as in MP4
+            auto Rotation=-Value;
+            if (Rotation<0)
+                Rotation+=360;
+            Fill(Stream_Video, StreamPos_Last, Video_Rotation, Rotation, 3, true);
+            Fill(Stream_Video, StreamPos_Last, Video_Rotation_String, Ztring::ToZtring(Rotation, 0)+__T("\xB0"), true); //degree sign
+        }
     FILLING_END();
 }
 
