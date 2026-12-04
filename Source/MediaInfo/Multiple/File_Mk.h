@@ -351,7 +351,7 @@ private :
     void Segment_Tags_Tag();
     void Segment_Tags_Tag_Targets();
     void Segment_Tags_Tag_Targets_Remap();
-    void Segment_Tags_Tag_Targets_TargetTypeValue(){UInteger_Info();};
+    void Segment_Tags_Tag_Targets_TargetTypeValue();
     void Segment_Tags_Tag_Targets_TargetType(){String_Info();};
     void Segment_Tags_Tag_Targets_TagTrackUID();
     void Segment_Tags_Tag_Targets_TagEditionUID();
@@ -531,6 +531,7 @@ private :
         std::vector<int64u> TagEditionUIDs;
         std::vector<int64u> TagChapterUIDs;
         std::vector<int64u> TagAttachmentUIDs;
+        int64u TargetTypeValue=50; // Default value of the element
         tagspertrack Items;
         struct title {
             Ztring Language; // Empty is undetermined

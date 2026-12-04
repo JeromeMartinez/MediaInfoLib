@@ -4006,6 +4006,7 @@ void File_Mk::Segment_Tags_Tag_Targets()
     Segment_Tags_Tag_List.back().TagEditionUIDs.clear();
     Segment_Tags_Tag_List.back().TagChapterUIDs.clear();
     Segment_Tags_Tag_List.back().TagAttachmentUIDs.clear();
+    Segment_Tags_Tag_List.back().TargetTypeValue=50;
 }
 
 //---------------------------------------------------------------------------
@@ -4032,9 +4033,8 @@ void File_Mk::Segment_Tags_Tag_Targets_Remap()
         for (const auto& ChapterAtom : EditionEntry.ChapterAtoms)
             ChapterUIDs.emplace(ChapterAtom.ChapterUID, EditionEntry.EditionUID);
 
+    //A Tag element is for all its targets, 0 or no TagTrackUID is for all tracks, 0 or no TagBlockAddIDValue is for the track itself
     for (auto& Tag : Segment_Tags_Tag_List)
-    {
-        //A Tag element is for all its targets, 0 or no TagTrackUID is for all tracks, 0 or no TagBlockAddIDValue is for the track itself
         for (auto Values : { &Tag.TagTrackUIDs, &Tag.TagBlockAddIDValues, &Tag.TagEditionUIDs, &Tag.TagChapterUIDs, &Tag.TagAttachmentUIDs })
         {
             std::sort(Values->begin(), Values->end());
@@ -4042,6 +4042,32 @@ void File_Mk::Segment_Tags_Tag_Targets_Remap()
             if (!Values->empty() && !Values->front())
                 Values->clear(); // As without value
         }
+    //A tag also applies to the lower levels, tags of the lowest level are the last ones so they have the priority
+    std::stable_sort(Segment_Tags_Tag_List.begin(), Segment_Tags_Tag_List.end(), [](const tag& A, const tag& B) { return A.TargetTypeValue>B.TargetTypeValue; });
+    const auto IsSegment=[](const tag& Tag) { return Tag.TagTrackUIDs.empty() && Tag.TagBlockAddIDValues.empty() && Tag.TagEditionUIDs.empty() && Tag.TagChapterUIDs.empty() && Tag.TagAttachmentUIDs.empty(); };
+
+    //With tags of the segment at the track level, the segment is a track, else it is at the level of the Title element of the segment (album, movie, episode...)
+    int64u Segment_Level=50;
+    for (const auto& Tag : Segment_Tags_Tag_List)
+        if (Tag.TargetTypeValue==30 && (!Tag.Items.empty() || !Tag.Titles.empty()) && IsSegment(Tag))
+            Segment_Level=30;
+
+    for (auto& Tag : Segment_Tags_Tag_List)
+    {
+        //Tags of the segment at another level than the one of the Title element of the segment have their own fields
+        const char* Level_Name=nullptr;
+        if (IsSegment(Tag) && (Tag.TargetTypeValue!=50 || Segment_Level!=50))
+            switch (Tag.TargetTypeValue)
+            {
+                case 70: Level_Name="Collection"; break;
+                case 60: Level_Name="Season"; break;
+                case 50: Level_Name="Album"; break;
+                case 40: Level_Name="Part"; break;
+                case 30: Level_Name="Track"; break;
+                case 20: Level_Name="SubTrack"; break;
+                default:;
+            }
+        const Ztring Title_Field=Level_Name?Ztring().From_UTF8(Level_Name):Ztring(__T("Title"));
 
         //TITLE tags in the undetermined language, equivalent to the Name element of a track or to the FileDescription element of an attachment, first
         Ztring Title_Und;
@@ -4054,6 +4080,41 @@ void File_Mk::Segment_Tags_Tag_Targets_Remap()
             Title_All=Title_Und;
             if (!Title_Others.empty())
                 Mk_Value_Add(Title_All, Title_Others);
+        }
+
+        //At a lower level than the one of the segment, tags are for a part of the segment and get the name of their level
+        //At a higher level, tags also apply to the segment, except the ones naming or numbering the item of this level
+        if (Level_Name && Tag.TargetTypeValue!=Segment_Level)
+        {
+            const auto IsLower=Tag.TargetTypeValue<Segment_Level;
+            tagspertrack Items;
+            for (const auto& Item : Tag.Items)
+            {
+                Ztring Name;
+                if (Item.first==__T("Title"))
+                    Name=Title_Field;
+                else if (Item.first.rfind(__T("Title/"), 0)==0)
+                    Name=Title_Field+Item.first.substr(5);
+                else if (Item.first==__T("Track/Position")) // PART_NUMBER, number of the item at its level
+                    Name=Tag.TargetTypeValue==60?Ztring(__T("Season_Position")):Ztring(Title_Field+__T("/Position"));
+                else if (Item.first==__T("Track/Position_Total") && Tag.TargetTypeValue==70) // TOTAL_PARTS, count of items at the level below
+                    Name=__T("Season_Position_Total");
+                else if (Item.first==__T("Track/Position_Total") && Tag.TargetTypeValue==60 && Segment_Level==30)
+                    Name=__T("Album/Position_Total");
+                else if (Item.first==__T("Track/Position_Total") && Tag.TargetTypeValue>=40 && Tag.TargetTypeValue<=60) // Count of items at the own level of the segment, as PART_NUMBER at this level
+                    Name=Item.first;
+                else if (IsLower || Item.first==__T("Performer") || Item.first.rfind(__T("Performer/"), 0)==0) // ARTIST of this level
+                    Name=Title_Field+__T('/')+Item.first;
+                else
+                    Name=Item.first;
+                Items[Name]=Item.second;
+            }
+            Tag.Items=std::move(Items);
+        }
+        else if (Title_Field!=__T("Title") && !Tag.Titles.empty())
+        {
+            Tag.Items[Title_Field]=std::move(Tag.Items[__T("Title")]);
+            Tag.Items.erase(__T("Title"));
         }
 
         //Tags of chapters, editions or attachments, not of the segment nor of tracks
@@ -4131,6 +4192,16 @@ void File_Mk::Segment_Tags_Tag_Targets_Remap()
         }
     }
     Segment_Tags_Tag_List.clear();
+}
+
+//---------------------------------------------------------------------------
+void File_Mk::Segment_Tags_Tag_Targets_TargetTypeValue()
+{
+    //Parsing
+    int64u Value=UInteger_Get();
+
+    if (!Segment_Tags_Tag_List.empty())
+        Segment_Tags_Tag_List.back().TargetTypeValue=Value;
 }
 
 //---------------------------------------------------------------------------
