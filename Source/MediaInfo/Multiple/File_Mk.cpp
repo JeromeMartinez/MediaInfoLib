@@ -913,7 +913,12 @@ void File_Mk::Streams_Finish()
                 if ((Tag->first!=__T("Encoded_Library") || Retrieve(Stream_General, 0, "Encoded_Library")!=Tag->second) // Avoid repetition if Info block is same as tags
                  && (Tag->first!=__T("Encoded_Date") || Retrieve(StreamKind_Last, StreamPos_Last, "Encoded_Date")!=Tag->second)
                  && (Tag->first!=__T("Title") || Retrieve(StreamKind_Last, StreamPos_Last, "Title")!=Tag->second))
-                    Fill(Stream_General, 0, Tag->first.To_UTF8().c_str(), Tag->second);
+                {
+                    if ((Tag->first==__T("ReplayGain_Gain") || Tag->first==__T("ReplayGain_Peak")) && Count_Get(Stream_Audio)==1) // Replay gain of the track of the file
+                        Fill(Stream_Audio, 0, Tag->first.To_UTF8().c_str(), Tag->second);
+                    else
+                        Fill(Stream_General, 0, Tag->first.To_UTF8().c_str(), Tag->second);
+                }
         }
 
     for (std::map<int64u, stream>::iterator Temp=Stream.begin(); Temp!=Stream.end(); ++Temp)
@@ -3913,6 +3918,124 @@ void File_Mk::Segment_Tags_Tag_SimpleTag_TagString()
 }
 
 //---------------------------------------------------------------------------
+// Matroska tag names (official ones, then the ones written by other tools) and their MediaInfo names
+static const struct mk_tagname
+{
+    const Char* Matroska;
+    const Char* MediaInfo;
+} Mk_TagNames[]=
+{
+    { __T("ACCOMPANIMENT"), __T("Accompaniment") },
+    { __T("ACTOR"), __T("Actor") },
+    { __T("ADDRESS"), __T("Address") },
+    { __T("ARRANGER"), __T("Arranger") },
+    { __T("ARTIST"), __T("Performer") },
+    { __T("ART_DIRECTOR"), __T("ArtDirector") },
+    { __T("ASSISTANT_DIRECTOR"), __T("AssistantDirector") },
+    { __T("BARCODE"), __T("BarCode") },
+    { __T("BPM"), __T("BPM") },
+    { __T("CATALOG_NUMBER"), __T("CatalogNumber") },
+    { __T("CHARACTER"), __T("Character") },
+    { __T("CHOREGRAPHER"), __T("Choreographer") },
+    { __T("COMMENT"), __T("Comment") },
+    { __T("COMPOSER"), __T("Composer") },
+    { __T("COMPOSER_NATIONALITY"), __T("Composer/Nationality") },
+    { __T("COMPOSITION_LOCATION"), __T("Written_Location") },
+    { __T("CONDUCTOR"), __T("Conductor") },
+    { __T("CONTENT_TYPE"), __T("ContentType") },
+    { __T("COPRODUCER"), __T("CoProducer") },
+    { __T("COPYRIGHT"), __T("Copyright") },
+    { __T("COSTUME_DESIGNER"), __T("CostumeDesigner") },
+    { __T("COUNTRY"), __T("Country") },
+    { __T("DATE_DIGITIZED"), __T("Mastered_Date") },
+    { __T("DATE_ENCODED"), __T("Encoded_Date") },
+    { __T("DATE_RECORDED"), __T("Recorded_Date") },
+    { __T("DATE_RELEASED"), __T("Released_Date") },
+    { __T("DATE_TAGGED"), __T("Tagged_Date") },
+    { __T("DATE_WRITTEN"), __T("Written_Date") },
+    { __T("DESCRIPTION"), __T("Description") },
+    { __T("DIRECTOR"), __T("Director") },
+    { __T("DIRECTOR_OF_PHOTOGRAPHY"), __T("DirectorOfPhotography") },
+    { __T("DISTRIBUTED_BY"), __T("DistributedBy") },
+    { __T("EDITED_BY"), __T("EditedBy") },
+    { __T("EMAIL"), __T("Email") },
+    { __T("ENCODED_BY"), __T("EncodedBy") },
+    { __T("ENCODER"), __T("Encoded_Library") },
+    { __T("ENCODER_SETTINGS"), __T("Encoded_Library_Settings") },
+    { __T("EXECUTIVE_PRODUCER"), __T("ExecutiveProducer") },
+    { __T("FAX"), __T("Fax") },
+    { __T("GENRE"), __T("Genre") },
+    { __T("INSTRUMENTS"), __T("Instruments") },
+    { __T("ISBN"), __T("ISBN") },
+    { __T("ISRC"), __T("ISRC") },
+    { __T("KEYWORDS"), __T("Keywords") },
+    { __T("LABEL"), __T("Label") },
+    { __T("LABEL_CODE"), __T("LabelCode") },
+    { __T("LANGUAGE"), __T("Language") },
+    { __T("LAW_RATING"), __T("LawRating") },
+    { __T("LCCN"), __T("LCCN") },
+    { __T("LICENSE"), __T("TermsOfUse") },
+    { __T("LYRICIST"), __T("Lyricist") },
+    { __T("LYRICS"), __T("Lyrics") },
+    { __T("MASTERED_BY"), __T("MasteredBy") },
+    { __T("MOOD"), __T("Mood") },
+    { __T("ORIGINAL"), __T("Original") },
+    { __T("ORIGINAL_MEDIA_TYPE"), __T("OriginalSourceForm") },
+    { __T("PART_NUMBER"), __T("Track/Position") },
+    { __T("PERIOD"), __T("Period") },
+    { __T("PHONE"), __T("Phone") },
+    { __T("PLAY_COUNTER"), __T("Played_Count") },
+    { __T("PRODUCER"), __T("Producer") },
+    { __T("PRODUCTION_COPYRIGHT"), __T("Producer_Copyright") },
+    { __T("PRODUCTION_DESIGNER"), __T("ProductionDesigner") },
+    { __T("PRODUCTION_STUDIO"), __T("ProductionStudio") },
+    { __T("PUBLISHER"), __T("Publisher") },
+    { __T("RATING"), __T("Rating") },
+    { __T("RECORDING_LOCATION"), __T("Recorded_Location") },
+    { __T("REMIXED_BY"), __T("RemixedBy") },
+    { __T("REPLAYGAIN_GAIN"), __T("ReplayGain_Gain") },
+    { __T("REPLAYGAIN_PEAK"), __T("ReplayGain_Peak") },
+    { __T("SCREENPLAY_BY"), __T("ScreenplayBy") },
+    { __T("SORT_WITH"), __T("Sort") },
+    { __T("SOUND_ENGINEER"), __T("SoundEngineer") },
+    { __T("SUBJECT"), __T("Subject") },
+    { __T("SUMMARY"), __T("Summary") },
+    { __T("SYNOPSIS"), __T("Synopsis") },
+    { __T("TERMS_OF_USE"), __T("TermsOfUse") },
+    { __T("THANKS_TO"), __T("ThanksTo") },
+    { __T("TITLE"), __T("Title") },
+    { __T("TOTAL_PARTS"), __T("Track/Position_Total") },
+    { __T("URL"), __T("Url") },
+    { __T("WRITTEN_BY"), __T("WrittenBy") },
+    { __T("AERMS_OF_USE"), __T("TermsOfUse") }, //Typo in some files
+    { __T("ALBUM"), __T("Album") },
+    { __T("ALBUMARTIST"), __T("Album/Performer") },
+    { __T("ALBUMARTISTSORT"), __T("Album/Performer/Sort") },
+    { __T("ALBUMSORT"), __T("Album/Sort") },
+    { __T("ALBUM_ARTIST"), __T("Album/Performer") },
+    { __T("ARTISTSORT"), __T("Performer/Sort") },
+    { __T("COMPOSERSORT"), __T("Composer/Sort") },
+    { __T("CREATION_TIME"), __T("Encoded_Date") },
+    { __T("DATE"), __T("Recorded_Date") },
+    { __T("DATE_RELEASE"), __T("Released_Date") },
+    { __T("DISC"), __T("Part/Position") },
+    { __T("DISCNUMBER"), __T("Part/Position") },
+    { __T("DISCTOTAL"), __T("Part/Position_Total") },
+    { __T("ENCODER_OPTIONS"), __T("Encoded_Library_Settings") },
+    { __T("EPISODE_SORT"), __T("Track/Position") },
+    { __T("NETWORK"), __T("TVNetworkName") },
+    { __T("PURL"), __T("Podcast_Url") },
+    { __T("REPLAYGAIN_ALBUM_GAIN"), __T("Album_ReplayGain_Gain") },
+    { __T("REPLAYGAIN_ALBUM_PEAK"), __T("Album_ReplayGain_Peak") },
+    { __T("REPLAYGAIN_TRACK_GAIN"), __T("ReplayGain_Gain") },
+    { __T("REPLAYGAIN_TRACK_PEAK"), __T("ReplayGain_Peak") },
+    { __T("SEASON_NUMBER"), __T("Season_Position") },
+    { __T("SHOW"), __T("Collection") },
+    { __T("TITLESORT"), __T("Title/Sort") },
+    { __T("TOTALDISCS"), __T("Part/Position_Total") },
+};
+
+//---------------------------------------------------------------------------
 void File_Mk::Segment_Tags_Tag_SimpleTag_Assign()
 {
     if (Segment_Tag_SimpleTag_TagNames.empty() || Segment_Tags_Tag_SimpleTag_TagString_Value.empty() || Segment_Tags_Tag_List.empty())
@@ -3925,45 +4048,33 @@ void File_Mk::Segment_Tags_Tag_SimpleTag_Assign()
         Segment_Tags_Tag_SimpleTag_Title_Pos=Titles.size();
         Titles.push_back({ Segment_Tags_Tag_SimpleTag_Language, TagString });
     }
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("AERMS_OF_USE")) Segment_Tag_SimpleTag_TagNames[0]=__T("TermsOfUse"); //Typo in the source file
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("ARTIST")) Segment_Tag_SimpleTag_TagNames[0]=__T("Performer");
+    const auto& Leaf=Segment_Tag_SimpleTag_TagNames.back();
+    const auto IsDate=Leaf==__T("CREATION_TIME") || Leaf.rfind(__T("DATE_"), 0)==0;
+    const int8u ReplayGain_Decimals=(Leaf.rfind(__T("REPLAYGAIN_"), 0)==0 && !TagString.empty() && (TagString[0]==__T('-') || TagString[0]==__T('+') || TagString[0]==__T('.') || (TagString[0]>=__T('0') && TagString[0]<=__T('9'))))?(Leaf.find(__T("_PEAK"))!=string::npos?6:2):0;
+    if (Segment_Tag_SimpleTag_TagNames.size()==1 && Segment_Tag_SimpleTag_TagNames[0]==__T("DISC")) //Number and total of the disc, written by FFmpeg
+    {
+        const auto Separator_Pos=TagString.find(__T('/'));
+        if (Separator_Pos!=string::npos)
+        {
+            Mk_Value_Add(Items[__T("Part/Position_Total")], TagString.substr(Separator_Pos+1));
+            TagString.resize(Separator_Pos);
+        }
+    }
     if (Segment_Tag_SimpleTag_TagNames[0]==__T("BITSPS")) Segment_Tag_SimpleTag_TagNames[0].clear(); //Useless
     if (Segment_Tag_SimpleTag_TagNames[0]==__T("COMPATIBLE_BRANDS")) Segment_Tag_SimpleTag_TagNames[0].clear(); //QuickTime techinical info, useless
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("CONTENT_TYPE")) Segment_Tag_SimpleTag_TagNames[0]=__T("ContentType");
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("COPYRIGHT")) Segment_Tag_SimpleTag_TagNames[0]=__T("Copyright");
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("CREATION_TIME")) {Segment_Tag_SimpleTag_TagNames[0]=__T("Encoded_Date"); TagString+=__T(" UTC");}
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("DATE")) Segment_Tag_SimpleTag_TagNames[0]=__T("Recorded_Date");
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("DATE_DIGITIZED")) {Segment_Tag_SimpleTag_TagNames[0]=__T("Mastered_Date"); TagString+=__T(" UTC");}
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("DATE_ENCODED")) Segment_Tag_SimpleTag_TagNames[0]=__T("Encoded_Date");
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("DATE_RECORDED")) Segment_Tag_SimpleTag_TagNames[0]=__T("Recorded_Date");
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("DATE_RELEASE")) Segment_Tag_SimpleTag_TagNames[0]=__T("Released_Date");
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("DATE_RELEASED")) Segment_Tag_SimpleTag_TagNames[0]=__T("Released_Date");
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("DATE_TAGGED")) Segment_Tag_SimpleTag_TagNames[0]=__T("Tagged_Date");
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("DESCRIPTION")) Segment_Tag_SimpleTag_TagNames[0]=__T("Description");
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("ENCODED_BY")) Segment_Tag_SimpleTag_TagNames[0]=__T("EncodedBy");
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("ENCODER")) Segment_Tag_SimpleTag_TagNames[0]=__T("Encoded_Library");
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("ENCODER_SETTINGS")) Segment_Tag_SimpleTag_TagNames[0]=__T("Encoded_Library_Settings");
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("ENCODER_OPTIONS")) Segment_Tag_SimpleTag_TagNames[0]=__T("Encoded_Library_Settings");
     if (Segment_Tag_SimpleTag_TagNames[0]==__T("FPS")) Segment_Tag_SimpleTag_TagNames[0].clear(); //Useless
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("GENRE")) Segment_Tag_SimpleTag_TagNames[0]=__T("Genre");
     if (Segment_Tag_SimpleTag_TagNames[0]==__T("HANDLER_NAME"))
     {
         if (TagString.find(__T("Handler"))!=std::string::npos || TagString.find(__T("handler"))!=std::string::npos || TagString.find(__T("vide"))!=std::string::npos || TagString.find(__T("soun"))!=std::string::npos)
             Segment_Tag_SimpleTag_TagNames[0].clear(); //This is not a Title
-        else 
+        else
             Segment_Tag_SimpleTag_TagNames[0]=__T("Title");
     }
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("LANGUAGE")) Segment_Tag_SimpleTag_TagNames[0]=__T("Language");
     if (Segment_Tag_SimpleTag_TagNames[0]==__T("MAJOR_BRAND")) Segment_Tag_SimpleTag_TagNames[0].clear(); //QuickTime techinical info, useless
     if (Segment_Tag_SimpleTag_TagNames[0]==__T("MINOR_VERSION")) Segment_Tag_SimpleTag_TagNames[0].clear(); //QuickTime techinical info, useless
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("PART_NUMBER")) Segment_Tag_SimpleTag_TagNames[0]=__T("Track/Position");
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("PURL")) Segment_Tag_SimpleTag_TagNames[0]=__T("Podcast_Url");
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("ORIGINAL_MEDIA_TYPE")) Segment_Tag_SimpleTag_TagNames[0]=__T("OriginalSourceForm");
     if (Segment_Tag_SimpleTag_TagNames[0]==__T("SAMPLE") && Segment_Tag_SimpleTag_TagNames.size()==2 && Segment_Tag_SimpleTag_TagNames[1]==__T("PART_NUMBER")) return; //Useless
     if (Segment_Tag_SimpleTag_TagNames[0]==__T("SAMPLE") && Segment_Tag_SimpleTag_TagNames.size()==2 && Segment_Tag_SimpleTag_TagNames[1]==__T("TITLE")) {Segment_Tag_SimpleTag_TagNames.resize(1); Segment_Tag_SimpleTag_TagNames[0]=__T("Title_More");}
     if (Segment_Tag_SimpleTag_TagNames[0]==__T("STEREO_MODE")) Segment_Tag_SimpleTag_TagNames[0].clear(); //Useless
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("SYNOPSIS")) Segment_Tag_SimpleTag_TagNames[0]=__T("Synopsis");
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("TERMS_OF_USE")) Segment_Tag_SimpleTag_TagNames[0]=__T("TermsOfUse");
     if (Segment_Tag_SimpleTag_TagNames[0]==__T("TIMECODE"))
     {
         if (TagString.find(__T("Handler"))!=std::string::npos || TagString.find(__T("handler"))!=std::string::npos || TagString.find(__T("vide"))!=std::string::npos || TagString.find(__T("soun"))!=std::string::npos)
@@ -3974,15 +4085,17 @@ void File_Mk::Segment_Tags_Tag_SimpleTag_Assign()
             Items["TimeCode_Source"]="Matroska tags";
         }
     }
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("TITLE")) Segment_Tag_SimpleTag_TagNames[0]=__T("Title");
-    if (Segment_Tag_SimpleTag_TagNames[0]==__T("TOTAL_PARTS")) Segment_Tag_SimpleTag_TagNames[0]=__T("Track/Position_Total");
-    for (size_t Pos=0; Pos<Segment_Tag_SimpleTag_TagNames.size(); Pos++)
-    {
-        if (Segment_Tag_SimpleTag_TagNames[Pos]==__T("BARCODE")) Segment_Tag_SimpleTag_TagNames[Pos]=__T("BarCode");
-        if (Segment_Tag_SimpleTag_TagNames[Pos]==__T("COMMENT")) Segment_Tag_SimpleTag_TagNames[Pos]=__T("Comment");
-        if (Segment_Tag_SimpleTag_TagNames[Pos]==__T("ORIGINAL")) Segment_Tag_SimpleTag_TagNames[Pos]=__T("Original");
-        if (Segment_Tag_SimpleTag_TagNames[Pos]==__T("URL")) Segment_Tag_SimpleTag_TagNames[Pos]=__T("Url");
-    }
+    for (auto& Name : Segment_Tag_SimpleTag_TagNames)
+        for (const auto& Mk_TagName : Mk_TagNames)
+            if (Name==Mk_TagName.Matroska)
+            {
+                Name=Mk_TagName.MediaInfo;
+                break;
+            }
+    if (IsDate && TagString.find(__T(':'))!=string::npos && TagString.find(__T("UTC"))==string::npos) //Dates are in UTC
+        TagString+=__T(" UTC");
+    if (ReplayGain_Decimals)
+        TagString.From_Number(TagString.To_float64(), ReplayGain_Decimals);
 
     Ztring TagName;
     for (size_t Pos=0; Pos<Segment_Tag_SimpleTag_TagNames.size(); Pos++)
@@ -4107,7 +4220,7 @@ void File_Mk::Segment_Tags_Tag_Targets_Remap()
                     Name=Title_Field+__T('/')+Item.first;
                 else
                     Name=Item.first;
-                Items[Name]=Item.second;
+                Mk_Value_Add(Items[Name], Item.second);
             }
             Tag.Items=std::move(Items);
         }
