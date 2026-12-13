@@ -150,7 +150,8 @@
 //   except when a text may look like a number (e.g. the value of an XML
 //   attribute: "\"{actual}\""), the structured output has it without the
 //   quotes. Such an expected value is quoted too when the text is compared
-//   (e.g. an ID), not when the value is compared (e.g. "[0..5]"). "none" is
+//   (e.g. "01" for the zz part of an ID), not when the value is compared
+//   (e.g. "[0..5]", "0001 or 0003" for the type part of an ID). "none" is
 //   for no value in the file, not quoted. A format specification (e.g.
 //   "{actual:s}") keeps the value as is (e.g. lists of words). Only an
 //   expected value is a list of values separated by " or ". Text from the
@@ -1548,15 +1549,15 @@ CONFORMANCE_MESSAGE(Adm_sampleRate_NotPermitted,                                
 CONFORMANCE_MESSAGE(Adm_bitDepth_Malformed,                                         Conformance_Error,          "audioTrackUID{i} bitDepth",                "bitDepth attribute value is malformed|actual: \"{actual}\"")
 CONFORMANCE_MESSAGE(Adm_bitDepth_NotPermitted,                                      Conformance_Error,          "audioTrackUID{i} bitDepth",                "bitDepth attribute value is not permitted|actual: \"{actual}\"")
 CONFORMANCE_MESSAGE(Adm_audioTrackUID_NotPermittedUseCount,                         Conformance_Error,          "audioTrackUID{i} GeneralCompliance",       "audioTrackUID use count is not permitted|actual: {count}")
-CONFORMANCE_MESSAGE(Adm_audioChannelFormatIDRefyyyy_NotPermittedEither,             Conformance_Error,          "audioTrackUID{i} audioChannelFormatIDRef", "audioChannelFormatIDRef attribute yyyy value is not permitted|actual: \"{actual}\"|expected: \"0001\" or \"0003\"")
+CONFORMANCE_MESSAGE(Adm_audioChannelFormatIDRefyyyy_NotPermittedEither,             Conformance_Error,          "audioTrackUID{i} audioChannelFormatIDRef", "audioChannelFormatIDRef attribute yyyy value is not permitted|actual: \"{actual}\"|expected: 0001 or 0003")
 CONFORMANCE_MESSAGE(Adm_audioChannelFormatIDRefxxxx_NotExpected,                    Conformance_Information,    "audioTrackUID{i} audioChannelFormatIDRef", "audioChannelFormatIDRef attribute xxxx value is not allocated in ITU-R BS.2094-1|actual: \"{actual}\"")
-CONFORMANCE_MESSAGE(Adm_audioPackFormatIDRefyyyy_NotPermittedEither,                Conformance_Error,          "audioTrackUID{i} audioPackFormatIDRef",    "audioPackFormatIDRef attribute yyyy value is not permitted|actual: \"{actual}\"|expected: \"0001\" or \"0003\"")
-CONFORMANCE_MESSAGE(Adm_audioPackFormatIDRefyyyy_NotPermitted,                      Conformance_Error,          "audioTrackUID{i} audioPackFormatIDRef",    "audioPackFormatIDRef attribute yyyy value is not permitted|actual: \"{actual}\"|expected: \"0001\"")
-CONFORMANCE_MESSAGE(Adm_UIDvvvvvvvv_NotPermitted,                                   Conformance_Error,          "audioTrackUID{i} UID",                     "UID attribute vvvvvvvv value is not permitted|actual: \"{actual}\"|expected: \"{expected}\"")
-CONFORMANCE_MESSAGE(Adm_UIDvvvvvvvv_NotPermittedDolbyE,                             Conformance_Error,          "TrackUID{i} UID",                          "UID attribute vvvvvvvv value is not permitted|actual: \"{actual}\"|expected: \"{expected}\"")
+CONFORMANCE_MESSAGE(Adm_audioPackFormatIDRefyyyy_NotPermittedEither,                Conformance_Error,          "audioTrackUID{i} audioPackFormatIDRef",    "audioPackFormatIDRef attribute yyyy value is not permitted|actual: \"{actual}\"|expected: 0001 or 0003")
+CONFORMANCE_MESSAGE(Adm_audioPackFormatIDRefyyyy_NotPermitted,                      Conformance_Error,          "audioTrackUID{i} audioPackFormatIDRef",    "audioPackFormatIDRef attribute yyyy value is not permitted|actual: \"{actual}\"|expected: 0001")
+CONFORMANCE_MESSAGE(Adm_UIDvvvvvvvv_NotPermitted,                                   Conformance_Error,          "audioTrackUID{i} UID",                     "UID attribute vvvvvvvv value is not permitted|actual: \"{actual}\"|expected: {expected}")
+CONFORMANCE_MESSAGE(Adm_UIDvvvvvvvv_NotPermittedDolbyE,                             Conformance_Error,          "TrackUID{i} UID",                          "UID attribute vvvvvvvv value is not permitted|actual: \"{actual}\"|expected: {expected}")
 CONFORMANCE_MESSAGE(Adm_audioChannelFormatIDRefxxxx_NotPermitted,                   Conformance_Error,          "audioTrackUID{i} audioChannelFormatIDRef", "audioChannelFormatIDRef attribute xxxx value is not permitted|actual: \"{actual}\"|expected: [0001..0006] or [0801..0806]")
-CONFORMANCE_MESSAGE(Adm_audioChannelFormatIDRefyyyy_NotPermitted,                   Conformance_Error,          "audioTrackUID{i} audioChannelFormatIDRef", "audioChannelFormatIDRef attribute yyyy value is not permitted|actual: \"{actual}\"|expected: \"0001\"")
-CONFORMANCE_MESSAGE(Adm_audioPackFormatIDRefxxxx_NotPermitted,                      Conformance_Error,          "audioTrackUID{i} audioPackFormatIDRef",    "audioPackFormatIDRef attribute xxxx value is not permitted|actual: \"{actual}\"|expected: \"0002\" or \"0003\" or \"0802\" or \"0803\"")
+CONFORMANCE_MESSAGE(Adm_audioChannelFormatIDRefyyyy_NotPermitted,                   Conformance_Error,          "audioTrackUID{i} audioChannelFormatIDRef", "audioChannelFormatIDRef attribute yyyy value is not permitted|actual: \"{actual}\"|expected: 0001")
+CONFORMANCE_MESSAGE(Adm_audioPackFormatIDRefxxxx_NotPermitted,                      Conformance_Error,          "audioTrackUID{i} audioPackFormatIDRef",    "audioPackFormatIDRef attribute xxxx value is not permitted|actual: \"{actual}\"|expected: 0002 or 0003 or 0802 or 0803")
 CONFORMANCE_MESSAGE(Adm_numIDs_LessThanAudioTrackUIDCount,                          Conformance_Error,          "transportTrackFormat{i} numIDs",           "numIDs attribute value is less than audioTrackUID element count|actual: \"{numIDs}\"|expected: >={count}")
 
 //***************************************************************************
