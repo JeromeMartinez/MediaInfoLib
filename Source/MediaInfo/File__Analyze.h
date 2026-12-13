@@ -506,9 +506,9 @@ protected :
 
     void Element_Parser (const char* Name);
     void Element_Error (const char* Name);
-    void Element_Error (const char* Name, conformance::id Id); //Also filled as a conformance message
+    void Element_Error (const char* Name, conformance::id Id, conformance::args Args = {}); //Also filled as a conformance message
     void Param_Error (const char* Name);
-    void Param_Error (const char* Name, conformance::id Id); //Also filled as a conformance message
+    void Param_Error (const char* Name, conformance::id Id, conformance::args Args = {}); //Also filled as a conformance message
 
     //Elements - End
     inline void Element_End () {Element_End_Common_Flush();}

@@ -1946,7 +1946,7 @@ void File_SmpteSt0337::Conformance_Burst(const burst_preamble& Burst)
     else if (16+4*Burst.data_mode!=Stream_Bits)
         Fill_Conformance(conformance::SmpteSt0337_data_mode_Mismatch, {{"actual", 16+4*Burst.data_mode}, {"expected", Stream_Bits}});
     if (Burst.Pc_Reserved)
-        Fill_Conformance(conformance::SmpteSt0337_burst_info_reserved_Wrong);
+        Fill_Conformance(conformance::SmpteSt0337_burst_info_reserved_Wrong, {{"actual", Burst.Pc_Reserved}});
     if (Burst.data_type==2 && Burst.data_stream_number!=7)
         Fill_Conformance(conformance::SmpteSt0337_data_stream_number_WrongTimeStamp, {{"actual", Burst.data_stream_number}});
     else if (Burst.data_type!=2 && Burst.data_stream_number==7)
@@ -1965,7 +1965,7 @@ void File_SmpteSt0337::Conformance_Burst(const burst_preamble& Burst)
     if (Burst.extended_data_type!=(int32u)-1 && data_type_Generation<=Conformance_Generation)
     {
         if (Burst.Pe_Reserved)
-            Fill_Conformance(conformance::SmpteSt0337_extended_data_type_WrongHighBits);
+            Fill_Conformance(conformance::SmpteSt0337_extended_data_type_WrongHighBits, {{"actual", Burst.Pe_Reserved}});
         if (Burst.Pf)
             Fill_Conformance(conformance::SmpteSt0337_Pf_Wrong, {{"actual", Burst.Pf}});
         if (Burst.length_code<2*(int32u)Stream_Bits)
@@ -2007,7 +2007,7 @@ void File_SmpteSt0337::Conformance_Burst(const burst_preamble& Burst)
     if ((Burst.data_type==1 || Burst.data_type==16) && Burst.data_stream_number<7)
     {
         if (Burst.data_type_dependent&0x07)
-            Fill_Conformance(conformance::SmpteSt0337_data_type_dependent_WrongReservedBits);
+            Fill_Conformance(conformance::SmpteSt0337_data_type_dependent_WrongReservedBits, {{"actual", Burst.data_type_dependent&0x07}});
         auto& Burst_Last=Conformance_Ac3_Burst_Last[Burst.data_stream_number];
         if (Frame_Size && !(Burst.Begin%Frame_Size))
         {

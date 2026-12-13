@@ -3840,9 +3840,9 @@ void File_Usac::arithData(size_t ch, int16u N, int16u lg, int16u lg_max, bool ar
     {
         #if MEDIAINFO_CONFORMANCE
             if (lg>1024)
-                Fill_Conformance(conformance::Usac_lg_MoreThan1024, {});
+                Fill_Conformance(conformance::Usac_lg_MoreThan1024, {{"actual", lg}});
             if (N>4096)
-                Fill_Conformance(conformance::Usac_N_MoreThan4096, {});
+                Fill_Conformance(conformance::Usac_N_MoreThan4096, {{"actual", N}});
         #endif
         C.IFrameParsed=false;
         return;

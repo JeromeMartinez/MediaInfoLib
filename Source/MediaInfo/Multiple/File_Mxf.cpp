@@ -13918,7 +13918,7 @@ File_Mxf::conformance_errors File_Mxf::CompliantWith_ArdZdf (size_t Profile_Pos,
             const auto Sequence=Components.find(MaterialTracks[i].Track->second.Sequence);
             if (Sequence==Components.end() || Sequence->second.StructuralComponents.size()!=1)
             {
-                if (Error(conformance::Mxf_MaterialPackageSourceClipCount_Wrong, {}))
+                if (Error(conformance::Mxf_MaterialPackageSourceClipCount_Wrong, {{"actual", Sequence==Components.end()?(size_t)0:Sequence->second.StructuralComponents.size()}}))
                     return Errors;
                 continue;
             }

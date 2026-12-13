@@ -3981,7 +3981,7 @@ static void Ebu_audioBlockFormat_Check(file_adm_private* File_Adm_Private, type 
             AddError_Both(conformance::Adm_duration_NotPermitted0, {});
         }
         else if (duration_Seconds && duration_Seconds < 0.001) {
-            AddError(conformance::Adm_duration_LessThanMinimum, {}, Source_Ebu3393);
+            AddError(conformance::Adm_duration_LessThanMinimum, {{"actual", duration_Seconds*1000}}, Source_Ebu3393);
         }
     }
     auto& LastBlockFormatEnd = File_Adm_Private->Ebu_LastBlockFormatEnd;
@@ -4370,7 +4370,7 @@ void audioBlockFormat_Check(file_adm_private* File_Adm_Private) {
             if (Duration_TC.IsValid()) {
                 const auto Duration_ms = Duration_TC.ToMilliseconds();
                 if (Duration_ms && Duration_ms < 5) {
-                    BlockFormat.AddError(Error, Adm_Message(conformance::Adm_AttributeValue_NotPermittedDuration, {{"name", item_Infos[item_audioBlockFormat].Attribute_Infos[Element_Pos].Name}}), Source_AdvSSE_1);
+                    BlockFormat.AddError(Error, Adm_Message(conformance::Adm_AttributeValue_NotPermittedDuration, {{"name", item_Infos[item_audioBlockFormat].Attribute_Infos[Element_Pos].Name}, {"actual", Duration_ms}}), Source_AdvSSE_1);
                 }
             }
             return Duration_TC;
@@ -4633,7 +4633,7 @@ void audioBlockFormat_Check(file_adm_private* File_Adm_Private) {
         }
         else {
             if (!is_cartesian) {
-                BlockFormat.AddError(Error, Adm_Message(conformance::Adm_cartesian_Wrong, {}), Source_Atmos_1_0);
+                BlockFormat.AddError(Error, Adm_Message(conformance::Adm_cartesian_Wrong, {{"actual", is_cartesian}}), Source_Atmos_1_0);
             }
         }
     }
@@ -7889,7 +7889,7 @@ static void Ebu_Check(file_adm_private* File_Adm_Private, const ebu_profile_limi
             if (Object.Attributes_Present[audioObject_duration]) {
                 const auto Duration = Ebu_Time(Object.Attributes[audioObject_duration]);
                 if (Duration >= 0 && Duration < 0.1) {
-                    AddWarning(item_audioObject, i, conformance::Adm_audioObjectDuration_LessThanMinimum, {});
+                    AddWarning(item_audioObject, i, conformance::Adm_audioObjectDuration_LessThanMinimum, {{"actual", Duration*1000}});
                 }
             }
             if (!Object.Elements[audioObject_audioComplementaryObjectIDRef].empty()) {

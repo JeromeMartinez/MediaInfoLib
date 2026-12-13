@@ -3380,7 +3380,7 @@ void File__Analyze::Header_Fill_Size(int64u Size)
           && (Element_Level>2 || Buffer_Offset+Size>Buffer_Size)) //Nor is the end of the file for an element which is completely in the buffer
     {
         if (!Element_IsWaitingForMoreData() && (!IsSub || (File_Offset + Buffer_Size < File_Size && File_Size - (File_Offset + Buffer_Size) >= 0x10000))) { //TODO: good support of end of TS dumps
-            Fill_Conformance(conformance::General_ElementSize_MoreThanPermitted, {{"element", CreateElementName()}, {"actual", Size - Element_Offset}, {"expected", Element[Element_Level - 2].Next - (File_Offset + Buffer_Offset + Element_Offset)}});
+            Fill_Conformance(conformance::General_ElementSize_MoreThanPermitted, {{"element", CreateElementName()}, {"actual", Size}, {"expected", Element[Element_Level - 2].Next - (File_Offset + Buffer_Offset)}});
         }
 
         Elem1.Next=Element[Element_Level-2].Next;
@@ -3863,10 +3863,10 @@ void File__Analyze::Element_Error(const char* Message)
         Trace_Info(Element[Element_Level].TraceNode, Message, "Error", (int8u)-1);
 }
 #endif //MEDIAINFO_TRACE
-void File__Analyze::Element_Error(const char* Message, conformance::id Id)
+void File__Analyze::Element_Error(const char* Message, conformance::id Id, conformance::args Args)
 {
     Element_Error(Message);
-    Fill_Conformance(Id);
+    Fill_Conformance(Id, std::move(Args));
 }
 
 //---------------------------------------------------------------------------
@@ -3877,10 +3877,10 @@ void File__Analyze::Param_Error(const char* Message)
         Param_Info(Message, "Error");
 }
 #endif //MEDIAINFO_TRACE
-void File__Analyze::Param_Error(const char* Message, conformance::id Id)
+void File__Analyze::Param_Error(const char* Message, conformance::id Id, conformance::args Args)
 {
     Param_Error(Message);
-    Fill_Conformance(Id);
+    Fill_Conformance(Id, std::move(Args));
 }
 
 //---------------------------------------------------------------------------

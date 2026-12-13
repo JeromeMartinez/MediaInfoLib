@@ -360,9 +360,9 @@ protected :
     #define Element_Info_From_Milliseconds(_A) noop()
     #define Element_Parser(_A) {}
     inline void Element_Error (const char*) {}
-    void Element_Error (const char* Name, conformance::id Id); //Filled as a conformance message
+    void Element_Error (const char* Name, conformance::id Id, conformance::args Args = {}); //Filled as a conformance message
     inline void Param_Error (const char*) {}
-    void Param_Error (const char* Name, conformance::id Id); //Filled as a conformance message
+    void Param_Error (const char* Name, conformance::id Id, conformance::args Args = {}); //Filled as a conformance message
 
     //Elements - End
     inline void Element_End () {Element_End_Common_Flush();}
