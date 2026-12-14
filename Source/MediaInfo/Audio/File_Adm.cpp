@@ -6681,13 +6681,18 @@ static void FillErrors(file_adm_private* File_Adm_Private, const item item_Type,
                     }
                     Errors_Field[ErrorType].push_back(Field);
                     Errors_Value[ErrorType].push_back(Value);
-                    conformance::Text_AdditionalConstraint_Add(Errors_Value[ErrorType].back(), Source_Strings[l]);
+                    const auto IsLimitMarker = Message_Id == conformance::Adm_Messages_MoreThanLimit; // "[...]" alone, it is not a message of the specification
+                    if (!IsLimitMarker) {
+                        conformance::Text_AdditionalConstraint_Add(Errors_Value[ErrorType].back(), Source_Strings[l]);
+                    }
                     string Data;
                     if (Message_Id) {
                         conformance::data Message_Data;
                         conformance::Data_Set(Message_Data, Message_Id, Message_Args);
                         Message_Data.Text = Value;
-                        Message_Data.AdditionalConstraint = Source_Strings[l];
+                        if (!IsLimitMarker) {
+                            Message_Data.AdditionalConstraint = Source_Strings[l];
+                        }
                         Data = conformance::Data_Serialize(Message_Data);
                     }
                     Errors_Data[ErrorType].push_back(Data);
