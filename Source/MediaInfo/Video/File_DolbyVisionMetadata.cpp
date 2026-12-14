@@ -1910,7 +1910,10 @@ static const xsd_element E_GSP[] =
 static const xsd_element E_FW[] =
 {
     { "Version"                 , 1, 1, 0 , &V_String },
-    { "Shot"                    , 1, 1, 0 , &V_Complex, E_Shot },
+    { "UniqueID"                , 0, 1, 0 , &V_String },                                // Frame data of a MXF PHDR track: the shot content is at the root
+    { "Record"                  , 0, 1, 0 , &V_Complex, E_Record },
+    { "PluginNode"              , 0, 1, 0 , &V_Complex, E_Shot_PluginNode },
+    { "Shot"                    , 0, 1, 0 , &V_Complex, E_Shot },                       // Frame data of an integrated document
     { "FrameNumber"             , 1, 1, 0 , &V_Integer },
     {}
 };
@@ -2670,6 +2673,20 @@ bool File_DolbyVisionMetadata::Conformance_Schema(XMLElement* Root, const string
     xsd_messages Messages;
     const xsd_element Root_Info = { Root_Name.c_str(), 1, 1, 0, &V_Complex, Elements };
     Schema_Check(Root, Root_Info, Version_Flag, Root_Name, Messages);
+    if (Elements == E_FW)
+    {
+        // Either a Shot element or the shot content at the root
+        const bool HasShot = Child(Root, "Shot");
+        for (const char* Name : { "UniqueID", "Record", "PluginNode" })
+        {
+            const auto Item_Path = Root_Name + '/' + Name;
+            const bool Has = Child(Root, Name);
+            if (HasShot && Has)
+                Messages.Add(Item_Path + " shot", Item_Path + " element is not permitted with a Shot element");
+            else if (!HasShot && !Has)
+                Messages.Add(Item_Path + " missing", Item_Path + " element is missing");
+        }
+    }
     if (Version[0] == '6')
         Schema_Check_V6(Root, Root_Name, Messages);
     for (const auto& Key : Messages.Keys)
