@@ -302,7 +302,10 @@ string To_JSON_Elements(Node& Cur_Node, const int& Level, bool Indent, bool Carr
 
         Result+=(Carriage_Returns?("\n"+(Indent?string(Level, '\t'):string())):string())+"\""+Cur_Node.Childs[Pos]->Name+(Carriage_Returns?"\": ":"\":");
 
+        string Name=Cur_Node.Childs[Pos]->Name;
         bool Multiple=Cur_Node.Childs[Pos]->Multiple;
+        if (!Multiple && Pos+1<Cur_Node.Childs.size() && Cur_Node.Childs[Pos+1] && Cur_Node.Childs[Pos+1]->Name==Name)
+            Multiple=true; // Several elements with the same name (e.g. a value then a list of elements with the same name), only an array keeps the JSON valid
         if (Multiple)
         {
             Result+='[';
@@ -310,7 +313,6 @@ string To_JSON_Elements(Node& Cur_Node, const int& Level, bool Indent, bool Carr
                 Result+='\n';
         }
 
-        string Name=Cur_Node.Childs[Pos]->Name;
         for (size_t Pos2=Pos; Pos2<Cur_Node.Childs.size() && Cur_Node.Childs[Pos2]->Name==Name; Pos2++)
         {
             if (!Cur_Node.Childs[Pos2])
