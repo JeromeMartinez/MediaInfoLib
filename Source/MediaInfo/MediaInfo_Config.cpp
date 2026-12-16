@@ -663,6 +663,97 @@ static String _DecodeEscapeC(String::const_iterator first, String::const_iterato
     return decoded;
 }
 
+//---------------------------------------------------------------------------
+// Template lines are "Name;Text", read as CSV except that the quotes of the text are kept (e.g. HTML attributes): the text ends at the first ';' outside quotes, not escaped as "\;", the next columns are ignored.
+// For the texts on several lines and for the CSV strings of the Windows GUI, a text beginning with a CSV quoted value (two quotes for one, line breaks are part of it)
+// is decoded as CSV if the closing quote is followed by ';' or by the rest of the line without quote (e.g. "...."\n).
+// Out of a CSV quoted value, three quotes are one quote of the text; in the texts of the streams, they are decoded by Inform(), after the quoted elements of $if().
+static ZtringListList Inform_Parse(const Ztring &Value)
+{
+    ZtringListList ToReturn;
+    size_t Size=Value.size();
+    size_t Pos=0;
+    while (Pos<Size)
+    {
+        if (Value[Pos]==__T('\r') || Value[Pos]==__T('\n'))
+        {
+            Pos++;
+            continue;
+        }
+
+        size_t End=Value.find_first_of(__T(";\r\n"), Pos);
+        if (End==string::npos)
+            End=Size;
+        Ztring Name;
+        for (; Pos<End; Pos++)
+        {
+            if (Value[Pos]==__T('"'))
+            {
+                if (Pos+1>=End || Value[Pos+1]!=__T('"'))
+                    continue; //As with CSV, e.g. "Video"
+                Pos++;
+            }
+            Name+=Value[Pos];
+        }
+        ZtringList Line;
+        Line.push_back(Name);
+        if (Pos<Size && Value[Pos]==__T(';'))
+        {
+            Ztring Text;
+            Pos++;
+            if (Pos<Size && Value[Pos]==__T('"'))
+            {
+                size_t Quote_End=Pos+1;
+                for (; Quote_End<Size; Quote_End++)
+                {
+                    if (Value[Quote_End]==__T('"'))
+                    {
+                        if (Quote_End+1>=Size || Value[Quote_End+1]!=__T('"'))
+                            break;
+                        Quote_End++;
+                    }
+                    Text+=Value[Quote_End];
+                }
+                bool IsQuoted=false;
+                if (Quote_End<Size)
+                {
+                    size_t Rest_End=Value.find_first_of(__T("\r\n"), Quote_End+1);
+                    IsQuoted=(Quote_End+1<Size && Value[Quote_End+1]==__T(';')) || Value.find(__T('"'), Quote_End+1)>=Rest_End;
+                }
+                if (IsQuoted)
+                    Pos=Quote_End+1;
+                else
+                    Text.clear();
+            }
+            static const Char* const Streams[]={__T("General"), __T("Video"), __T("Audio"), __T("Text"), __T("Other"), __T("Image"), __T("Menu")};
+            bool TripleQuote_Decode=find(begin(Streams), end(Streams), Name)==end(Streams);
+            bool InQuotes=false;
+            for (; Pos<Size && Value[Pos]!=__T('\r') && Value[Pos]!=__T('\n'); Pos++)
+            {
+                if (Value[Pos]==__T('"'))
+                {
+                    InQuotes=!InQuotes;
+                    if (TripleQuote_Decode && !Value.compare(Pos, 3, __T("\"\"\"")))
+                        Pos+=2;
+                }
+                else if (Value[Pos]==__T(';') && !InQuotes)
+                    break;
+                else if (Value[Pos]==__T('\\') && Pos+1<Size && (Value[Pos+1]==__T('\\') || Value[Pos+1]==__T(';')))
+                    Text+=Value[Pos++];
+                Text+=Value[Pos];
+            }
+            if (!Text.empty()) //As with CSV, e.g. "XML;" is the XML output
+                Line.push_back(Text);
+        }
+        bool InQuotes=false;
+        for (; Pos<Size && (InQuotes || (Value[Pos]!=__T('\r') && Value[Pos]!=__T('\n'))); Pos++)
+            if (Value[Pos]==__T('"'))
+                InQuotes=!InQuotes;
+        ToReturn.push_back(Line);
+    }
+    return ToReturn;
+}
+
 Ztring MediaInfo_Config::Option (const String &Option, const String &Value_Raw)
 {
     {
@@ -1015,12 +1106,12 @@ Ztring MediaInfo_Config::Option (const String &Option, const String &Value_Raw)
     }
     if (Option_Lower==__T("inform"))
     {
-        Inform_Set(Value.c_str());
+        Inform_Set(Inform_Parse(Value));
         return Ztring();
     }
     if (Option_Lower==__T("output"))
     {
-        Inform_Set(Value.c_str());
+        Inform_Set(Inform_Parse(Value));
         return Ztring();
     }
     if (Option_Lower==__T("inform_get"))
