@@ -1574,7 +1574,7 @@ Ztring MediaInfo_Internal::Inform (stream_t StreamKind, size_t StreamPos, bool I
     //Gestion $if()
     size_t Text_Begin=0;
     size_t Position=Retour.find(__T("$if("));
-    while (Position!=Error && Position>0)
+    while (Position!=Error)
     {
         if (Position>Text_Begin)
         {
