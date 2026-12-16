@@ -1566,10 +1566,45 @@ Ztring MediaInfo_Internal::Inform (stream_t StreamKind, size_t StreamPos, bool I
     size_t Position=Retour.find(__T("$if("));
     while (Position!=Error && Position>0)
     {
+        //Up to the matching parenthesis, commas in inner parentheses being text and not ZtringList separators; up to the first ')' as before if there is a $if( inside or no matching parenthesis
+        Ztring Content;
+        size_t End=Position+4;
+        size_t Depth=0;
+        for (; End<Retour.size(); End++)
+        {
+            Char C=Retour[End];
+            if (C==__T(')'))
+            {
+                if (!Depth)
+                    break;
+                Depth--;
+            }
+            else if (C==__T('('))
+                Depth++;
+            else if (C==__T(',') && Depth)
+            {
+                Content+=__T("|SC4|");
+                continue;
+            }
+            else if (C==__T('$') && !Retour.compare(End, 4, __T("$if(")))
+            {
+                End=Retour.size();
+                break;
+            }
+            Content+=C;
+        }
+        if (End>=Retour.size())
+        {
+            End=Retour.find(__T(')'), Position+4);
+            if (End==string::npos)
+                break; //Kept as is, the replacement would never end
+            Content.assign(Retour, Position+4, End-(Position+4));
+        }
+
         ZtringList Elements;
         size_t Elements_Index;
         Elements.Separator_Set(0, __T(","));
-        Elements.Write(Retour.SubString(__T("$if("), __T(")"), Position));
+        Elements.Write(Content);
         Elements(0)=Elements(0).SubString(__T("%"), __T("%"));
 
         //Test if there is something to replace
@@ -1610,8 +1645,7 @@ Ztring MediaInfo_Internal::Inform (stream_t StreamKind, size_t StreamPos, bool I
             Element_Pos+=ReplacedBy.size();
         }
 
-        Ztring ToReplace=Ztring(__T("$if("))+Retour.SubString(__T("$if("), __T(")"), Position)+__T(")");
-        Retour.FindAndReplace(ToReplace, Element);
+        Retour.replace(Position, End+1-Position, Element);
         Position=Retour.find(__T("$if("));
     }
 
