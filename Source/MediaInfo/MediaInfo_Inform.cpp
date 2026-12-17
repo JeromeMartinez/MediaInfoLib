@@ -1131,28 +1131,38 @@ Ztring MediaInfo_Internal::Inform (stream_t StreamKind, size_t StreamPos, bool I
                                 Number=Ztring().From_UTF8(SubName.substr(NumbersPos+1)).To_int32u();
                             SubName.resize(NumbersPos+1);
                         }
+                        string SubName_Original; //In the XML output, the name of a field in an attribute when the element name differs from it
                         if (XML_0_7_78 || JSON)
-                            SubName=Xml_Name_Escape_0_7_78(Ztring().From_UTF8(SubName)).To_UTF8();
+                        {
+                            string SubName_Escaped=Xml_Name_Escape_0_7_78(Ztring().From_UTF8(SubName)).To_UTF8();
+                            if (XML_0_7_78 && Extra && SubName_Escaped!=SubName)
+                                SubName_Original=SubName;
+                            SubName=std::move(SubName_Escaped);
+                        }
                         else
                             SubName=Xml_Name_Escape(Ztring().From_UTF8(SubName)).To_UTF8();
                         bool IsArray=NumbersPos!=(size_t)-1;
+                        const auto Node_Sub_New=[&]()
+                        {
+                            Node* Node_New=new Node(SubName.c_str(), IsArray);
+                            if (!SubName_Original.empty())
+                                Node_New->Add_Attribute("name", SubName_Original);
+                            Fields_Current->push_back(Node_New);
+                            return Node_New;
+                        };
                         //Elements of the same name in the order of their number, an empty element for each missing number, so the position gives the number (messages of the same name, e.g. about all the elements, are not counted)
-                        std::vector<Node*>& Elements=Nested_Elements[std::make_pair(Fields_Current, SubName)];
+                        std::vector<Node*>& Elements=Nested_Elements[std::make_pair(Fields_Current, SubName_Original.empty()?SubName:SubName_Original)];
                         Node* Node_Sub=NULL;
                         if (Number!=(size_t)-1)
                         {
                             if (Number<Elements.size() && Elements[Number]->Childs.empty())
                                 Node_Sub=Elements[Number];
                             while (Elements.size()<Number)
-                            {
-                                Fields_Current->push_back(new Node(SubName.c_str(), IsArray));
-                                Elements.push_back(Fields_Current->back());
-                            }
+                                Elements.push_back(Node_Sub_New());
                         }
                         if (!Node_Sub)
                         {
-                            Node_Sub=new Node(SubName.c_str(), IsArray);
-                            Fields_Current->push_back(Node_Sub);
+                            Node_Sub=Node_Sub_New();
                             Elements.push_back(Node_Sub);
                         }
                         Nested.resize(Nested.size()+1);
@@ -1288,8 +1298,14 @@ Ztring MediaInfo_Internal::Inform (stream_t StreamKind, size_t StreamPos, bool I
                 #if defined(MEDIAINFO_XML_YES) || defined(MEDIAINFO_JSON_YES)
                 if (XML || JSON)
                 {
+                    string Nom_Original; //In the XML output, the name of a field in an attribute when the element name differs from it
                     if (XML_0_7_78 || JSON)
-                        Nom=Xml_Name_Escape_0_7_78(Nom);
+                    {
+                        Ztring Nom_Escaped=Xml_Name_Escape_0_7_78(Nom);
+                        if (XML_0_7_78 && Extra && Nom_Escaped!=Nom)
+                            Nom_Original=Nom.To_UTF8();
+                        Nom=std::move(Nom_Escaped);
+                    }
                     else
                         Nom=Xml_Name_Escape(Nom);
                     size_t Modified;
@@ -1333,6 +1349,8 @@ Ztring MediaInfo_Internal::Inform (stream_t StreamKind, size_t StreamPos, bool I
                         for (const auto& Data : ConformanceDatas)
                         {
                             auto Node_Current=new Node(Nom.To_UTF8(), string(), true);
+                            if (!Nom_Original.empty())
+                                Node_Current->Add_Attribute("name", Nom_Original);
                             Node_Current->Add_Child("id", Data.Name);
                             Node_Current->Add_Child("text", Data.Text);
                             if (!Data.Actual.empty())
@@ -1449,6 +1467,8 @@ Ztring MediaInfo_Internal::Inform (stream_t StreamKind, size_t StreamPos, bool I
                     else {
                     Node* Node_Current=NULL;
                     Node_Current=new Node(Nom.To_UTF8());
+                    if (!Nom_Original.empty())
+                        Node_Current->Add_Attribute("name", Nom_Original);
                     if (Modified==1 && !MediaInfoLib::Config.SkipBinaryData_Get()) //Base64
                     Node_Current->Add_Attribute("dt", "binary.base64");
                     if (Modified == 1 && MediaInfoLib::Config.SkipBinaryData_Get())

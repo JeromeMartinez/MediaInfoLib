@@ -213,6 +213,19 @@ namespace
 };
 }
 
+//---------------------------------------------------------------------------
+// Name of the field of an element, in the "name" attribute when the element name differs from it (characters not permitted in an element name)
+static string Field_Name(const XMLElement* Element)
+{
+    const char* Name=Element->Attribute("name");
+    if (!Name)
+        return Element->Name();
+    string ToReturn; //As given to Fill(), which reads a field name as ISO-8859-1
+    for (const auto Character : Ztring().From_UTF8(Name).To_Unicode())
+        ToReturn+=(char)(Character<0x100?Character:'?');
+    return ToReturn;
+}
+
 //***************************************************************************
 // Constructor/Destructor
 //***************************************************************************
@@ -366,7 +379,8 @@ bool File_MiXml::FileHeader_Begin()
                                                 if (!Extra->GetText())
                                                 {
                                                     // Number of a repeated element: its position among the elements of the same name, empty elements (missing numbers) included
-                                                    string Path(LastNested->Name + Extra->Name());
+                                                    const auto Name = Field_Name(Extra);
+                                                    string Path(LastNested->Name + Name);
                                                     auto Number = Nested_Pos[Path]++;
                                                     if (!Extra->FirstChildElement())
                                                     {
@@ -375,7 +389,7 @@ bool File_MiXml::FileHeader_Begin()
                                                     }
                                                     bool IsRepeated = Number != 0;
                                                     for (auto Next = Extra->NextSiblingElement(Extra->Name()); Next && !IsRepeated; Next = Next->NextSiblingElement(Extra->Name()))
-                                                        IsRepeated = !Next->GetText();
+                                                        IsRepeated = !Next->GetText() && Field_Name(Next) == Name;
                                                     LastNested->Target = Extra;
                                                     Nested.resize(Nested.size() + 1);
                                                     LastNested = &Nested[Nested.size() - 1];
@@ -397,7 +411,7 @@ bool File_MiXml::FileHeader_Begin()
                                                     continue;
                                                 }
 
-                                                Fill(StreamKind_Last, StreamPos_Last, (LastNested->Name + Extra->Name()).c_str(), Extra->GetText(), Unlimited, true, true);
+                                                Fill(StreamKind_Last, StreamPos_Last, (LastNested->Name + Field_Name(Extra)).c_str(), Extra->GetText(), Unlimited, true, true);
 
                                                 bool HasString=false;
                                                 for (size_t i=0; Xml_Extra_String[i].Names; i++)
