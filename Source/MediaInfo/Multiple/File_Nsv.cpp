@@ -392,7 +392,11 @@ void File_Nsv::FileHeader_Parse()
                                     {
                                         const auto Element_Offset_Save=Element_Offset;
                                         Element_Offset=Start_Offset; //Offset of the value in the conformance error
-                                        Fill_Conformance(conformance::Nsv_Aspect_Wrong, {{"actual", Value}});
+                                        Ztring Value_Text; //A message with a value which is not UTF-8 would not be shown
+                                        Value_Text.From_UTF8(Value);
+                                        if (Value_Text.empty())
+                                            Value_Text.From_ISO_8859_1(Value.c_str());
+                                        Fill_Conformance(conformance::Nsv_Aspect_Wrong, {{"actual", Value_Text}});
                                         Merge_Conformance();
                                         Element_Offset=Element_Offset_Save;
                                     }
