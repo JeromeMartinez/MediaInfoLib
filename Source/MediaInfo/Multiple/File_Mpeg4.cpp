@@ -1678,8 +1678,6 @@ void File_Mpeg4::Streams_Finish()
                     {
                         IDs[0]=RealID;
                         Fill((stream_t)i, j, General_ID, IDs.Read(), true);
-                        Fill((stream_t)i, j, "ConformanceErrors", "Yes", Unlimited, true, true);
-                        Fill((stream_t)i, j, "ConformanceErrors tkhd", "Yes", Unlimited, true, true);
                         Fill_Conformance_Field((stream_t)i, j, conformance::Mpeg4_track_ID_Duplicate, {{"actual", RealID}});
                     }
                 }

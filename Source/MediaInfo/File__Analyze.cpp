@@ -5401,27 +5401,38 @@ void File__Analyze::Fill_Conformance(const conformance_errors& Errors, const str
 
 //---------------------------------------------------------------------------
 #if MEDIAINFO_CONFORMANCE
-void File__Analyze::Fill_Conformance_Text(stream_t StreamKind, size_t StreamPos, const string& Field, const string& Text, const string& Data, bool ReplaceYes)
+void File__Analyze::Fill_Conformance_Text(stream_t StreamKind, size_t StreamPos, const string& Field, const string& Text, const string& Data)
 {
     //Parent fields, after the "Conformance<Level>" one
+    //The messages of a field having sub-fields are in its "GeneralCompliance" sub-field, an element having sub-elements has no value in the XML and JSON outputs
     for (auto Space = Field.find(' '); Space != string::npos;) {
         Space = Field.find(' ', Space + 1);
         if (Space == string::npos) {
             break;
         }
         const auto Parent = Field.substr(0, Space);
-        if (Retrieve_Const(StreamKind, StreamPos, Parent.c_str()).empty()) {
+        const auto Parent_Text = Retrieve_Const(StreamKind, StreamPos, Parent.c_str());
+        if (Parent_Text.empty()) {
             Fill(StreamKind, StreamPos, Parent.c_str(), "Yes");
+        }
+        else if (Parent_Text != __T("Yes")) {
+            const auto Parent_Data = Retrieve_Conformance(StreamKind, StreamPos, Parent.c_str());
+            Fill(StreamKind, StreamPos, Parent.c_str(), "Yes", Unlimited, true, true);
+            Fill_SetConformance(StreamKind, StreamPos, Parent.c_str(), {}, true);
+            const auto Parent_GeneralCompliance = Parent + " GeneralCompliance";
+            Fill(StreamKind, StreamPos, Parent_GeneralCompliance.c_str(), Parent_Text);
+            Fill_SetConformance(StreamKind, StreamPos, Parent_GeneralCompliance.c_str(), Parent_Data, true);
         }
     }
 
-    if (ReplaceYes && Retrieve_Const(StreamKind, StreamPos, Field.c_str()) == __T("Yes")) {
-        Clear(StreamKind, StreamPos, Field.c_str());
+    auto Target = Field;
+    if (Retrieve_Const(StreamKind, StreamPos, Field.c_str()) == __T("Yes")) {
+        Target += " GeneralCompliance";
     }
-    const auto IsNew = Retrieve_Const(StreamKind, StreamPos, Field.c_str()).empty();
-    Fill(StreamKind, StreamPos, Field.c_str(), Text);
+    const auto IsNew = Retrieve_Const(StreamKind, StreamPos, Target.c_str()).empty();
+    Fill(StreamKind, StreamPos, Target.c_str(), Text);
     if (!Data.empty()) {
-        Fill_SetConformance(StreamKind, StreamPos, Field.c_str(), Data, IsNew);
+        Fill_SetConformance(StreamKind, StreamPos, Target.c_str(), Data, IsNew);
     }
 }
 #endif //MEDIAINFO_CONFORMANCE
@@ -5430,16 +5441,31 @@ void File__Analyze::Fill_Conformance_Text(stream_t StreamKind, size_t StreamPos,
 void File__Analyze::Fill_Conformance_Field(stream_t StreamKind, size_t StreamPos, conformance::id Id, const conformance::args& Args, bool Replace)
 {
     const auto& Message = conformance::Message_Get(Id);
-    const auto Field = string("Conformance") + Conformance_Type_String[Message.Level] + ' ' + conformance::Field_Get(Id, Args);
+    const auto Level = string("Conformance") + Conformance_Type_String[Message.Level];
+    const auto Field = Level + ' ' + conformance::Field_Get(Id, Args);
     const auto Text = conformance::Text_Get(Id, Args);
-    #if MEDIAINFO_CONFORMANCE
-        const auto IsNew = Replace || Retrieve_Const(StreamKind, StreamPos, Field.c_str()).empty();
-    #endif //MEDIAINFO_CONFORMANCE
-    Fill(StreamKind, StreamPos, Field.c_str(), Text, true, Replace);
+    const auto IsNew = Retrieve_Const(StreamKind, StreamPos, Field.c_str()).empty();
+    if (IsNew || !Replace) {
+        Fill(StreamKind, StreamPos, Level.c_str(), Retrieve_Const(StreamKind, StreamPos, Level.c_str()).To_int64u() + 1, 10, true); //Count of the messages of the level
+    }
     #if MEDIAINFO_CONFORMANCE
         conformance::data Data;
         conformance::Data_Set(Data, Id, Args);
-        Fill_SetConformance(StreamKind, StreamPos, Field.c_str(), conformance::Data_Serialize(Data), IsNew);
+        if (IsNew || !Replace) {
+            Fill_Conformance_Text(StreamKind, StreamPos, Field, Text, conformance::Data_Serialize(Data));
+        }
+        else {
+            Fill(StreamKind, StreamPos, Field.c_str(), Text, true, true);
+            Fill_SetConformance(StreamKind, StreamPos, Field.c_str(), conformance::Data_Serialize(Data), true);
+        }
+    #else //MEDIAINFO_CONFORMANCE
+        for (auto Space = Field.find(' ', Level.size() + 1); Space != string::npos; Space = Field.find(' ', Space + 1)) {
+            const auto Parent = Field.substr(0, Space);
+            if (Retrieve_Const(StreamKind, StreamPos, Parent.c_str()).empty()) {
+                Fill(StreamKind, StreamPos, Parent.c_str(), "Yes");
+            }
+        }
+        Fill(StreamKind, StreamPos, Field.c_str(), Text, true, Replace);
     #endif //MEDIAINFO_CONFORMANCE
 }
 

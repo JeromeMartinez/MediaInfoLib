@@ -294,7 +294,6 @@ void File_Pcm::Streams_Finish()
     #if MEDIAINFO_CONFORMANCE
     if (Config->ParseSpeed>=1 && !IsNotSilence)
     {
-        Fill(Stream_Audio, 0, "ConformanceInfos", "1");
         Fill_Conformance_Field(Stream_Audio, 0, conformance::Pcm_Silence_Present);
     }
     #endif

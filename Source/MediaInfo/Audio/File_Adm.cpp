@@ -9730,7 +9730,7 @@ void File_Adm::Streams_Fill()
             Fill(StreamKind_Last, StreamPos_Last, FieldPrefix.c_str(), Errors_Field[k].size());
             FieldPrefix += ' ';
             for (size_t i = 0; i < Errors_Field[k].size(); i++) {
-                Fill_Conformance_Text(StreamKind_Last, StreamPos_Last, FieldPrefix + Errors_Field[k][i], Errors_Value[k][i], i < Errors_Data[k].size() ? Errors_Data[k][i] : string(), true);
+                Fill_Conformance_Text(StreamKind_Last, StreamPos_Last, FieldPrefix + Errors_Field[k][i], Errors_Value[k][i], i < Errors_Data[k].size() ? Errors_Data[k][i] : string());
             }
         }
     }

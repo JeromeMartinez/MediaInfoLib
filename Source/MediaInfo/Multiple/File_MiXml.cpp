@@ -483,6 +483,35 @@ bool File_MiXml::FileHeader_Begin()
 
                                         Element = Element->NextSiblingElement();
                                     }
+
+                                    // Count of the conformance messages, not in the XML output as the field has sub-fields: the messages of the fields which are not parent fields
+                                    for (const char* Level : { "ConformanceErrors", "ConformanceWarnings", "ConformanceInfos" })
+                                    {
+                                        if (Retrieve_Const(StreamKind_Last, StreamPos_Last, Level) != __T("Yes"))
+                                            continue;
+                                        const Ztring Prefix = Ztring().From_UTF8(Level) + __T(' ');
+                                        const Ztring& Separator = MediaInfoLib::Config.TagSeparator_Get();
+                                        size_t Count = 0;
+                                        const auto Fields_Count = Count_Get(StreamKind_Last, StreamPos_Last);
+                                        for (size_t i = 0; i < Fields_Count; i++)
+                                        {
+                                            const Ztring& Value = Retrieve_Const(StreamKind_Last, StreamPos_Last, i);
+                                            if (Value == __T("Yes") || Retrieve_Const(StreamKind_Last, StreamPos_Last, i, Info_Name).rfind(Prefix, 0))
+                                                continue;
+                                            Count++;
+                                            int Depth = 0; // Several messages of a field are separated as tags, a separator inside the details of a message (between parentheses) is part of a value
+                                            for (size_t Pos = 0; Pos < Value.size(); Pos++)
+                                            {
+                                                if (Value[Pos] == __T('('))
+                                                    Depth++;
+                                                else if (Value[Pos] == __T(')'))
+                                                    Depth--;
+                                                else if (!Depth && !Value.compare(Pos, Separator.size(), Separator))
+                                                    Count++;
+                                            }
+                                        }
+                                        Fill(StreamKind_Last, StreamPos_Last, Level, Count, 10, true);
+                                    }
                                 }
                             }
                         }
