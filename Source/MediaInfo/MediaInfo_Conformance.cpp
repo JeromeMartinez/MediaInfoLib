@@ -438,16 +438,36 @@ static const char Separator_Item='\x1E';
 static const char Separator_Value='\x1F';
 
 //---------------------------------------------------------------------------
+static bool Template_HasArg(const char* Template, const std::string& Name)
+{
+    if (!Template)
+        return false;
+    for (auto C=std::strchr(Template, '{'); C; C=std::strchr(C+1, '{'))
+    {
+        if (C[1]=='{')
+        {
+            C++;
+            continue;
+        }
+        if (!std::strncmp(C+1, Name.c_str(), Name.size()) && (C[1+Name.size()]=='}' || C[1+Name.size()]==':'))
+            return true;
+    }
+    return false;
+}
+
+//---------------------------------------------------------------------------
 void Data_Set(data& Data, id Id, const args& Args)
 {
+    const auto& Message=Message_Get(Id);
     const auto Parts=Text_Parts_Get(Id, Args);
     const auto Parts_Unquoted=Text_Parts_Get(Id, Args, false); //Values without the quotes of the text
-    Data.Name=Message_Get(Id).Name;
+    Data.Name=Message.Name;
     Data.Text=Parts.To_String();
     Data.Actual=Parts_Unquoted.Value_Get(Label_Actual);
     Data.Expected=Parts_Unquoted.Value_Get(Label_Expected);
     for (const auto& Arg : Args)
-        Data.Args.emplace_back(Arg.Name, Arg.To_String());
+        if (Template_HasArg(Message.Field, Arg.Name) || Template_HasArg(Message.Text, Arg.Name)) //Only the arguments of the field and of the text, the data is what the text output has
+            Data.Args.emplace_back(Arg.Name, Arg.To_String());
 }
 
 //---------------------------------------------------------------------------
