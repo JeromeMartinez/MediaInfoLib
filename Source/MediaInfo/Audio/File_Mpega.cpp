@@ -409,6 +409,11 @@ void File_Mpega::Streams_Fill()
         Fill(Stream_Audio, 0, Audio_Channel_s_, Mpega_Channels[mode]);
         Fill(Stream_Audio, 0, Audio_Codec_Profile, Mpega_Codec_Profile[mode]);
     }
+    if (layer==1 && Surround_Frames*10>=Frame_Count*9) //Some frames may be without the Surround block (e.g. a tag frame)
+    {
+        Fill(Stream_Audio, 0, Audio_Format_AdditionalFeatures, "Surround");
+        Fill(Stream_Audio, 0, Audio_Format_Commercial_IfAny, "MP3 Surround");
+    }
 
     //Bitrate, if CBR
     if (VBR_Frames==0 && BitRate_Mode!=__T("VBR"))
@@ -571,12 +576,6 @@ void File_Mpega::Streams_Finish()
         Fill(Stream_General, 0, General_Encoded_Library, Encoded_LibraryZ, true);
         Fill(Stream_Audio, 0, Audio_Encoded_Library, Encoded_LibraryZ, true);
         Fill(Stream_Audio, 0, Audio_Encoded_Library_Settings, Encoded_Library_Settings, true);
-    }
-
-    //Surround
-    if (Surround_Frames>=Frame_Count*0.9)
-    {
-        //Fill(Stream_Audio, 0, Audio_Channel_s_, 6);
     }
 
     if (FrameInfo.PTS!=(int64u)-1 && FrameInfo.PTS>PTS_Begin && FrameInfo.PTS-PTS_Begin>TagFrames_Duration)
@@ -1316,7 +1315,7 @@ void File_Mpega::Data_Parse()
     Element_End0();
 
     //MP3 Surround detection
-    for (int64u Element_Offset_S=Element_Offset; Element_Offset_S+4<Element_Size; Element_Offset_S++)
+    for (int64u Element_Offset_S=Element_Offset; Element_Offset_S+4<=Element_Size; Element_Offset_S++)
     {
         if ( Buffer[(size_t)(Buffer_Offset+Element_Offset_S  )]      ==0xCF
          && (Buffer[(size_t)(Buffer_Offset+Element_Offset_S+1)]&0xF0)==0x30) //12 bits, 0xCF3x
@@ -1325,18 +1324,16 @@ void File_Mpega::Data_Parse()
                               | ((Buffer[(size_t)(Buffer_Offset+Element_Offset_S+2)]&0xF0)>>4);
             int16u CRC12       =((Buffer[(size_t)(Buffer_Offset+Element_Offset_S+2)]&0x0F)<<8)
                               |   Buffer[(size_t)(Buffer_Offset+Element_Offset_S+3)];
-            if (Element_Offset_S+Surround_Size-4>Element_Size)
-                break;
+            if (Surround_Size<4 || Element_Offset_S+Surround_Size>Element_Size)
+                continue; //Not a Surround block, the sync may be found in the main data
 
             //CRC
             int16u CRC12_Calculated=0x0FFF;
-            int8u* Data=(int8u*)Buffer+(size_t)(Buffer_Offset+Element_Offset_S+4);
-            if (Element_Offset_S+Surround_Size+4>=Element_Size)
-                break;
-            for (int8u Surround_Pos=0; Surround_Pos<Surround_Size-4; Surround_Pos++)
+            const int8u* Data=Buffer+(size_t)(Buffer_Offset+Element_Offset_S+4);
+            for (int8u Surround_Pos=4; Surround_Pos<Surround_Size; Surround_Pos++)
                 CRC12_Calculated=0x0FFF & (((CRC12_Calculated<<8)&0xff00)^Mpega_CRC12_Table[((CRC12_Calculated>>4) ^ *Data++) & 0xff]);
             if (CRC12_Calculated!=CRC12)
-                break;
+                continue;
 
             //Parsing
             Skip_XX(Element_Offset_S-Element_Offset,            "data");
