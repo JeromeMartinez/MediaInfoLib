@@ -1313,18 +1313,7 @@ void MediaInfo_Internal::Entry()
         #if defined(MEDIAINFO_LIBMMS_YES)
             Reader_libmms().Format_Test(this, Config.File_Names[0]);
         #else //MEDIAINFO_LIBMMS_YES
-            {
-            #if MEDIAINFO_EVENTS
-                struct MediaInfo_Event_Log_0 Event;
-                Event.EventCode=MediaInfo_EventCode_Create(MediaInfo_Parser_None, MediaInfo_Event_Log, 0);
-                Event.Type=0xC0;
-                Event.Severity=0xFF;
-                Event.MessageCode=0;
-                Event.MessageStringU=L"Libmms cupport is disabled due to compilation options";
-                Event.MessageStringA="Libmms cupport is disabled due to compilation options";
-                MediaInfoLib::Config.Event_Send((const int8u*)&Event, sizeof(MediaInfo_Event_Log_0));
-            #endif //MEDIAINFO_EVENTS
-            }
+            MediaInfoLib::Config.Log_Send(0xC0, 0xFF, 0, "Libmms cupport is disabled due to compilation options");
         #endif //MEDIAINFO_LIBMMS_YES
 
     else if (Config.File_Names[0].find(__T("://"))!=string::npos)
@@ -1347,18 +1336,7 @@ void MediaInfo_Internal::Entry()
             #endif //MEDIAINFO_NEXTPACKET
         }
         #else //MEDIAINFO_LIBCURL_YES
-            {
-            #if MEDIAINFO_EVENTS
-                struct MediaInfo_Event_Log_0 Event;
-                Event.EventCode=MediaInfo_EventCode_Create(MediaInfo_Parser_None, MediaInfo_Event_Log, 0);
-                Event.Type=0xC0;
-                Event.Severity=0xFF;
-                Event.MessageCode=0;
-                Event.MessageStringU=L"Libcurl support is disabled due to compilation options";
-                Event.MessageStringA="Libcurl support is disabled due to compilation options";
-                MediaInfoLib::Config.Event_Send((const int8u*)&Event, sizeof(MediaInfo_Event_Log_0));
-            #endif //MEDIAINFO_EVENTS
-            }
+            MediaInfoLib::Config.Log_Send(0xC0, 0xFF, 0, "Libcurl support is disabled due to compilation options");
         #endif //MEDIAINFO_LIBCURL_YES
 
     #if defined(MEDIAINFO_DIRECTORY_YES)
