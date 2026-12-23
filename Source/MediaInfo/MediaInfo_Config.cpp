@@ -502,6 +502,8 @@ void MediaInfo_Config::Init(bool Force)
     #if MEDIAINFO_EVENTS
         Event_CallBackFunction=NULL;
         Event_UserHandler=NULL;
+        ErrorLog_IsKept=false;
+        ErrorLog_Messages.clear();
     #endif //MEDIAINFO_EVENTS
     #if MEDIAINFO_CONFORMANCE
         Usac_Profile=(int8u)-1;
@@ -1651,6 +1653,23 @@ Ztring MediaInfo_Config::Option (const String &Option, const String &Value_Raw)
     {
         #if MEDIAINFO_EVENTS
             return Event_CallBackFunction_Set(Value);
+        #else //MEDIAINFO_EVENTS
+            return __T("Event manager is disabled due to compilation options");
+        #endif //MEDIAINFO_EVENTS
+    }
+    if (Option_Lower==__T("errorlog"))
+    {
+        #if MEDIAINFO_EVENTS
+            ErrorLog_Set(Value.To_int8u()?true:false);
+            return Ztring();
+        #else //MEDIAINFO_EVENTS
+            return __T("Event manager is disabled due to compilation options");
+        #endif //MEDIAINFO_EVENTS
+    }
+    if (Option_Lower==__T("errorlog_get"))
+    {
+        #if MEDIAINFO_EVENTS
+            return ErrorLog_Get();
         #else //MEDIAINFO_EVENTS
             return __T("Event manager is disabled due to compilation options");
         #endif //MEDIAINFO_EVENTS
@@ -3925,6 +3944,12 @@ void MediaInfo_Config::Event_Send (const int8u* Data_Content, size_t Data_Size, 
 #if MEDIAINFO_EVENTS
 void MediaInfo_Config::Log_Send (int8u Type, int8u Severity, int32u MessageCode, const Ztring &Message)
 {
+    {
+        CriticalSectionLocker CSL(CS);
+        if (ErrorLog_IsKept)
+            ErrorLog_Messages.push_back(Message);
+    }
+
     struct MediaInfo_Event_Log_0 Event;
     Event.EventCode=MediaInfo_EventCode_Create(MediaInfo_Parser_None, MediaInfo_Event_Log, 0);
     Event.Type=Type;
@@ -3938,6 +3963,32 @@ void MediaInfo_Config::Log_Send (int8u Type, int8u Severity, int32u MessageCode,
     Event.MessageStringU=MessageU.c_str();
     Event.MessageStringA=MessageA.c_str();
     Event_Send((const int8u*)&Event, sizeof(MediaInfo_Event_Log_0));
+}
+#endif //MEDIAINFO_EVENTS
+
+//---------------------------------------------------------------------------
+#if MEDIAINFO_EVENTS
+void MediaInfo_Config::ErrorLog_Set (bool NewValue)
+{
+    CriticalSectionLocker CSL(CS);
+
+    ErrorLog_IsKept=NewValue;
+    ErrorLog_Messages.clear();
+}
+
+//---------------------------------------------------------------------------
+Ztring MediaInfo_Config::ErrorLog_Get ()
+{
+    CriticalSectionLocker CSL(CS);
+
+    Ztring ToReturn;
+    for (size_t Pos=0; Pos<ErrorLog_Messages.size(); Pos++)
+    {
+        if (Pos)
+            ToReturn+=LineSeparator;
+        ToReturn+=ErrorLog_Messages[Pos];
+    }
+    return ToReturn;
 }
 #endif //MEDIAINFO_EVENTS
 

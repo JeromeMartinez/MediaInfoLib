@@ -374,10 +374,9 @@ public :
     Ztring          CustomMapping_Get (const Ztring &Format, const Ztring &Field);
     bool            CustomMapping_IsPresent (const Ztring &Format, const Ztring &Field);
 
-          void      ErrorLog_Callback_Set(const Ztring &Value);
-          void      ErrorLog(const Ztring &Value);
-
     #if MEDIAINFO_EVENTS
+          void     ErrorLog_Set (bool NewValue);
+          Ztring   ErrorLog_Get ();
           bool     Event_CallBackFunction_IsSet ();
           Ztring   Event_CallBackFunction_Set (const Ztring &Value);
           Ztring   Event_CallBackFunction_Get ();
@@ -587,6 +586,8 @@ private :
     #if MEDIAINFO_EVENTS
     MediaInfo_Event_CallBackFunction* Event_CallBackFunction; //void Event_Handler(unsigned char* Data_Content, size_t Data_Size, void* UserHandler)
     void*           Event_UserHandler;
+    bool            ErrorLog_IsKept;
+    ZtringList      ErrorLog_Messages;
     #endif //MEDIAINFO_EVENTS
 
     #if MEDIAINFO_CONFORMANCE
