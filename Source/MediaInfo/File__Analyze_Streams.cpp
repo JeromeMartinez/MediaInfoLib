@@ -5346,10 +5346,10 @@ size_t File__Analyze::Merge(File__Analyze &ToAdd, stream_t StreamKind, size_t St
                     }
                     else
                     {
-                        auto Pos2=Pos1+1;
-                        auto Pos3=Pos2+1;
-                        Fill(StreamKind, StreamPos_To, Pos3, ToAdd.Retrieve_Const(StreamKind, StreamPos_From, Pos1));
-                        Fill(StreamKind, StreamPos_To, Pos2, ToFill_Value);
+                        //By name, as other fields may be between the source and original fields (e.g. MasteringDisplay_Luminance_Min, MaxCLL/String)
+                        const auto Name=MediaInfoLib::Config.Info_Get(StreamKind, Pos, Info_Name).To_UTF8();
+                        Fill(StreamKind, StreamPos_To, (Name+"_Original_Source").c_str(), ToAdd.Retrieve_Const(StreamKind, StreamPos_From, Pos1));
+                        Fill(StreamKind, StreamPos_To, (Name+"_Original").c_str(), ToFill_Value);
                     }
                 }
                 else
