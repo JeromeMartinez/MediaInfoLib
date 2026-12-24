@@ -28,9 +28,9 @@
 #include "MediaInfo/MediaInfo_Config_MediaInfo.h"
 #include "MediaInfo/MediaInfo.h"
 #include "MediaInfo/MediaInfo_Internal.h"
-#if defined(MEDIAINFO_REFERENCES_YES)
+#if defined(MEDIAINFO_REFERENCES_YES) || defined(MEDIAINFO_FILE_YES)
 #include "ZenLib/File.h"
-#endif //defined(MEDIAINFO_REFERENCES_YES)
+#endif //defined(MEDIAINFO_REFERENCES_YES) || defined(MEDIAINFO_FILE_YES)
 #include <memory>
 #include <algorithm>
 #if MEDIAINFO_EVENTS
@@ -329,7 +329,10 @@ void File_MpegTs::Streams_Accept()
                 Config->File_IgnoreSequenceFilesCount_Set(false);
         #endif //MEDIAINFO_ADVANCED
 
-        TestContinuousFileNames(24, Ztring(), true);
+        #if defined(MEDIAINFO_FILE_YES) && defined(MEDIAINFO_MPEGTS_PCR_YES)
+        if (Config->File_TestContinuousFileNames_Get() && NextFile_IsContinuous(24))
+        #endif //defined(MEDIAINFO_FILE_YES) && defined(MEDIAINFO_MPEGTS_PCR_YES)
+            TestContinuousFileNames(24, Ztring(), true);
     }
 
     //Temp
@@ -346,6 +349,71 @@ void File_MpegTs::Streams_Accept()
             MpegTs_JumpTo_Begin=File_Size-MpegTs_JumpTo_End;
     }
 }
+
+//---------------------------------------------------------------------------
+#if defined(MEDIAINFO_FILE_YES) && defined(MEDIAINFO_MPEGTS_PCR_YES)
+bool File_MpegTs::NextFile_IsContinuous(size_t CountOfFiles)
+{
+    //Numbered TS files are often independent recordings (e.g. episodes), they are the parts of one recording only if the PCR of the next file continues the PCR of this file
+    if (Config->File_Names.empty())
+        return false;
+    const Ztring& Name=Config->File_Names[Config->File_Names.size()-1];
+    size_t Name_Begin=Name.find_last_of(__T("/\\"));
+    Name_Begin=(Name_Begin==string::npos)?0:(Name_Begin+1);
+    size_t Number_End=Name.rfind(__T('.'));
+    if (Number_End==string::npos || Number_End<Name_Begin)
+        Number_End=Name.size();
+    while (Number_End>Name_Begin && (Name[Number_End-1]<__T('0') || Name[Number_End-1]>__T('9')))
+        Number_End--;
+    size_t Number_Begin=Number_End;
+    while (Number_Begin>Name_Begin && Name[Number_Begin-1]>=__T('0') && Name[Number_Begin-1]<=__T('9'))
+        Number_Begin--;
+    if (Number_Begin==Number_End)
+        return false;
+    int64u Number=Ztring(Name.substr(Number_Begin, Number_End-Number_Begin)).To_int64u();
+    Ztring Name_Next;
+    for (size_t i=(Config->File_Names.size()==1 && CountOfFiles>1)?0:1; i<2; i++) //Last file of the shortest sequence accepted, so 2 files are parsed again only when it exists
+    {
+        Ztring Number_Next=Ztring::ToZtring(Number+(i?1:(CountOfFiles-1)));
+        if (Number_Next.size()<Number_End-Number_Begin)
+            Number_Next.insert(0, Number_End-Number_Begin-Number_Next.size(), __T('0'));
+        Name_Next=Name.substr(0, Number_Begin)+Number_Next+Name.substr(Number_End);
+        if (!File::Exists(Name_Next))
+            return false;
+    }
+
+    MediaInfo_Internal MI[2];
+    for (size_t i=0; i<2; i++)
+    {
+        MI[i].Option(__T("File_KeepInfo"), __T("1"));
+        MI[i].Option(__T("File_TestContinuousFileNames"), __T("0"));
+        MI[i].Option(__T("File_ParseSpeed"), __T("0"));
+        if (!MI[i].Open(i?Name_Next:Name) || !MI[i].Info || MI[i].Get(Stream_General, 0, General_Format)!=Retrieve_Const(Stream_General, 0, General_Format))
+            return false;
+    }
+    const complete_stream* First=((File_MpegTs*)MI[0].Info)->Complete_Stream;
+    const complete_stream* Second=((File_MpegTs*)MI[1].Info)->Complete_Stream;
+    if (!First || !Second)
+        return false;
+    const int64u Cycle=0x200000000LL*300; //33 bits and *300, TimeStamp_End may have been moved to the next cycle
+    for (std::map<int16u, int16u>::const_iterator PCR_PID=First->PCR_PIDs.begin(); PCR_PID!=First->PCR_PIDs.end(); ++PCR_PID)
+    {
+        const complete_stream::stream* First_Stream=First->Streams[PCR_PID->first];
+        const complete_stream::stream* Second_Stream=Second->Streams[PCR_PID->first];
+        if (!First_Stream || !Second_Stream || First_Stream->TimeStamp_Start==(int64u)-1 || First_Stream->TimeStamp_End==(int64u)-1 || Second_Stream->TimeStamp_Start==(int64u)-1)
+            continue;
+        int64u Start=First_Stream->TimeStamp_Start%Cycle;
+        int64u End=First_Stream->TimeStamp_End%Cycle;
+        int64u After=(Second_Stream->TimeStamp_Start%Cycle+Cycle-End)%Cycle;
+        if (After<10*27000000) //Not after 10 seconds, as for the PCR jumps inside a file
+            return true;
+        int64u Before=Cycle-After;
+        if (Before<10*27000000 && Before*2<(End+Cycle-Start)%Cycle) //Split repeating the last packets in the next file, but not a recording starting again from the PCR of the start of this file
+            return true;
+    }
+    return false;
+}
+#endif //defined(MEDIAINFO_FILE_YES) && defined(MEDIAINFO_MPEGTS_PCR_YES)
 
 //---------------------------------------------------------------------------
 void File_MpegTs::Streams_Fill ()
