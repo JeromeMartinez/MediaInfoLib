@@ -86,6 +86,7 @@ private :
         int32u                  AvgBytesPerSec;
         size_t                  PacketPos;
         size_t                  PacketCount;
+        size_t                  NullPadding_PacketCount;
         int64u                  StreamSize;
         int64u                  indx_Duration;
         bool                    SearchingPayload;
@@ -107,6 +108,7 @@ private :
             AvgBytesPerSec=0;
             PacketPos=0;
             PacketCount=0;
+            NullPadding_PacketCount=0;
             StreamSize=0;
             indx_Duration=0;
             SearchingPayload=true;

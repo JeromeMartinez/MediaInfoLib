@@ -2927,12 +2927,24 @@ void File_Riff::AVI__movi_xxxx___tx()
 //---------------------------------------------------------------------------
 void File_Riff::AVI__movi_xxxx___wb()
 {
-    //Finish (if requested)
+    //Null padding before the first frame (e.g. for an audio delay) is not counted in the chunks limit, else the delay is lost;
+    //up to a maximum because each chunk costs a seek and a stream of null bytes only would else be read up to its end
     stream& StreamItem = Stream[Stream_ID];
+    if (StreamItem.PacketPos==StreamItem.NullPadding_PacketCount+1 && StreamItem.NullPadding_PacketCount<15000 && StreamItem.Parsers.size()==1 && !StreamItem.IsPcm && !StreamItem.Parsers[0]->Status[IsAccepted])
+    {
+        const int8u* Data=Buffer+Buffer_Offset;
+        const int8u* Data_End=Data+(size_t)Element_Size;
+        while (Data<Data_End && !*Data)
+            Data++;
+        if (Data==Data_End)
+            StreamItem.NullPadding_PacketCount++;
+    }
+
+    //Finish (if requested)
     if (StreamItem.PacketPos>=4 //For having the chunk alignement
      && (StreamItem.Parsers.empty()
       || StreamItem.Parsers[0]->Status[IsFinished]
-      || (StreamItem.PacketPos>=300 && Config->ParseSpeed<1.00)
+      || (StreamItem.PacketPos-StreamItem.NullPadding_PacketCount>=300 && Config->ParseSpeed<1.00)
       || AVI__movi_xxxx___wb_PcmIsComplete(StreamItem)))
     {
         StreamItem.SearchingPayload=false;
