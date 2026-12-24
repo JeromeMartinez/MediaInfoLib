@@ -219,7 +219,7 @@ void File_OpenMG::FileHeader_Parse()
             int64u StreamSize=(int64u)-1;
             if (File_Size!=(int64u)-1)
             {
-                StreamSize=File_Size-(Buffer_Offset+Element_Size);
+                StreamSize=File_Size-(File_Offset+Buffer_Offset+Element_Offset);
                 Fill(Stream_Audio, 0, Audio_StreamSize, StreamSize);
             }
             if (CodecID<=1) // Atrac3
