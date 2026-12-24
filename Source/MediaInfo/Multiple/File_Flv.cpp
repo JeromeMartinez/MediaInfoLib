@@ -1766,8 +1766,8 @@ void File_Flv::meta_SCRIPTDATAVALUE_Content(const std::string &StringData)
                 else if (StringDataModified=="height") {ToFill="Height"; StreamKind=Stream_Video; ValueS.From_Number(Value, 0); video_stream_Count=true;} //1 file with FrameRate tag and video stream but no video present tag
                 else if (StringDataModified=="duration") meta_duration=Value*1000;
                 else if (StringDataModified=="audiodatarate") {ToFill="BitRate"; StreamKind=Stream_Audio; ValueS.From_Number(Value*1000, 0);}
-                else if (StringDataModified=="framerate") {ToFill="FrameRate"; StreamKind=Stream_Video; ValueS.From_Number(Value, 3); video_stream_FrameRate_Detected=true; video_stream_Count=true;} //1 file with FrameRate tag and video stream but no video present tag
-                else if (StringDataModified=="videoframerate") {ToFill="FrameRate"; StreamKind=Stream_Video; ValueS.From_Number(Value, 3); video_stream_FrameRate_Detected=true; video_stream_Count=true;} //1 file with FrameRate tag and video stream but no video present tag
+                else if (StringDataModified=="framerate") {ToFill="FrameRate"; StreamKind=Stream_Video; ValueS.From_Number(Value, 3); video_stream_Count=true;} //1 file with FrameRate tag and video stream but no video present tag
+                else if (StringDataModified=="videoframerate") {ToFill="FrameRate"; StreamKind=Stream_Video; ValueS.From_Number(Value, 3); video_stream_Count=true;} //1 file with FrameRate tag and video stream but no video present tag
                 else if (StringDataModified=="filesize") {if (Value>=0 && Value<18446744073709551616.0) meta_filesize=(int64u)Value;}
                 else if (StringDataModified=="audiosize") {ToFill="StreamSize"; StreamKind=Stream_Audio; ValueS.From_Number(Value, 0); if (Value>File_Size) MetaData_NotTrustable=true;}
                 else if (StringDataModified=="videosize") {ToFill="StreamSize"; StreamKind=Stream_Video; ValueS.From_Number(Value, 0); if (Value>File_Size) MetaData_NotTrustable=true; video_stream_Count=true;} //1 file with FrameRate tag and video stream but no video present tag
@@ -1802,6 +1802,8 @@ void File_Flv::meta_SCRIPTDATAVALUE_Content(const std::string &StringData)
                 {
                     if (Retrieve(Stream_Video, 0, Video_FrameRate).To_float32()<1000 && Value>=1000)
                         ToFill.clear(); //Such incoherency was found in 1 file (e.g. 30 then 30000)
+                    else
+                        video_stream_FrameRate_Detected=true;
                 }
                 if (!ToFill.empty())
                 {
