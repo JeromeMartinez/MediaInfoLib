@@ -2879,7 +2879,7 @@ void File_Mpegv::Read_Buffer_Unsynched()
 
     #if defined(MEDIAINFO_ANCILLARY_YES) && defined(MEDIAINFO_CDP_YES)
         if (Ancillary && *Ancillary && (*Ancillary)->Cdp_Data.empty())
-            (*Ancillary)->AspectRatio=0;
+            (*Ancillary)->FrameRate=0;
     #endif //defined(MEDIAINFO_ANCILLARY_YES)
 
     //NextCode
