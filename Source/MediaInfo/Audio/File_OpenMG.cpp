@@ -69,7 +69,7 @@ static int32u OpenMG_SamplingRate (int8u SamplingRate_Code)
     {
         case   0 : return 32000;
         case   1 : return 44100;
-        case   2 : return 44800;
+        case   2 : return 48000;
         case   3 : return 88200;
         case   4 : return 96000;
         default  : return 0;
