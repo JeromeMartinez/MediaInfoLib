@@ -3030,6 +3030,7 @@ void File_Hevc::sei_message_user_data_unregistered_x265(int32u payloadSize)
                     Previous_HasValue=false;
             }
             Element_End0();
+            Data_Pos=Data.size(); //A value may contain " - "
         }
         else
         {
