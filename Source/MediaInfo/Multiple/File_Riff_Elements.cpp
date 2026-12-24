@@ -1581,7 +1581,7 @@ void File_Riff::AVI__hdlr_strl_strf_auds()
             else
                 Skip_XX(Option_Size,                            "MPEG Audio - Uknown");
         }
-        else if (Codec==__T("AAC") || Codec==__T("FF") || Codec==__T("8180"))
+        else if (Codec==__T("AAC") || Codec==__T("FF") || Codec==__T("706D") || Codec==__T("8180"))
             AVI__hdlr_strl_strf_auds_Aac();
         else if (FormatTag==0x1610) // HEAACWAVEFORMAT
             AVI__hdlr_strl_strf_auds_Aac(true);
