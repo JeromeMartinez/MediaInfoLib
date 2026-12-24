@@ -71,6 +71,10 @@ File_VorbisCom::File_VorbisCom()
     StreamKind_Multiple=Stream_General;
     StreamKind_Common  =Stream_General;
     SamplingRate=0;
+    MqaAllowed=false;
+
+    //Temp
+    IsMqa=false;
 }
 
 //***************************************************************************
@@ -112,6 +116,16 @@ void File_VorbisCom::Streams_Fill()
         int64u TimeReference=TimeReference_High.To_int64u()*0x100000000LL+TimeReference_Low.To_int64u();
         Fill(StreamKind_Specific, 0, "Delay", (float64)TimeReference*1000/SamplingRate, 6);
         Fill(StreamKind_Specific, 0, "Delay_Source", "Container (bext)");
+    }
+
+    if (MqaAllowed && IsMqa)
+    {
+        Fill(Stream_Audio, 0, Audio_Format_AdditionalFeatures, "MQA");
+        if (OriginalSampleRate.find_first_not_of(__T("0123456789"))==std::string::npos && OriginalSampleRate.To_int32u())
+        {
+            Fill(Stream_Audio, 0, Audio_SamplingRate_Original, OriginalSampleRate.To_int32u());
+            Clear(Stream_General, 0, OriginalSampleRate_Key.c_str());
+        }
     }
 }
 
@@ -287,7 +301,12 @@ void File_VorbisCom::Data_Parse()
         else if (Key==__T("DISCTOTAL"))              {if (Value!=Retrieve(StreamKind_Common, 0, General_Part_Position_Total)) Fill(StreamKind_Common,   0, General_Part_Position_Total, Value);}
         else if (Key==__T("ENCODEDBY"))              Fill(StreamKind_Common,   0, "EncodedBy", Value);
         else if (Key==__T("ENCODED-BY"))             Fill(StreamKind_Common,   0, "EncodedBy", Value);
-        else if (Key==__T("ENCODER"))                Fill(StreamKind_Common,   0, "Encoded_Application", Value);
+        else if (Key==__T("ENCODER"))
+        {
+            Fill(StreamKind_Common,   0, "Encoded_Application", Value);
+            if (Value.find(__T("MQAEncode"))!=std::string::npos)
+                IsMqa=true;
+        }
         else if (Key==__T("ENCODER_OPTIONS"))        Fill(StreamKind_Specific, 0, "Encoded_Library_Settings", Value);
         else if (Key==__T("ENCODED_USING"))          Fill(StreamKind_Common,   0, "Encoded_Application", Value);
         else if (Key==__T("ENCODER_URL"))            Fill(StreamKind_Common,   0, "Encoded_Application/Url", Value);
@@ -443,7 +462,18 @@ void File_VorbisCom::Data_Parse()
                 Fill_SetOptions(Stream_General, 0, Key.To_UTF8().c_str(), "N NTY");
             #endif //MEDIAINFO_ADVANCED
         }
-        else                                Fill(Stream_General, 0, comment.SubString(__T(""), __T("=")).To_UTF8().c_str(), Value);
+        else
+        {
+            const auto Key_Original=comment.SubString(__T(""), __T("=")).To_UTF8();
+            Fill(Stream_General, 0, Key_Original.c_str(), Value);
+            if (Key==__T("MQAENCODER") && Value.find(__T("MQAEncode"))!=std::string::npos)
+                IsMqa=true;
+            else if (Key==__T("ORIGINALSAMPLERATE"))
+            {
+                OriginalSampleRate_Key=Key_Original;
+                OriginalSampleRate=Value;
+            }
+        }
     FILLING_END();
 
     if (user_comment_list_length==0)

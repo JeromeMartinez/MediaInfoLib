@@ -35,6 +35,7 @@ public :
     stream_t StreamKind_Multiple; //Specific stream kind depend if there is multiple streams or not
     stream_t StreamKind_Common;   //Stream kind for common values
     int32u   SamplingRate;        //For converting the BWF time reference to a delay, 0 if unknown
+    bool     MqaAllowed;          //MQA does not survive a lossy encoding, its tags are not trusted in lossy streams
 
     //Constructor/Destructor
     File_VorbisCom();
@@ -66,6 +67,9 @@ private :
     Ztring Encoded_Time;
     Ztring TimeReference_High;
     Ztring TimeReference_Low;
+    string OriginalSampleRate_Key;
+    Ztring OriginalSampleRate;
+    bool   IsMqa;
     struct cover
     {
         Ztring Mime;

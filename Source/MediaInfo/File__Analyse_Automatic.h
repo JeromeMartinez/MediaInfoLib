@@ -1073,6 +1073,8 @@ enum audio
     Audio_SamplesPerFrame,
     Audio_SamplingRate,
     Audio_SamplingRate_String,
+    Audio_SamplingRate_Original,
+    Audio_SamplingRate_Original_String,
     Audio_SamplingCount,
     Audio_Source_SamplingCount,
     Audio_FrameRate,

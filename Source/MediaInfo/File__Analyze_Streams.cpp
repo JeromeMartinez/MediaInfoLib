@@ -5232,13 +5232,13 @@ size_t File__Analyze::Merge(File__Analyze &ToAdd, bool Erase)
 extern Ztring HighestFormat(stream_t StreamKind, size_t Parameter, const ZtringList& Info, bool &ShouldReturn);
 static bool Audio_Format_HasExtension(const ZtringList& Info)
 {
-    //Additional features as shown (e.g. "XLL X" for DTS), without the profile of the base format (e.g. "LC" for AAC)
+    //Additional features as shown (e.g. "XLL X" for DTS), without the profile of the base format (e.g. "LC" for AAC) and without the features which never add channels (e.g. "MQA" for FLAC)
     bool ShouldReturn=false;
     ZtringList AdditionalFeatures;
     AdditionalFeatures.Separator_Set(0, __T(" "));
     AdditionalFeatures.Write(HighestFormat(Stream_Audio, Audio_Format_AdditionalFeatures, Info, ShouldReturn));
     for (const auto& AdditionalFeature : AdditionalFeatures)
-        if (!AdditionalFeature.empty() && AdditionalFeature!=__T("LC") && AdditionalFeature!=__T("LTP") && AdditionalFeature!=__T("Main") && AdditionalFeature!=__T("SSR"))
+        if (!AdditionalFeature.empty() && AdditionalFeature!=__T("LC") && AdditionalFeature!=__T("LTP") && AdditionalFeature!=__T("Main") && AdditionalFeature!=__T("SSR") && AdditionalFeature!=__T("MQA"))
             return true;
     return false;
 }
@@ -7408,7 +7408,7 @@ void File__Analyze::Kilo_Kilo123(stream_t StreamKind, size_t StreamPos, size_t P
                     if (BitRate== 705600) BitRateS= "705.6";
                     if (BitRate==1411200) BitRateS="1411.2";
                 }
-                if (Parameter==Audio_SamplingRate)
+                if (Parameter==Audio_SamplingRate || Parameter==Audio_SamplingRate_Original)
                 {
                     if (BitRate==  11024) BitRateS=  "11.024";
                     if (BitRate==  11025) BitRateS=  "11.025";
