@@ -2612,7 +2612,7 @@ void File_Exif::Get_IFDOffset(int8u KindOfIFD)
 {
     int32u IFDOffset;
     Get_X4 (IFDOffset,                                          "IFD offset");
-    if (IFDOffset && (IFDOffset < 8 || IFDOffset > File_Size - File_Offset))
+    if (IFDOffset && (IFDOffset < 8 || IFDOffset > File_Size - (IsSub ? File_Offset : 0)))
         IFDOffset = 0;
     if (KindOfIFD == Kind_MPF && IFDOffset && !MPF_IFD_Offsets.insert(IFDOffset).second) {
         Trusted_IsNot("MPF IFD offset already used");
