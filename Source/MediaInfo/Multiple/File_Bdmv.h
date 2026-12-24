@@ -77,6 +77,7 @@ private :
     std::map<int32u, size_t> Types; //Key is the start address
     int64u Mpls_PlayList_Duration;
     int64u Mpls_PlayList_PlayItem_Duration;
+    std::vector<std::pair<int32u, int64u> > Mpls_PlayList_PlayItems; //IN_time and start in the playlist of each PlayItem
     int64u Items_End=(int64u)-1; //End of the items of the current section or extension data block, -1 if up to the end of the data
     int32u type_indicator;
     int16u Mpls_PlayList_number_of_SubPaths;

@@ -1230,6 +1230,7 @@ void File_Bdmv::Mpls_PlayList()
 {
     //Parsing
     Mpls_PlayList_Duration=0;
+    Mpls_PlayList_PlayItems.clear();
     int16u number_of_PlayItems, number_of_SubPaths;
     Skip_B2(                                                    "reserved");
     Get_B2 (number_of_PlayItems,                                "number_of_PlayItems");
@@ -1303,6 +1304,7 @@ void File_Bdmv::Mpls_PlayList_PlayItem()
     Skip_B4(                                                "UO2");
     Skip_B4(                                                "An?");
 
+    Mpls_PlayList_PlayItems.emplace_back(Time_In, Mpls_PlayList_Duration);
     Mpls_PlayList_PlayItem_Duration=Time_Out-Time_In;
     if (Time_Out>Time_In)
         Mpls_PlayList_Duration+=Mpls_PlayList_PlayItem_Duration;
@@ -1541,7 +1543,7 @@ void File_Bdmv::Mpls_PlayListMarks()
     Fill(Stream_Menu, StreamPos_Last, Menu_Chapters_Pos_Begin, Count_Get(Stream_Menu, StreamPos_Last), 10, true);
 
     //Parsing
-    int32u time_Pos0=0, time_Pos=1;
+    int32u time_Pos=1;
     int16u count;
     Get_B2 (count,                                              "count");
     Loop_CheckValue(count, Items_Remain(14), 14, "number_of_PlayList_marks");
@@ -1564,12 +1566,16 @@ void File_Bdmv::Mpls_PlayListMarks()
                     Skip_B4(                                    "unknown");
 
                     FILLING_BEGIN();
-                        if (Pos==0)
-                            time_Pos0=time;
-                        if (stream_file_index==0 && type==1) //We currently handle only the first file
+                        if (type==1)
                         {
-                            Fill(Stream_Menu, 0, Ztring().Duration_From_Milliseconds((int64u)((time-time_Pos0)/45)).To_UTF8().c_str(), __T("Chapter ")+Ztring::ToZtring(time_Pos));
-                            time_Pos++;
+                            if (stream_file_index<Mpls_PlayList_PlayItems.size() && time>=Mpls_PlayList_PlayItems[stream_file_index].first)
+                            {
+                                const auto& PlayItem=Mpls_PlayList_PlayItems[stream_file_index];
+                                Fill(Stream_Menu, 0, Ztring().Duration_From_Milliseconds((PlayItem.second+time-PlayItem.first)/45).To_UTF8().c_str(), __T("Chapter ")+Ztring::ToZtring(time_Pos));
+                                time_Pos++;
+                            }
+                            else
+                                Element_Info1("Outside of the PlayItems"); //Not Trusted_IsNot(), the next marks and sections are still valid
                         }
                     FILLING_END();
                     }
