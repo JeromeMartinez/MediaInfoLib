@@ -2292,7 +2292,12 @@ void File_Mpeg_Descriptors::Descriptor_0A()
                             if (ISO_639_language_code)
                                 ISO_639_2.From_CC3(ISO_639_language_code);
                             const Ztring& ISO_639_1=MediaInfoLib::Config.Iso639_1_Get(ISO_639_2);
-                            Complete_Stream->Streams[elementary_PID]->Infos["Language"]=ISO_639_1.empty()?ISO_639_2:ISO_639_1;
+                            Ztring& Language=Complete_Stream->Streams[elementary_PID]->Infos["Language"];
+                            Ztring ISO_639_2_Lower(ISO_639_2);
+                            ISO_639_2_Lower.MakeLowerCase();
+                            //An uncoded or undetermined code (e.g. "mis" for legacy receivers next to the language of a supplementary_audio_descriptor) does not replace a known language
+                            if (Language.empty() || !(ISO_639_2_Lower.empty() || ISO_639_2_Lower==__T("mis") || ISO_639_2_Lower==__T("und") || ISO_639_2_Lower==__T("???") || ISO_639_2_Lower==__T("   ")))
+                                Language=ISO_639_1.empty()?ISO_639_2:ISO_639_1;
                             if (audio_type)
                                 Complete_Stream->Streams[elementary_PID]->Infos["Language_More"]=Mpeg_Descriptors_audio_type(audio_type);
                         }
