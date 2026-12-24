@@ -1361,7 +1361,7 @@ void File_Riff::AVI__hdlr_strl_indx_FieldIndex(int32u Entry_Count, int32u)
 }
 
 //---------------------------------------------------------------------------
-void File_Riff::AVI__hdlr_strl_indx_SuperIndex(int32u Entry_Count, int32u ChunkId)
+void File_Riff::AVI__hdlr_strl_indx_SuperIndex(int32u Entry_Count, int32u)
 {
     Element_Name("Index of Indexes");
 
@@ -1379,8 +1379,13 @@ void File_Riff::AVI__hdlr_strl_indx_SuperIndex(int32u Entry_Count, int32u ChunkI
         Get_L8 (Offset,                                         "Offset");
         Skip_L4(                                                "Size"); //Size of index chunk at this offset
         Get_L4 (Duration,                                       "Duration"); //time span in stream ticks
-        Index_Pos[Offset]=ChunkId;
-        StreamItem.indx_Duration+=Duration;
+        if (Offset<File_Offset+Buffer_Offset+Element_Size)
+            Trusted_IsNot("Offset not after the index of indexes"); //Else an index of indexes in the data listing an earlier one would be parsed again and again
+        else
+        {
+            Index_Pos[Offset]=Duration;
+            StreamItem.indx_Duration+=Duration;
+        }
         Element_End0();
     }
 
@@ -2735,6 +2740,23 @@ void File_Riff::AVI__movi_xxxx()
         Skip_XX(Element_Size,                                    "Junk");
         AVI__movi_StreamJump();
         return;
+    }
+
+    if (Element_Code==Elements::AVI__hdlr_strl_indx && Element_Size>=12)
+    {
+        //Index of indexes pointed to by the last entry of a full one, e.g. FFmpeg writes a new one in the data when the one in the header is full
+        std::map<int64u, int64u>::iterator Index=Index_Pos.find(File_Offset+Buffer_Offset-8);
+        std::map<int32u, stream>::iterator StreamItem=Stream.find(CC4(Buffer+Buffer_Offset+8)&0xFFFF0000);
+        if (Index!=Index_Pos.end() && StreamItem!=Stream.end())
+        {
+            if (StreamItem->second.indx_Duration>=Index->second)
+                StreamItem->second.indx_Duration-=Index->second; //Counted again by the entries of this index
+            Index_Pos.erase(Index);
+            Stream_ID=StreamItem->first;
+            AVI__hdlr_strl_indx();
+            AVI__movi_StreamJump();
+            return;
+        }
     }
 
     if (Element_Code!=(int64u)-1)
