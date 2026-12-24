@@ -1037,6 +1037,9 @@ void File_Mpeg4::Streams_Finish()
 
         if (StreamKind_Last==Stream_Video && Temp->second.TimeCode==NULL)
         {
+            //A sample holding 1 field (e.g. AVC field pictures) is half of a frame, not done if other samples hold a frame picture (adaptive frame/field coding) as the count of frames in the samples not parsed is not known
+            const auto IsOneFieldPerSample=Temp->second.Field_Count_InThisBlock_1 && !Temp->second.Field_Count_InThisBlock_2 && !Temp->second.Field_Count_InThisBlock_0;
+
             //Constant frame durations, durations of 1 tick around the frame duration are a constant frame rate, e.g. a frame duration which is not a multiple of the tick
             const auto TimeScale=Temp->second.mdhd_TimeScale;
             const auto IsConstant=[TimeScale](int64u Min, int64u Max) {
@@ -1060,23 +1063,34 @@ void File_Mpeg4::Streams_Finish()
                 if (FrameCount>1 && !Temp->second.stts.empty() && !Temp->second.stts.back().SampleDuration)
                     FrameCount--;
 
+                const int64u SamplesPerFrame=IsOneFieldPerSample?2:1;
+
                 if (!IsConstant(Duration_Min, Duration_Max))
                 {
-                    Fill(Stream_Video, StreamPos_Last, Video_FrameRate_Minimum, ((float)Temp->second.mdhd_TimeScale)/Duration_Max, 3, true);
-                    Fill(Stream_Video, StreamPos_Last, Video_FrameRate_Maximum, ((float)Temp->second.mdhd_TimeScale)/Duration_Min, 3, true);
+                    Fill(Stream_Video, StreamPos_Last, Video_FrameRate_Minimum, ((float)Temp->second.mdhd_TimeScale)/(Duration_Max*SamplesPerFrame), 3, true);
+                    Fill(Stream_Video, StreamPos_Last, Video_FrameRate_Maximum, ((float)Temp->second.mdhd_TimeScale)/(Duration_Min*SamplesPerFrame), 3, true);
                     if (Temp->second.stts_Duration)
-                        Fill(Stream_Video, StreamPos_Last, Video_FrameRate,         ((float)FrameCount)/Temp->second.stts_Duration*Temp->second.mdhd_TimeScale, 3, true);
+                        Fill(Stream_Video, StreamPos_Last, Video_FrameRate,         ((float)FrameCount)/(Temp->second.stts_Duration*SamplesPerFrame)*Temp->second.mdhd_TimeScale, 3, true);
                     Fill(Stream_Video, StreamPos_Last, Video_FrameRate_Mode,    "VFR", Unlimited, true, true);
                 }
                 else
                 {
                     if (Duration_Min!=Duration_Max && Temp->second.stts_Duration)
-                        Fill(Stream_Video, StreamPos_Last, Video_FrameRate,     ((float64)FrameCount)*Temp->second.mdhd_TimeScale/Temp->second.stts_Duration, 3, true); //Exact for a whole count of frames per second
+                        Fill(Stream_Video, StreamPos_Last, Video_FrameRate,     ((float64)FrameCount)*Temp->second.mdhd_TimeScale/(Temp->second.stts_Duration*SamplesPerFrame), 3, true); //Exact for a whole count of frames per second
                     else
-                        Fill(Stream_Video, StreamPos_Last, Video_FrameRate,     ((float)Temp->second.mdhd_TimeScale)/Duration_Max, 3, true);
+                        Fill(Stream_Video, StreamPos_Last, Video_FrameRate,     ((float)Temp->second.mdhd_TimeScale)/(Duration_Max*SamplesPerFrame), 3, true);
                     Fill(Stream_Video, StreamPos_Last, Video_FrameRate_Mode,    "CFR", Unlimited, true, true);
                 }
             }
+
+            //The frame counts filled above are counts of samples
+            if (IsOneFieldPerSample)
+                for (const auto Parameter : {Video_FrameCount, Video_Source_FrameCount})
+                {
+                    const auto SampleCount=Retrieve_Const(Stream_Video, StreamPos_Last, Parameter).To_int64u();
+                    if (SampleCount)
+                        Fill(Stream_Video, StreamPos_Last, Parameter, (SampleCount+1)/2, 10, true);
+                }
         }
 
         //Coherency

@@ -663,6 +663,9 @@ private :
         int64u                  FirstUsedOffset;
         int64u                  LastUsedOffset;
         int64u                  ParsedEndOffset; //Offset after the last parsed sample
+        int64u                  Field_Count_InThisBlock_0; //Count of parsed samples holding a frame picture and no field
+        int64u                  Field_Count_InThisBlock_1; //Count of parsed samples holding 1 field
+        int64u                  Field_Count_InThisBlock_2; //Count of parsed samples holding 2 fields
         int32u                  mvex_trex_default_sample_duration;
         int32u                  mvex_trex_default_sample_size;
         int32u                  TimeCode_TrackID;
@@ -797,6 +800,9 @@ private :
             FirstUsedOffset=(int64u)-1;
             LastUsedOffset=(int64u)-1;
             ParsedEndOffset=0;
+            Field_Count_InThisBlock_0=0;
+            Field_Count_InThisBlock_1=0;
+            Field_Count_InThisBlock_2=0;
             mvex_trex_default_sample_duration=0;
             mvex_trex_default_sample_size=0;
             TimeCode_TrackID=(int32u)-1;
