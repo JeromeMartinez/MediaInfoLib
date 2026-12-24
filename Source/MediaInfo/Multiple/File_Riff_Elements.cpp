@@ -1325,6 +1325,8 @@ void File_Riff::AVI__hdlr_strl_indx_StandardIndex(int32u Entry_Count, int32u Chu
         }
         StreamSize+=(Size&0x7FFFFFFF);
         Stream[ChunkId&0xFFFF0000].PacketCount++;
+        if (Index_ChunkPos_Max<BaseOffset+Offset-8)
+            Index_ChunkPos_Max=BaseOffset+Offset-8;
 
         //Interleaved
         if (Pos==  0 && (ChunkId&0xFFFF0000)==0x30300000 && Interleaved0_1  ==0)
@@ -2701,6 +2703,8 @@ void File_Riff::AVI__movi()
     //Filling
     if (!SecondPass)
         movi_Size+=Element_TotalSize_Get();
+    if (!SecondPass && !NeedOldIndex && Index_Pos.empty() && Index_ChunkPos_Max<File_Offset+Buffer_Offset)
+        Index_IsIncomplete=true; //e.g. FFmpeg before version 2.7 stopped writing indexes after 256 RIFF parts while the file continues
 
     //We must parse moov?
     if ((NeedOldIndex && Config->File_IsSeekable_Get()) || (stream_Count==0 && Index_Pos.empty())) //Not seekable: no jump back after the index, the chunks are parsed now

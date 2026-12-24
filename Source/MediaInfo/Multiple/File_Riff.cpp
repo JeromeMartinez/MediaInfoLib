@@ -124,6 +124,8 @@ File_Riff::File_Riff()
     #endif //defined(MEDIAINFO_ANCILLARY_YES)
 
     //Data
+    Index_ChunkPos_Max=0;
+    Index_IsIncomplete=false;
     Interleaved0_1=0;
     Interleaved0_10=0;
     Interleaved1_1=0;
@@ -322,6 +324,25 @@ void File_Riff::Streams_Finish ()
     TimeCode_Fill(__T("Adobe tc_A"), Tdat_tc_A);
     TimeCode_Fill(__T("Adobe tc_O"), Tdat_tc_O);
 
+    //Indexes stopping before the end of the file, e.g. FFmpeg before version 2.7 after 256 RIFF parts: the header length is trusted only if its ratio to the indexed length is near the ratio of the file size to the position of the last indexed chunk
+    const float64 Index_Ratio=(Index_IsIncomplete && Index_ChunkPos_Max && File_Size!=(int64u)-1)?(((float64)File_Size)/Index_ChunkPos_Max):0;
+    auto Length_IsUsable=[Index_Ratio](const stream& Item)
+    {
+        float64 Indexed=(float64)Item.indx_Duration;
+        if (Indexed<=0 && Item.StreamKind==Stream_Video)
+            Indexed=(float64)Item.PacketCount;
+        if (Indexed<=0 && Item.StreamKind==Stream_Audio && Item.AvgBytesPerSec && Item.Scale)
+            Indexed=((float64)Item.StreamSize)*Item.Rate/Item.AvgBytesPerSec/Item.Scale;
+        if (Index_Ratio<=0 || !Item.Rate || Indexed<=0 || Item.Length<=Indexed)
+            return false;
+        const float64 Ratio=Item.Length/Indexed;
+        return Ratio>Index_Ratio/2 && Ratio<Index_Ratio*2;
+    };
+    bool Index_IsPartial=false;
+    for (std::map<int32u, stream>::iterator Item=Stream.begin(); Item!=Stream.end(); ++Item)
+        if (Length_IsUsable(Item->second))
+            Index_IsPartial=true;
+
     //For each stream
     std::map<int32u, stream>::iterator Temp=Stream.begin();
     while (Temp!=Stream.end())
@@ -331,7 +352,7 @@ void File_Riff::Streams_Finish ()
         StreamPos_Last=Temp->second.StreamPos;
 
         //StreamSize
-        if (Temp->second.StreamSize>0)
+        if (Temp->second.StreamSize>0 && !Index_IsPartial)
             Fill(StreamKind_Last, StreamPos_Last, Fill_Parameter(StreamKind_Last, Generic_StreamSize), Temp->second.StreamSize);
 
         //When there are few frames, difficult to detect PCM
@@ -575,7 +596,9 @@ void File_Riff::Streams_Finish ()
             if (StreamKind_Last==Stream_Video) // && Retrieve(Stream_Video, StreamPos_Last, Video_Duration).empty())
             {
                 //Duration in case it is missing from header (malformed header...)
-                if (Temp->second.indx_Duration && Temp->second.Rate)
+                if (Length_IsUsable(Temp->second))
+                    Fill(Stream_Video, StreamPos_Last, Video_Duration, ((float64)Temp->second.Length)*1000*Temp->second.Scale/Temp->second.Rate, 0, true);
+                else if (Temp->second.indx_Duration && Temp->second.Rate)
                     Fill(Stream_Video, StreamPos_Last, Video_Duration, ((float64)Temp->second.indx_Duration)*1000*Temp->second.Scale/Temp->second.Rate, 0, true);
                 else
                     Fill(Stream_Video, StreamPos_Last, Video_FrameCount, Temp->second.PacketCount, 10, true);
@@ -627,7 +650,9 @@ void File_Riff::Streams_Finish ()
                 //One DTS frame is 21 ms
 
                 float32 SamplingRate=Retrieve(Stream_Audio, StreamPos_Last, Audio_SamplingRate).To_float32();
-                if (SamplingCount>0 && SamplingRate>0)
+                if (Length_IsUsable(Temp->second))
+                    Fill(Stream_Audio, StreamPos_Last, Audio_Duration, ((float64)Temp->second.Length)*1000*Temp->second.Scale/Temp->second.Rate, 0, true);
+                else if (SamplingCount>0 && SamplingRate>0)
                     Fill(Stream_Audio, StreamPos_Last, Audio_Duration, SamplingCount*1000/SamplingRate, 0, true);
                 else if (Temp->second.indx_Duration && Temp->second.Rate)
                     Fill(Stream_Audio, StreamPos_Last, Audio_Duration, ((float64)Temp->second.indx_Duration)*1000*Temp->second.Scale/Temp->second.Rate, 0, true);
@@ -670,7 +695,7 @@ void File_Riff::Streams_Finish ()
             }
 
             //Source duration
-            if (Temp->second.PacketCount && Temp->second.Length!=Temp->second.PacketCount)
+            if (Temp->second.PacketCount && Temp->second.Length!=Temp->second.PacketCount && !Index_IsPartial)
             {
                 if (StreamKind_Last==Stream_Video && Temp->second.Rate)
                     Fill(Stream_Video, StreamPos_Last, Video_Source_Duration, ((float64)Temp->second.PacketCount)*1000*Temp->second.Scale/Temp->second.Rate, 0);
