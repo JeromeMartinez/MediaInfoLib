@@ -1227,14 +1227,11 @@ void File__Analyze::Get_C12(int128u& Info)
 //***************************************************************************
 
 //---------------------------------------------------------------------------
+void From_Local_Else_ISO_8859_1(Ztring &Info, const char* Text, size_t Size);
 void File__Analyze::Get_Local(int64u Bytes, Ztring &Info)
 {
     INTEGRITY_SIZE_ATLEAST_STRING(Bytes);
-    #ifdef WINDOWS
-    Info.From_Local((const char*)(Buffer+Buffer_Offset+(size_t)Element_Offset), (size_t)Bytes);
-    #else //WINDOWS
-    Info.From_ISO_8859_1((const char*)(Buffer+Buffer_Offset+(size_t)Element_Offset), (size_t)Bytes); //Trying with the most commonly used charset before UTF8
-    #endif //WINDOWS
+    From_Local_Else_ISO_8859_1(Info, (const char*)(Buffer+Buffer_Offset+(size_t)Element_Offset), (size_t)Bytes);
     Element_Offset+=Bytes;
 }
 
@@ -1452,11 +1449,7 @@ void File__Analyze::Get_String(int64u Bytes, std::string &Info)
 void File__Analyze::Peek_Local(int64u Bytes, Ztring &Info)
 {
     INTEGRITY_SIZE_ATLEAST_STRING(Bytes);
-    #ifdef WINDOWS
-    Info.From_Local((const char*)(Buffer+Buffer_Offset+(size_t)Element_Offset), (size_t)Bytes);
-    #else //WINDOWS
-    Info.From_ISO_8859_1((const char*)(Buffer+Buffer_Offset+(size_t)Element_Offset), (size_t)Bytes); //Trying with the most commonly used charset before UTF8
-    #endif //WINDOWS
+    From_Local_Else_ISO_8859_1(Info, (const char*)(Buffer+Buffer_Offset+(size_t)Element_Offset), (size_t)Bytes);
 }
 
 //---------------------------------------------------------------------------
