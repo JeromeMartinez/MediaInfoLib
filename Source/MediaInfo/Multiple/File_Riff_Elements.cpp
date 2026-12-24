@@ -4407,6 +4407,40 @@ void File_Riff::WAVE_data()
 
     //Parsing
     Element_Code=(int64u)-1;
+    bool Act_Duration_IsValid=true;
+    if (IsAct)
+    {
+        IsAct=false;
+        int32u Minutes;
+        int16u Milliseconds;
+        int8u  Seconds;
+        Element_Begin1("ACT header");
+        Skip_XX(212,                                            "Reserved");
+        Skip_L1(                                                "Marker");
+        Get_L2 (Milliseconds,                                   "Milliseconds");
+        Get_L1 (Seconds,                                        "Seconds");
+        Get_L4 (Minutes,                                        "Minutes");
+        Skip_XX(248,                                            "Reserved");
+        Element_End0();
+        if (Buffer_DataToParse_End)
+            Buffer_DataToParse_Begin+=Element_Offset;
+        Act_Duration_IsValid=Seconds<60 && Milliseconds<1000;
+
+        FILLING_BEGIN();
+            Fill(Stream_General, 0, General_Format, "ACT", Unlimited, true, true);
+            Fill(Stream_Audio, StreamPos_Last, Audio_Format, "G.729", Unlimited, true, true);
+            Fill(Stream_Audio, StreamPos_Last, Audio_BitRate_Mode, "CBR");
+            Fill(Stream_Audio, StreamPos_Last, Audio_BitRate, 8000, 10, true);
+            Fill(Stream_Audio, StreamPos_Last, Audio_SamplesPerFrame, 80);
+            if (Act_Duration_IsValid)
+                Fill(Stream_Audio, StreamPos_Last, Audio_Duration, ((int64u)Minutes*60+Seconds)*1000+Milliseconds);
+            Clear(Stream_Audio, StreamPos_Last, Audio_BitDepth);
+            stream& StreamItem=Stream[(int32u)-1];
+            for (size_t Pos=0; Pos<StreamItem.Parsers.size(); Pos++)
+                delete StreamItem.Parsers[Pos];
+            StreamItem.Parsers.clear();
+        FILLING_END();
+    }
 
     FILLING_BEGIN();
         int64u StreamSize=Buffer_DataToParse_End?((Buffer_DataToParse_End>File_Size?File_Size:Buffer_DataToParse_End)-Buffer_DataToParse_Begin):(Element_TotalSize_Get()-Alignement_ExtraByte-Element_Offset); //Without the header of the chunk already parsed (offset and blockSize of AIFF SSND)
@@ -4434,6 +4468,8 @@ void File_Riff::WAVE_data()
         if (!Buffer_DataToParse_End)
             WAVE_data_Continue();
     FILLING_END();
+    if (!Act_Duration_IsValid)
+        Trusted_IsNot("ACT duration"); //After the filling: the format is still known, the duration comes from the stream size
 }
 
 //---------------------------------------------------------------------------

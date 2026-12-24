@@ -80,6 +80,7 @@ namespace Elements
     const int32u WAVE_axml=0x61786D6C;
     const int32u WAVE_data=0x64617461;
     const int32u WAVE_ds64=0x64733634;
+    const int32u WAVE_fmt_=0x666D7420;
 }
 
 //---------------------------------------------------------------------------
@@ -136,6 +137,7 @@ File_Riff::File_Riff()
         Adm_chna=NULL;
     #endif
     WAVE_data_Size=(int64u)-1;
+    Act_DataSize=0;
     WAVE_fact_samplesCount=(int64u)-1;
     Buffer_DataToParse_Begin=(int64u)-1;
     Buffer_DataToParse_End=0;
@@ -164,6 +166,7 @@ File_Riff::File_Riff()
     bext_Present=false;
     ubxt_Present=false;
     IsWaveBroken=false;
+    IsAct=false;
     IsNotWordAligned=false;
     IsNotWordAligned_Tested=false;
     SecondPass=false;
@@ -1185,6 +1188,36 @@ void File_Riff::Header_Parse()
         }
     }
 
+    //ACT voice recorders: the header says PCM 8 kHz but G.729 frames come after 468 bytes of data, recognized like FFmpeg does
+    if (Name==Elements::RIFF && File_Offset+Buffer_Offset==0 && Buffer_Size>=512
+     && CC4(Buffer+8)==Elements::WAVE && CC4(Buffer+12)==Elements::WAVE_fmt_ && LittleEndian2int32u(Buffer+16)==16
+     && LittleEndian2int16u(Buffer+20)==1 && LittleEndian2int32u(Buffer+24)==8000 && CC4(Buffer+36)==Elements::WAVE_data)
+    {
+        IsAct=Buffer[256]==0x84;
+        for (size_t i=44; IsAct && i<512; i++)
+            if (Buffer[i] && (i<256 || i>=264))
+                IsAct=false;
+        int16u Milliseconds=LittleEndian2int16u(Buffer+257);
+        int8u Seconds=Buffer[259];
+        int64u Duration=((int64u)LittleEndian2int32u(Buffer+260)*60+Seconds)*1000+Milliseconds;
+        if (IsAct && Duration && Seconds<60 && Milliseconds<1000 && Size==36+Duration*8 && LittleEndian2int32u(Buffer+40)==Duration*8)
+        {
+            Act_DataSize=468+(Duration+509)/510*512; //The recorders write the sample count as the data size, the frames (10 ms) come by 51 in blocks of 512 bytes
+            Size_Complete=36+Act_DataSize;
+            Param_Info1(Size_Complete);
+        }
+    }
+    if (IsAct && Name==Elements::WAVE_data)
+    {
+        if (Act_DataSize)
+        {
+            Size_Complete=Act_DataSize;
+            Param_Info1(Size_Complete);
+        }
+        if (File_Offset+Buffer_Offset!=36 || Size_Complete<468 || Size_Complete==(int64u)-1 || Buffer_Offset+8+468>Buffer_Size) //(int64u)-1: 0xFFFFFFFF without ds64, unknown size
+            IsAct=false;
+    }
+
     //Testing malformed (not word aligned)
     bool IsNotWordAligned_Deferred=false;
     if (!IsNotWordAligned_Tested && !IsBigEndian && Size_Complete %2)
@@ -1329,7 +1362,8 @@ void File_Riff::Header_Parse()
             Buffer_DataToParse_Begin=File_Offset+Buffer_Offset+8;
             Buffer_DataToParse_End=End-Alignement_ExtraByte;
             Alignement_ExtraByte=0; // Will be recalculated later
-            Size_Complete=(Name==Elements::AIFF_SSND?8:0);
+            Size_Complete=(Name==Elements::AIFF_SSND?8:(IsAct?468:0));
+            Buffer_DataToParse_IsNotParsed=IsAct;
         }
     }
 
