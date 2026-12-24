@@ -1598,7 +1598,8 @@ size_t Reader_libcurl::Format_Test_PerParser(MediaInfo_Internal* MI, const Strin
     curl_easy_setopt(Curl_Data->Curl, CURLOPT_FOLLOWLOCATION, 1);
     {
         Ztring MaxRedirs=MI->Config.File_Curl_Get(__T("MaxRedirs"));
-        CURLcode Result=curl_easy_setopt(Curl_Data->Curl, CURLOPT_MAXREDIRS, MaxRedirs.empty()?3L:(long)MaxRedirs.To_int64s());
+        //Default is the one of libcurl 8.3.0 and later, set explicitly because older versions have no limit
+        CURLcode Result=curl_easy_setopt(Curl_Data->Curl, CURLOPT_MAXREDIRS, MaxRedirs.empty()?30L:(long)MaxRedirs.To_int64s());
         if (Result)
         {
             Curl_Log(Result);
