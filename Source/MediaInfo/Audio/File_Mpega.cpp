@@ -499,7 +499,16 @@ void File_Mpega::Streams_Finish()
     if (VBR_Frames==0)
     {
         if (BitRate_Count.size()>1)
+        {
+            if (BitRate_Mode==__T("CBR"))
+            {
+                //The bit rate of the first frames, filled by Streams_Fill(), is not the bit rate of the stream
+                BitRate=0;
+                Clear(Stream_General, 0, General_OverallBitRate);
+                Clear(Stream_Audio, 0, Audio_BitRate);
+            }
             BitRate_Mode=__T("VBR");
+        }
     }
 
     //Bitrate calculation if VBR
