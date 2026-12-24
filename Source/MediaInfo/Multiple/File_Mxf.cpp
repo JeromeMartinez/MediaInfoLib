@@ -2240,6 +2240,7 @@ File_Mxf::File_Mxf()
     Data_Skipped_DataMustAlwaysBeComplete=false;
     Is1001=false;
     IdIsAlwaysSame_Offset=0;
+    Locators_TrackIDs_Shared=false;
     PartitionMetadata_PreviousPartition=(int64u)-1;
     PartitionMetadata_FooterPartition=(int64u)-1;
     PartitionMetadata_BodySID=0;
@@ -3536,6 +3537,7 @@ void File_Mxf::Streams_Finish_ContentStorage (const int128u ContentStorageUID)
     #endif //MEDIAINFO_CONFORMANCE
 
     TrackIDs_SetUnique();
+    Locators_TrackIDs_Shared=Locators_TrackIDs_AreShared(); //Before Streams_Finish_Descriptor(), which may fill LinkedTrackID
     for (size_t Pos=0; Pos<ContentStorage->second.Packages.size(); Pos++)
         Streams_Finish_Package(ContentStorage->second.Packages[Pos]);
     Streams_Finish_Playlists(ContentStorageUID);
@@ -11955,7 +11957,54 @@ void File_Mxf::Streams_Finish_Descriptor(const int128u DescriptorUID, const int1
 
     StreamKind_Last=Descriptor->second.StreamKind;
     StreamPos_Last=Descriptor->second.StreamPos;
-    if (StreamPos_Last==(size_t)-1)
+
+    //Essence in another file with a Track ID not unique in the file: the stream is the track of the Material Package playing this package and track
+    auto MaterialTrackID=(int32u)-1;
+    const auto Package=Packages.find(PackageUID);
+    const auto LinkedTrackID_IsShared=StreamPos_Last==(size_t)-1 && Locators_TrackIDs_Shared && StreamKind_Last!=Stream_Max && !Descriptor->second.Locators.empty() && Descriptor->second.LinkedTrackID!=(int32u)-1 && Package!=Packages.end();
+    if (LinkedTrackID_IsShared)
+    {
+        auto MaterialTrack=Tracks.end();
+        for (const auto& Material : Packages)
+        {
+            if (Material.second.IsSourcePackage)
+                continue;
+            for (const auto& TrackUID : Material.second.Tracks)
+            {
+                const auto Track=Tracks.find(TrackUID);
+                if (MaterialTrack!=Tracks.end() || Track==Tracks.end() || Track->second.TrackID==(int32u)-1)
+                    continue;
+                const auto Sequence=Components.find(Track->second.Sequence);
+                if (Sequence==Components.end())
+                    continue;
+                const std::vector<int128u> Clip_WithoutSequence(1, Sequence->first);
+                const auto& Clips=Sequence->second.StructuralComponents.empty()?Clip_WithoutSequence:Sequence->second.StructuralComponents;
+                for (const auto& ClipUID : Clips)
+                {
+                    const auto Clip=Components.find(ClipUID);
+                    if (Clip!=Components.end() && Clip->second.SourceTrackID==Descriptor->second.LinkedTrackID && Mxf_IsSame(Clip->second.SourcePackageID.hi, Package->second.PackageUID.hi) && Mxf_IsSame(Clip->second.SourcePackageID.lo, Package->second.PackageUID.lo))
+                        MaterialTrack=Track;
+                }
+            }
+        }
+        if (MaterialTrack!=Tracks.end())
+        {
+            MaterialTrackID=MaterialTrack->second.TrackID;
+            const auto ID=Ztring::ToZtring(MaterialTrackID);
+            const auto TrackStream=Locators_TrackStreams.find(MaterialTrack->first);
+            if (TrackStream!=Locators_TrackStreams.end() && TrackStream->second.first==StreamKind_Last && TrackStream->second.second<Count_Get(StreamKind_Last) && Retrieve_Const(StreamKind_Last, TrackStream->second.second, General_ID)==ID) //ID is tested because Streams_Finish_Essence() may insert streams before this one
+                StreamPos_Last=TrackStream->second.second; //Another clip of the same track
+            else
+            {
+                Stream_Prepare(StreamKind_Last);
+                Fill(StreamKind_Last, StreamPos_Last, General_ID, ID);
+                Fill(StreamKind_Last, StreamPos_Last, "Title", MaterialTrack->second.TrackName);
+                Locators_TrackStreams[MaterialTrack->first]=std::make_pair(StreamKind_Last, StreamPos_Last);
+            }
+        }
+    }
+
+    if (StreamPos_Last==(size_t)-1 && !LinkedTrackID_IsShared) //A shared ID would link the essences of several packages to the same stream
     {
         for (size_t Pos=0; Pos<Count_Get(StreamKind_Last); Pos++)
         {
@@ -12099,7 +12148,7 @@ void File_Mxf::Streams_Finish_Descriptor(const int128u DescriptorUID, const int1
         Fill_Flush(); //Descriptor without stream (e.g. ANC data), its ID and other values are not the ones of the next stream
     auto StreamKind_Last_Sav=StreamKind_Last;
     auto StreamPos_Last_Sav=StreamPos_Last;
-    auto ID_Sav=Ztring::ToZtring(Descriptor->second.LinkedTrackID);
+    auto ID_Sav=Ztring::ToZtring(MaterialTrackID==(int32u)-1?Descriptor->second.LinkedTrackID:MaterialTrackID);
     for (size_t StreamKind=Stream_Text; StreamKind<Stream_Max; StreamKind++)
         for (size_t StreamPos=0; StreamPos<Count_Get((stream_t)StreamKind); StreamPos++)
         {
@@ -29401,6 +29450,33 @@ void File_Mxf::TrackIDs_Restore()
             if (Descriptor.second.LinkedTrackID==Unique.second.TrackID_Unique)
                 Descriptor.second.LinkedTrackID=Unique.second.TrackID;
     }
+}
+
+//---------------------------------------------------------------------------
+bool File_Mxf::Locators_TrackIDs_AreShared() const
+{
+    std::map<int32u, int128u> LinkedTrackIDs; //Key is LinkedTrackID, value is the first package having it
+    std::set<int128u> Done; //A descriptor referenced several times or in a loop is seen once
+    for (const auto& Package : Packages)
+    {
+        if (!Package.second.IsSourcePackage)
+            continue;
+        std::vector<int128u> DescriptorUIDs(1, Package.second.Descriptor);
+        for (size_t Pos=0; Pos<DescriptorUIDs.size(); Pos++)
+        {
+            const auto Descriptor=Descriptors.find(DescriptorUIDs[Pos]);
+            if (Descriptor==Descriptors.end() || !Done.insert(Descriptor->first).second)
+                continue;
+            if (!Descriptor->second.Locators.empty() && Descriptor->second.LinkedTrackID!=(int32u)-1)
+            {
+                const auto First=LinkedTrackIDs.emplace(Descriptor->second.LinkedTrackID, Package.first);
+                if (!First.second && !Mxf_IsSame(First.first->second, Package.first))
+                    return true;
+            }
+            DescriptorUIDs.insert(DescriptorUIDs.end(), Descriptor->second.SubDescriptors.begin(), Descriptor->second.SubDescriptors.end());
+        }
+    }
+    return false;
 }
 
 //---------------------------------------------------------------------------

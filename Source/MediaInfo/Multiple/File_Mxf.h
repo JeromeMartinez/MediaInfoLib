@@ -926,6 +926,9 @@ protected :
     int64u Essence_Key(const int128u& TrackUID); //Key in Essences of the essence of a track
     void   TrackIDs_SetUnique(); //If Track IDs are reused in several packages with essence in the file
     void   TrackIDs_Restore();
+    bool   Locators_TrackIDs_AreShared() const; //If Linked Track IDs of essences in other files are reused in several packages (e.g. AS-02, each file has its own track 1)
+    bool   Locators_TrackIDs_Shared;
+    std::map<int128u, std::pair<stream_t, size_t> > Locators_TrackStreams; //Key is InstanceUID of the Material Package track, value is its stream when Locators_TrackIDs_Shared
 
     //Essence
     typedef std::vector<File__Analyze*> parsers;
