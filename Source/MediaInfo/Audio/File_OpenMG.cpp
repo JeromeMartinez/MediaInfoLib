@@ -190,10 +190,20 @@ void File_OpenMG::FileHeader_Parse()
     if (CodecID<=1) //Atrac3
     {
         BS_Begin();
-        Skip_S1(7,                                              "Unknown");
+        Skip_S1(CodecID?7:6,                                    "Unknown");
         Get_SB (   JointStereo,                                 "Joint Stereo");
+        if (!CodecID)
+            Skip_SB(                                            "Unknown");
         Get_S1 (3, SamplingRate_Code,                           "Sampling Rate"); Param_Info2(OpenMG_SamplingRate(SamplingRate_Code), " Hz");
-        Get_S1 (3, Channels_Code,                               "Channels"); Param_Info2(OpenMG_Channels(Channels_Code), " channel(s)");
+        if (CodecID)
+        {
+            Get_S1 (3, Channels_Code,                           "Channels"); Param_Info2(OpenMG_Channels(Channels_Code), " channel(s)");
+        }
+        else
+        {
+            Skip_S1(3,                                          "Unknown");
+            Channels_Code=2; //ATRAC3 in OpenMG is always stereo
+        }
         Get_S2 (10, FrameSize,                                  "Frame size");
         BS_End();
     }
@@ -217,14 +227,14 @@ void File_OpenMG::FileHeader_Parse()
                 Fill(Stream_Audio, 0, Audio_Channel_s_, OpenMG_Channels(Channels_Code));
                 Fill(Stream_Audio, 0, Audio_ChannelPositions, OpenMG_ChannelPositions(Channels_Code));
                 Fill(Stream_Audio, 0, Audio_ChannelLayout, OpenMG_ChannelLayout(Channels_Code));
-                if (Channels_Code==1 && JointStereo)
+                if (JointStereo && (!CodecID || Channels_Code==1))
                     Fill(Stream_Audio, 0, Audio_Format_Settings_Mode, "Joint Stereo");
                 Fill(Stream_Audio, 0, Audio_SamplingRate, OpenMG_SamplingRate(SamplingRate_Code));
 
                 if (CodecID==1) //Protected
                     FrameSize++; //Not sure
                 FrameSize<<=3; //8-byte  blocks
-                int64u BitRate=OpenMG_SamplingRate(SamplingRate_Code)*FrameSize/256;
+                int64u BitRate=OpenMG_SamplingRate(SamplingRate_Code)*FrameSize/(CodecID?256:128); //Frames of 2048 samples for codec 1, 1024 samples for ATRAC3
                 Fill(Stream_Audio, 0, Audio_BitRate, BitRate);
                 if (StreamSize!=(int64u)-1 && BitRate)
                     Fill(Stream_Audio, 0, Audio_Duration, StreamSize*8*1000/BitRate);
