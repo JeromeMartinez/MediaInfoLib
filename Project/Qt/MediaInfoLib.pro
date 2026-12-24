@@ -143,6 +143,7 @@ HEADERS += \
         ../../Source/MediaInfo/Image/File_GainMap.h \
         ../../Source/MediaInfo/Image/File_Jpeg.h \
         ../../Source/MediaInfo/Image/File_JpegXL.h \
+        ../../Source/MediaInfo/Image/File_Netpbm.h \
         ../../Source/MediaInfo/Image/File_Pcx.h \
         ../../Source/MediaInfo/Image/File_Png.h \
         ../../Source/MediaInfo/Image/File_Psd.h \
@@ -403,6 +404,7 @@ SOURCES += \
         ../../Source/MediaInfo/Image/File_GainMap.cpp \
         ../../Source/MediaInfo/Image/File_Jpeg.cpp \
         ../../Source/MediaInfo/Image/File_JpegXL.cpp \
+        ../../Source/MediaInfo/Image/File_Netpbm.cpp \
         ../../Source/MediaInfo/Image/File_Pcx.cpp \
         ../../Source/MediaInfo/Image/File_Png.cpp \
         ../../Source/MediaInfo/Image/File_Psd.cpp \

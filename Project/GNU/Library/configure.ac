@@ -141,6 +141,7 @@ AC_ARG_ENABLE(gif,     AS_HELP_STRING([--disable-gif],     [Disable Image - GIF]
 AC_ARG_ENABLE(ico,     AS_HELP_STRING([--disable-ico],     [Disable Image - ICO]),                                        MediaInfoIco=$enableval,     MediaInfoIco=depend)
 AC_ARG_ENABLE(jpeg,    AS_HELP_STRING([--disable-jpeg],    [Disable Image - JPEG]),                                       MediaInfoJpeg=$enableval,    MediaInfoJpeg=depend)
 AC_ARG_ENABLE(jpegxl,  AS_HELP_STRING([--disable-jpegxl],  [Disable Image - JPEGXL]),                                     MediaInfoJpegXL=$enableval,  MediaInfoJpegXL=depend)
+AC_ARG_ENABLE(netpbm,  AS_HELP_STRING([--disable-netpbm],  [Disable Image - Netpbm]),                                     MediaInfoNetpbm=$enableval,  MediaInfoNetpbm=depend)
 AC_ARG_ENABLE(pcx,     AS_HELP_STRING([--disable-pcx],     [Disable Image - PCX]),                                        MediaInfoPcx=$enableval,     MediaInfoPcx=depend)
 AC_ARG_ENABLE(png,     AS_HELP_STRING([--disable-png],     [Disable Image - PNG]),                                        MediaInfoPng=$enableval,     MediaInfoPng=depend)
 AC_ARG_ENABLE(psd,     AS_HELP_STRING([--disable-psd],     [Disable Image - PSD]),                                        MediaInfoPsd=$enableval,     MediaInfoPsd=depend)
@@ -327,6 +328,7 @@ if test "$MediaInfoGif"     = "no";  then AC_DEFINE(MEDIAINFO_GIF_NO)     fi; if
 if test "$MediaInfoIco"     = "no";  then AC_DEFINE(MEDIAINFO_ICO_NO)     fi; if test "$MediaInfoIco"     = "yes"; then AC_DEFINE(MEDIAINFO_ICO_YES)     fi
 if test "$MediaInfoJpeg"    = "no";  then AC_DEFINE(MEDIAINFO_JPEG_NO)    fi; if test "$MediaInfoJpeg"    = "yes"; then AC_DEFINE(MEDIAINFO_JPEG_YES)    fi
 if test "$MediaInfoJpegXL"  = "no";  then AC_DEFINE(MEDIAINFO_JPEGXL_NO)  fi; if test "$MediaInfoJpegXL"  = "yes"; then AC_DEFINE(MEDIAINFO_JPEGXL_YES)  fi
+if test "$MediaInfoNetpbm"  = "no";  then AC_DEFINE(MEDIAINFO_NETPBM_NO)  fi; if test "$MediaInfoNetpbm"  = "yes"; then AC_DEFINE(MEDIAINFO_NETPBM_YES)  fi
 if test "$MediaInfoPcx"     = "no";  then AC_DEFINE(MEDIAINFO_PCX_NO)     fi; if test "$MediaInfoPcx"     = "yes"; then AC_DEFINE(MEDIAINFO_PCX_YES)     fi
 if test "$MediaInfoPng"     = "no";  then AC_DEFINE(MEDIAINFO_PNG_NO)     fi; if test "$MediaInfoPng"     = "yes"; then AC_DEFINE(MEDIAINFO_PNG_YES)     fi
 if test "$MediaInfoPsd"     = "no";  then AC_DEFINE(MEDIAINFO_PSD_NO)     fi; if test "$MediaInfoPsd"     = "yes"; then AC_DEFINE(MEDIAINFO_PSD_YES)     fi
@@ -1210,6 +1212,7 @@ Mcho "Gif    " "$MediaInfoGif"
 Mcho "Ico    " "$MediaInfoIco"
 Mcho "Jpeg   " "$MediaInfoJpeg"
 Mcho "JpegXL " "$MediaInfoJpegXL"
+Mcho "Netpbm " "$MediaInfoNetpbm"
 Mcho "Pcx    " "$MediaInfoPcx"
 Mcho "Png    " "$MediaInfoPng"
 Mcho "Psd    " "$MediaInfoPsd"
