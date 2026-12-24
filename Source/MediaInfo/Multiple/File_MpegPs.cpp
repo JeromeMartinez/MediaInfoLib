@@ -281,26 +281,26 @@ void File_MpegPs::Streams_Accept()
 //---------------------------------------------------------------------------
 void File_MpegPs::Streams_Fill()
 {
-    //For each Streams
-    for (size_t StreamID=0; StreamID<0x100; StreamID++)
-        Streams_Fill_PerStream(StreamID, Streams[StreamID], KindOfStream_Main);
-
-    //For each private Streams
-    for (size_t StreamID=0; StreamID<0x100; StreamID++)
-        Streams_Fill_PerStream(StreamID, Streams_Private1[StreamID], KindOfStream_Private);
-
-    //For each extension Streams
+    //For each Streams, with the private and extension Streams at the place of private_stream_1 and extension_stream so the streams are in the stream_id order
     for (size_t StreamID=0; StreamID<0x100; StreamID++)
     {
-        Streams_Fill_PerStream(StreamID, Streams_Extension[StreamID], KindOfStream_Extension);
+        Streams_Fill_PerStream(StreamID, Streams[StreamID], KindOfStream_Main);
+        if (StreamID==0xBD)
+            for (size_t Private1_ID=0; Private1_ID<0x100; Private1_ID++)
+                Streams_Fill_PerStream(Private1_ID, Streams_Private1[Private1_ID], KindOfStream_Private);
+        if (StreamID==0xFD)
+            for (size_t Extension_ID=0; Extension_ID<0x100; Extension_ID++)
+            {
+                Streams_Fill_PerStream(Extension_ID, Streams_Extension[Extension_ID], KindOfStream_Extension);
 
-        //Special cases
-        if ((StreamID==0x71 || StreamID==0x76) && !Streams_Extension[StreamID].Parsers.empty() && Streams_Extension[0x72].StreamRegistration_Count) //DTS-HD and TrueHD
-        {
-            Fill(Stream_Audio, StreamPos_Last, Audio_MuxingMode, "Stream extension");
-            if (!IsSub)
-                Fill(Stream_Audio, StreamPos_Last, Audio_MuxingMode_MoreInfo, "HD part is in stream extension 114 (0x72)");
-        }
+                //Special cases
+                if ((Extension_ID==0x71 || Extension_ID==0x76) && !Streams_Extension[Extension_ID].Parsers.empty() && Streams_Extension[0x72].StreamRegistration_Count) //DTS-HD and TrueHD
+                {
+                    Fill(Stream_Audio, StreamPos_Last, Audio_MuxingMode, "Stream extension");
+                    if (!IsSub)
+                        Fill(Stream_Audio, StreamPos_Last, Audio_MuxingMode_MoreInfo, "HD part is in stream extension 114 (0x72)");
+                }
+            }
     }
 
     //Tags in MPEG Video
@@ -568,18 +568,20 @@ void File_MpegPs::Streams_Finish()
     FrameInfo.PTS=0; //Will be used for BitRate calculation
     FrameInfo.DTS=0; //Will be used for Duration calculation
 
-    //For each Streams
+    //For each Streams, in the same order as in Streams_Fill
     for (size_t StreamID=0; StreamID<0x100; StreamID++)
+    {
         Streams_Finish_PerStream(StreamID, Streams[StreamID], KindOfStream_Main);
-
-    //For each private Streams
-    StreamOrder_CountOfPrivateStreams_Temp=0;
-    for (size_t StreamID=0; StreamID<0x100; StreamID++)
-        Streams_Finish_PerStream(StreamID, Streams_Private1[StreamID], KindOfStream_Private);
-
-    //For each extesnion Streams
-    for (size_t StreamID=0; StreamID<0x100; StreamID++)
-        Streams_Finish_PerStream(StreamID, Streams_Extension[StreamID], KindOfStream_Extension);
+        if (StreamID==0xBD)
+        {
+            StreamOrder_CountOfPrivateStreams_Temp=0;
+            for (size_t Private1_ID=0; Private1_ID<0x100; Private1_ID++)
+                Streams_Finish_PerStream(Private1_ID, Streams_Private1[Private1_ID], KindOfStream_Private);
+        }
+        if (StreamID==0xFD)
+            for (size_t Extension_ID=0; Extension_ID<0x100; Extension_ID++)
+                Streams_Finish_PerStream(Extension_ID, Streams_Extension[Extension_ID], KindOfStream_Extension);
+    }
 
     //Bitrate coherancy
     if (!IsSub && FrameInfo.PTS>0 && FrameInfo.PTS!=(int64u)-1 && FrameInfo.DTS!=0 && File_Size!=(int64u)-1)
