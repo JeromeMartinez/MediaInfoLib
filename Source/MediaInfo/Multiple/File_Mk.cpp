@@ -1695,6 +1695,8 @@ void File_Mk::Streams_Finish()
                             if (Title!=Titles->second.end())
                                 ChapString=&Title->second; // The tag has the priority over the ChapString element
                         }
+                        if (ChapString->empty())
+                            continue;
                         PerLanguage+=*ChapString;
                         Text+=PerLanguage+__T(" - ");
                     }
