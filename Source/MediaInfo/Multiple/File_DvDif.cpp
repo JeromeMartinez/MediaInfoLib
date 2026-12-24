@@ -1269,6 +1269,19 @@ void File_DvDif::Header()
             TF2=false;
             TF3=false;
         }
+
+        //Frames are counted on the header block as the video source pack may be repeated in the DIF sequence
+        if (FSC==false && FSP==true && Dseq==0)
+        {
+            Frame_Count++;
+            if (Frame_Count_NotParsedIncluded!=(int64u)-1)
+                Frame_Count_NotParsedIncluded++;
+            FrameInfo.DUR=float64_int64s(((float64)1000000000)/(DSF?25.000:(30000.0/1001)));
+            if (FrameInfo.DTS!=(int64u)-1)
+                FrameInfo.DTS+=FrameInfo.DUR;
+            if (FrameInfo.PTS!=(int64u)-1)
+                FrameInfo.PTS+=FrameInfo.DUR;
+        }
     FILLING_END();
 }
 #else //MEDIAINFO_TRACE
@@ -1303,6 +1316,19 @@ void File_DvDif::Header()
             TF1=false;
             TF2=false;
             TF3=false;
+        }
+
+        //Frames are counted on the header block as the video source pack may be repeated in the DIF sequence
+        if (FSC==false && FSP==true && Dseq==0)
+        {
+            Frame_Count++;
+            if (Frame_Count_NotParsedIncluded!=(int64u)-1)
+                Frame_Count_NotParsedIncluded++;
+            FrameInfo.DUR=float64_int64s(((float64)1000000000)/(DSF?25.000:(30000.0/1001)));
+            if (FrameInfo.DTS!=(int64u)-1)
+                FrameInfo.DTS+=FrameInfo.DUR;
+            if (FrameInfo.PTS!=(int64u)-1)
+                FrameInfo.PTS+=FrameInfo.DUR;
         }
     FILLING_END();
 }
@@ -1739,20 +1765,6 @@ void File_DvDif::video_source()
     //PC4
     BS_End();
     Skip_B1(                                                    "TUN/VISC");
-
-    FILLING_BEGIN();
-        if (FSC==false && FSP==true && Dseq==0)
-        {
-            Frame_Count++;
-            if (Frame_Count_NotParsedIncluded!=(int64u)-1)
-                Frame_Count_NotParsedIncluded++;
-            FrameInfo.DUR=float64_int64s(((float64)1000000000)/(DSF?25.000:(30000.0/1001)));
-            if (FrameInfo.DTS!=(int64u)-1)
-                FrameInfo.DTS+=FrameInfo.DUR;
-            if (FrameInfo.PTS!=(int64u)-1)
-                FrameInfo.PTS+=FrameInfo.DUR;
-        }
-    FILLING_END();
 }
 
 //---------------------------------------------------------------------------
