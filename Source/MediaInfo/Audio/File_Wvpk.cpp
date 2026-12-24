@@ -248,17 +248,70 @@ bool File_Wvpk::Synchronize()
             if (Buffer_Size-Buffer_Offset<8)
                 return false; //Need more data
             int64u Size=(int64u)LittleEndian2int32u(Buffer+Buffer_Offset+4)+8;
-            if (Size>Buffer_Size-Buffer_Offset-4)
-                return false; //Need more data
+            if (File_Offset+Buffer_Offset+Size!=File_Size-File_EndTagSize)
+            {
+                if (Size>Buffer_Size-Buffer_Offset-4)
+                    return false; //Need more data
 
-            //Testing
-            if (Buffer[Buffer_Offset+Size  ]!=0x77
-             || Buffer[Buffer_Offset+Size+1]!=0x76
-             || Buffer[Buffer_Offset+Size+2]!=0x70
-             || Buffer[Buffer_Offset+Size+3]!=0x6B) //"wvpk"
+                //Testing
+                if (Buffer[Buffer_Offset+Size  ]==0x77
+                 && Buffer[Buffer_Offset+Size+1]==0x76
+                 && Buffer[Buffer_Offset+Size+2]==0x70
+                 && Buffer[Buffer_Offset+Size+3]==0x6B) //"wvpk"
+                    break; //while()
+                if (!SingleFrame_IsEnough())
+                {
+                    Buffer_Offset++;
+                    continue;
+                }
+
+                //Padding
+                int64u Size_Padded=Size;
+                while (Buffer_Offset+Size_Padded<Buffer_Size && !Buffer[Buffer_Offset+Size_Padded])
+                    Size_Padded++;
+
+                //Tags
+                if (File_Offset+Buffer_Offset+Size_Padded!=File_Size-File_EndTagSize)
+                {
+                    if (Buffer_Offset+Size_Padded+8>Buffer_Size)
+                    {
+                        if (File_Offset+Buffer_Size<File_Size)
+                            return false; //Need more data
+                        Buffer_Offset++; //Too short for a tag before the end of the file
+                        continue;
+                    }
+                    bool Tag_Found0;
+                    if (!File__Tags_Helper::Synchronize(Tag_Found0, (size_t)Size_Padded))
+                        return false;
+                    if (!Tag_Found0)
+                    {
+                        Buffer_Offset++;
+                        continue;
+                    }
+                }
+            }
+            else if (!SingleFrame_IsEnough())
+            {
+                Buffer_Offset++; //False start
+                continue;
+            }
+
+            //Last block, followed by the end of the file, by padding or by a tag: without a next block header to confirm it, its own header must be plausible
+            if (Size<32) //Block header size
+            {
                 Buffer_Offset++;
-            else
-                break; //while()
+                continue;
+            }
+            if (Buffer_Size-Buffer_Offset<10)
+                return false; //Need more data
+            int16u Version=LittleEndian2int16u(Buffer+Buffer_Offset+8);
+            if (Version<0x402 || Version>0x410) //Stream versions decoded by WavPack 4 and 5
+            {
+                Buffer_Offset++;
+                continue;
+            }
+            Frame_Count_Valid=Frame_Count+1;
+            break; //while(), last block before the end of the file or the end tags
         }
     }
 
