@@ -2902,16 +2902,20 @@ void File_Riff::AVI__movi_xxxx___tx()
 {
     //Parsing
     int32u Name_Size;
-    Ztring Value;
+    int16u CodePage;
+    Ztring Name;
     int32u GAB2;
     Peek_B4(GAB2);
     if (GAB2==0x47414232 && Element_Size>=17)
     {
         Skip_C4(                                                    "GAB2");
         Skip_L1(                                                    "Zero");
-        Skip_L2(                                                    "CodePage"); //2=Unicode
+        Get_L2 (CodePage,                                           "CodePage"); //2=Unicode
         Get_L4 (Name_Size,                                          "Name_Size");
-        Skip_UTF16L(Name_Size,                                      "Name");
+        if (CodePage==2)
+            Get_UTF16L(Name_Size, Name,                             "Name");
+        else
+            Skip_XX(Name_Size,                                      "Name");
         Skip_L2(                                                    "Four");
         Skip_L4(                                                    "File_Size");
 
@@ -2919,8 +2923,13 @@ void File_Riff::AVI__movi_xxxx___tx()
             Element_Offset=Element_Size; //Problem
     }
 
+    //Filling
+    stream& StreamItem=Stream[Stream_ID];
+    if (!Name.empty() && StreamItem.StreamKind!=Stream_Max)
+        Fill(StreamItem.StreamKind, StreamItem.StreamPos, "Title", Name, true); //strn has the same name in an unknown local code page
+
     //Skip it
-    Stream[Stream_ID].SearchingPayload=false;
+    StreamItem.SearchingPayload=false;
     stream_Count--;
 }
 
