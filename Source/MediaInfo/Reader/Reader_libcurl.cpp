@@ -1596,7 +1596,15 @@ size_t Reader_libcurl::Format_Test_PerParser(MediaInfo_Internal* MI, const Strin
     Curl_Data->File_Name=File_Name;
     curl_easy_setopt(Curl_Data->Curl, CURLOPT_URL, FileName_String.c_str());
     curl_easy_setopt(Curl_Data->Curl, CURLOPT_FOLLOWLOCATION, 1);
-    curl_easy_setopt(Curl_Data->Curl, CURLOPT_MAXREDIRS, 3);
+    {
+        Ztring MaxRedirs=MI->Config.File_Curl_Get(__T("MaxRedirs"));
+        CURLcode Result=curl_easy_setopt(Curl_Data->Curl, CURLOPT_MAXREDIRS, MaxRedirs.empty()?3L:(long)MaxRedirs.To_int64s());
+        if (Result)
+        {
+            Curl_Log(Result);
+            return 0;
+        }
+    }
     curl_easy_setopt(Curl_Data->Curl, CURLOPT_WRITEFUNCTION, &libcurl_WriteData_CallBack);
     curl_easy_setopt(Curl_Data->Curl, CURLOPT_WRITEDATA, Curl_Data);
     curl_easy_setopt(Curl_Data->Curl, CURLOPT_ERRORBUFFER, Curl_Data->ErrorBuffer);
