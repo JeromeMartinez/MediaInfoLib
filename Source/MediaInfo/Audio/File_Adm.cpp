@@ -8087,7 +8087,7 @@ void File_Adm::Streams_Fill()
     for (size_t i = 0; i < Transports.size(); i++) {
         auto& Transport = Transports[i];
         auto& audioTrack_Items = Transport.Elements[transportTrackFormat_audioTrack];
-        for (size_t j = 0; j < audioTrack_Items.size(); Track_Pos++, j++) {
+        for (size_t j = 0; j < audioTrack_Items.size() && j < Tracks.size() && Track_Pos < Tracks.size(); Track_Pos++, j++) { // Tracks may be replaced by the ones of e.g. BW64 chna after the transport
             auto& Track_Item = Tracks[Track_Pos];
             const auto& trackIDs = Track_Item.Attributes[audioTrack_trackID];
             if (!trackIDs.empty()) {
