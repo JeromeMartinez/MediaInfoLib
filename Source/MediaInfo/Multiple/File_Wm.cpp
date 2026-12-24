@@ -206,6 +206,15 @@ void File_Wm::Streams_Finish()
 
 
             Merge(*Temp->second.Parser, Temp->second.StreamKind, 0, Temp->second.StreamPos);
+            const Ztring& Parser_ID=Temp->second.Parser->Retrieve_Const(Temp->second.StreamKind, 0, General_ID);
+            if (!Parser_ID.empty())
+                Fill(Temp->second.StreamKind, Temp->second.StreamPos, General_ID, Temp->second.Info["ID"]+__T('-')+Parser_ID, true);
+            if (Temp->second.AverageBitRate>0 && Retrieve_Const(Temp->second.StreamKind, Temp->second.StreamPos, Fill_Parameter(Temp->second.StreamKind, Generic_StreamSize))==__T("0"))
+            {
+                //The parser does not count its content as stream data (EIA-608), so the ASF bit rate is the encoded one, as for MP4 caption tracks
+                Clear(Temp->second.StreamKind, Temp->second.StreamPos, Fill_Parameter(Temp->second.StreamKind, Generic_BitRate));
+                Fill(Temp->second.StreamKind, Temp->second.StreamPos, Fill_Parameter(Temp->second.StreamKind, Generic_BitRate_Encoded), Temp->second.AverageBitRate, 10, true);
+            }
             if (!Format_Profile.empty() && Format_Profile.find(Retrieve(Stream_Video, Temp->second.StreamPos, Video_Format_Profile))==0)
                 Fill(Stream_Video, Temp->second.StreamPos, Video_Format_Profile, Format_Profile, true);
         }
