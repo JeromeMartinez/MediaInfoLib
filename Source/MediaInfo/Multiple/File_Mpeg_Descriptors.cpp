@@ -35,6 +35,7 @@
     #include "MediaInfo/MediaInfo_Config_MediaInfo.h"
 #endif //defined(MEDIAINFO_EIA608_YES) || defined(MEDIAINFO_EIA708_YES)
 #include "MediaInfo/TimeCode.h"
+#include <algorithm>
 #include <cmath>
 using namespace std;
 using namespace ZenLib;
@@ -2277,29 +2278,62 @@ void File_Mpeg_Descriptors::Descriptor_09()
 void File_Mpeg_Descriptors::Descriptor_0A()
 {
     //Parsing
-    int32u ISO_639_language_code;
-    int8u audio_type;
-    Get_C3 (ISO_639_language_code,                              "ISO_639_language_code");
-    Get_B1 (audio_type,                                         "audio_type"); Param_Info1(Mpeg_Descriptors_audio_type(audio_type));
+    while (Element_Offset<Element_Size)
+    {
+        Element_Begin1("language");
+        int32u ISO_639_language_code;
+        int8u audio_type;
+        Get_C3 (ISO_639_language_code,                          "ISO_639_language_code");
+        Get_B1 (audio_type,                                     "audio_type"); Param_Info1(Mpeg_Descriptors_audio_type(audio_type));
+        Element_End0();
 
-    FILLING_BEGIN();
-        switch (table_id)
-        {
-            case 0x02 : //program_map_section
-                        if (elementary_PID_IsValid)
+        FILLING_BEGIN();
+            switch (table_id)
+            {
+                case 0x02 : //program_map_section
+                            if (elementary_PID_IsValid)
+                            {
+                                Ztring ISO_639_2;
+                                if (ISO_639_language_code)
+                                    ISO_639_2.From_CC3(ISO_639_language_code);
+                                const Ztring& ISO_639_1=MediaInfoLib::Config.Iso639_1_Get(ISO_639_2);
+                                std::pair<Ztring, int8u> Language(ISO_639_1.empty()?ISO_639_2:ISO_639_1, audio_type);
+                                if (std::find(ISO_639_languages.begin(), ISO_639_languages.end(), Language)==ISO_639_languages.end())
+                                    ISO_639_languages.push_back(Language);
+                            }
+                            break;
+                default    : ;
+            }
+        FILLING_END();
+    }
+
+    //Not in a FILLING block: a truncated last entry must not discard the complete entries before it
+    switch (table_id)
+    {
+        case 0x02 : //program_map_section
+                    if (elementary_PID_IsValid && !ISO_639_languages.empty())
+                    {
+                        Ztring Languages, Languages_More;
+                        bool HasAudioType=false;
+                        for (size_t Pos=0; Pos<ISO_639_languages.size(); Pos++)
                         {
-                            Ztring ISO_639_2;
-                            if (ISO_639_language_code)
-                                ISO_639_2.From_CC3(ISO_639_language_code);
-                            const Ztring& ISO_639_1=MediaInfoLib::Config.Iso639_1_Get(ISO_639_2);
-                            Complete_Stream->Streams[elementary_PID]->Infos["Language"]=ISO_639_1.empty()?ISO_639_2:ISO_639_1;
-                            if (audio_type)
-                                Complete_Stream->Streams[elementary_PID]->Infos["Language_More"]=Mpeg_Descriptors_audio_type(audio_type);
+                            if (Pos)
+                            {
+                                Languages+=__T(" / ");
+                                Languages_More+=__T(" / ");
+                            }
+                            Languages+=ISO_639_languages[Pos].first;
+                            Languages_More+=Ztring().From_UTF8(Mpeg_Descriptors_audio_type(ISO_639_languages[Pos].second));
+                            if (ISO_639_languages[Pos].second)
+                                HasAudioType=true;
                         }
-                        break;
-            default    : ;
-        }
-    FILLING_END();
+                        Complete_Stream->Streams[elementary_PID]->Infos["Language"]=Languages;
+                        if (HasAudioType)
+                            Complete_Stream->Streams[elementary_PID]->Infos["Language_More"]=Languages_More;
+                    }
+                    break;
+        default    : ;
+    }
 }
 
 //---------------------------------------------------------------------------

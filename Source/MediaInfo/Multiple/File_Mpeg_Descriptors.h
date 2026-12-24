@@ -889,6 +889,9 @@ private :
     static Ztring TimeHHMM_BCD(int16u Time);
     static Ztring Frequency_DVB__BCD(int32u Frequency);
     static Ztring OrbitalPosition_DVB__BCD(int32u OrbitalPosition);
+
+    //Temp
+    std::vector<std::pair<Ztring, int8u> > ISO_639_languages; //Language and audio_type of all ISO_639_language_descriptor of the descriptor loop
 };
 
 } //NameSpace
