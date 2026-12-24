@@ -929,7 +929,12 @@ void File_DvDif::Errors_Stats_Update()
                         Event.VideoRatio_D=9;
                         break;
                 case 7 :
-                        switch (ssyb_AP3)
+                        if (APT==0) //IEC 61834: 16:9 full format
+                        {
+                            Event.VideoRatio_N=16;
+                            Event.VideoRatio_D=9;
+                        }
+                        else switch (ssyb_AP3)
                             {
                                 case 0 :
                                 case 4 :
