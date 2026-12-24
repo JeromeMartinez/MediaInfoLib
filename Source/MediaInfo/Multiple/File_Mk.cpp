@@ -1665,10 +1665,33 @@ void File_Mk::Streams_Finish()
     {
         for (EditionEntries_Pos=0; EditionEntries_Pos<EditionEntries.size(); EditionEntries_Pos++)
         {
+            // Ordered edition: the chapters are played one after the other in their stored order, so their times are on the timeline made of the durations of the chapters of the lowest level
+            const auto& ChapterAtoms=EditionEntries[EditionEntries_Pos].ChapterAtoms;
+            std::vector<int64u> Timeline_Starts;
+            int64u Timeline_Duration=0;
+            if (EditionEntries[EditionEntries_Pos].EditionFlagOrdered)
+            {
+                for (size_t i=0; i<ChapterAtoms.size(); i++)
+                {
+                    const auto& ChapterAtom=ChapterAtoms[i];
+                    Timeline_Starts.push_back(Timeline_Duration);
+                    if (!ChapterAtom.IsNested && i+1<ChapterAtoms.size() && ChapterAtoms[i+1].IsNested)
+                        continue; // The end time of a parent chapter is ignored
+                    if (ChapterAtom.ChapterTimeStart==(int64u)-1 || ChapterAtom.ChapterTimeEnd==(int64u)-1 || ChapterAtom.ChapterTimeEnd<ChapterAtom.ChapterTimeStart || Timeline_Duration+(ChapterAtom.ChapterTimeEnd-ChapterAtom.ChapterTimeStart)<Timeline_Duration)
+                    {
+                        Timeline_Starts.clear(); // No timeline without a valid duration of each chapter, the stored times are used
+                        break;
+                    }
+                    Timeline_Duration+=ChapterAtom.ChapterTimeEnd-ChapterAtom.ChapterTimeStart;
+                }
+            }
+
             Stream_Prepare(Stream_Menu);
             const auto Item = Segment_Tags_Tag_Items_Editions.find(EditionEntries[EditionEntries_Pos].EditionUID);
             if (Item != Segment_Tags_Tag_Items_Editions.end())
                 Segment_Tags_Tag_Fill(Stream_Menu, StreamPos_Last, Item->second); // Tags (edition)
+            if (!Timeline_Starts.empty() && !Retrieve_Const(Stream_General, 0, General_Duration).empty()) // Without a General duration, the largest stream duration becomes the General one, but the edition may repeat parts or play parts of other segments
+                Fill(Stream_Menu, StreamPos_Last, Menu_Duration, Timeline_Duration/1000000);
             Fill(Stream_Menu, StreamPos_Last, Menu_Chapters_Pos_Begin, Count_Get(Stream_Menu, StreamPos_Last), 10, true);
             for (ChapterAtoms_Pos=0; ChapterAtoms_Pos<EditionEntries[EditionEntries_Pos].ChapterAtoms.size(); ChapterAtoms_Pos++)
             {
@@ -1700,7 +1723,7 @@ void File_Mk::Streams_Finish()
                         PerLanguage+=*ChapString;
                         Text+=PerLanguage+__T(" - ");
                     }
-                    Ztring Time=Ztring().Duration_From_Milliseconds(EditionEntries[EditionEntries_Pos].ChapterAtoms[ChapterAtoms_Pos].ChapterTimeStart/1000000).To_UTF8().c_str();
+                    Ztring Time=Ztring().Duration_From_Milliseconds((Timeline_Starts.empty()?EditionEntries[EditionEntries_Pos].ChapterAtoms[ChapterAtoms_Pos].ChapterTimeStart:Timeline_Starts[ChapterAtoms_Pos])/1000000).To_UTF8().c_str();
                     if (Text.size())
                         Text.resize(Text.size()-3);
                     else
@@ -3100,12 +3123,25 @@ void File_Mk::Segment_Chapters_EditionEntry_EditionUID()
 }
 
 //---------------------------------------------------------------------------
+void File_Mk::Segment_Chapters_EditionEntry_EditionFlagOrdered()
+{
+    //Parsing
+    int64u Data=UInteger_Get();
+
+    FILLING_BEGIN();
+        EditionEntries[EditionEntries_Pos].EditionFlagOrdered=Data?true:false;
+    FILLING_END();
+}
+
+//---------------------------------------------------------------------------
 void File_Mk::Segment_Chapters_EditionEntry_ChapterAtom()
 {
     //Filling
     ChapterAtoms_Pos=EditionEntries[EditionEntries_Pos].ChapterAtoms.size();
     EditionEntries[EditionEntries_Pos].ChapterAtoms.resize(ChapterAtoms_Pos+1);
-    if (Element[Element_Level-1].Code!=Elements::Segment_Chapters_EditionEntry_ChapterAtom)
+    const bool IsNested=Element[Element_Level-1].Code==Elements::Segment_Chapters_EditionEntry_ChapterAtom;
+    EditionEntries[EditionEntries_Pos].ChapterAtoms[ChapterAtoms_Pos].IsNested=IsNested;
+    if (!IsNested)
         ChapterAtoms_Pos_TopLevel=ChapterAtoms_Pos;
 }
 
@@ -3191,6 +3227,19 @@ void File_Mk::Segment_Chapters_EditionEntry_ChapterAtom_ChapterTimeStart()
 
     FILLING_BEGIN();
         EditionEntries[EditionEntries_Pos].ChapterAtoms[ChapterAtoms_Pos].ChapterTimeStart=Data;
+    FILLING_END();
+}
+
+//---------------------------------------------------------------------------
+void File_Mk::Segment_Chapters_EditionEntry_ChapterAtom_ChapterTimeEnd()
+{
+    Segment_Chapters_EditionEntry_ChapterAtom_Pos_Update();
+
+    //Parsing
+    int64u Data=UInteger_Get();
+
+    FILLING_BEGIN();
+        EditionEntries[EditionEntries_Pos].ChapterAtoms[ChapterAtoms_Pos].ChapterTimeEnd=Data;
     FILLING_END();
 }
 
