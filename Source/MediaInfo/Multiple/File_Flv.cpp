@@ -476,6 +476,15 @@ static const char* Flv_AACPacketType(int8u Value)
 }
 #endif //MEDIAINFO_TRACE
 
+//---------------------------------------------------------------------------
+//Duration is the end time stamp, the content starts at the first one
+static float64 Flv_ContentLength(float64 Duration, int32u Delay)
+{
+    if (Delay==(int32u)-1)
+        return Duration;
+    return Delay<Duration?(Duration-Delay):0;
+}
+
 //***************************************************************************
 // Constructor/Destructor
 //***************************************************************************
@@ -592,36 +601,22 @@ void File_Flv::Streams_Finish()
     Streams_Finish_PerStream(Stream_Video);
     Streams_Finish_PerStream(Stream_Audio);
 
-    /*
-    float64 FrameRate=Retrieve(Stream_Video, 0, Video_FrameRate).To_float64();
-    if (LastFrame_Time!=(int32u)-1 && FirstFrame_Time!=(int32u)-1)
-        Duration_Final=LastFrame_Time-FirstFrame_Time+((LastFrame_Type==9 && FrameRate)?((int64u)(1000/FrameRate)):0);
-    if (Duration_Final)
+    //Integrity of the video bit rate from the meta data (some muxers put the encoder target there)
+    if (Count_Get(Stream_Video) && File_Size!=(int64u)-1 && !Retrieve(Stream_Video, 0, Video_BitRate).empty())
     {
-        if (Count_Get(Stream_Video))
-            Fill(Stream_Video, 0, Video_Duration, Duration_Final, 10, true);
-        if (Count_Get(Stream_Audio))
-            Fill(Stream_Audio, 0, Audio_Duration, Duration_Final, 10, true);
-
-        //Integrity
-        if (Count_Get(Stream_Video) && File_Size!=(int64u)-1 && !Retrieve(Stream_Video, 0, Video_BitRate).empty() && !Retrieve(Stream_Video, 0, Video_Duration).empty())
+        float64 Length_Video=Flv_ContentLength(Retrieve(Stream_Video, 0, Video_Duration).To_float64(), Stream[Stream_Video].Delay);
+        if (Length_Video)
         {
-            int64u BitRate_Video_Meta=Retrieve(Stream_Video, 0, Video_BitRate).To_int64u();
-            int64u Duration=Retrieve(Stream_Video, 0, Video_Duration).To_int64u();
-            int64u BitRate_Video_Duration=File_Size*8*1000/Duration;
-            if (Count_Get(Stream_Audio) && !Retrieve(Stream_Audio, 0, Audio_BitRate).empty())
-            {
-                int64u BitRate_Audio=Retrieve(Stream_Audio, 0, Audio_BitRate).To_int64u();
-                if (BitRate_Audio<BitRate_Video_Duration)
-                    BitRate_Video_Duration-=BitRate_Audio;
-                else if (BitRate_Audio)
-                    BitRate_Video_Duration=0; //There is a problem
-            }
-            if (BitRate_Video_Meta<BitRate_Video_Duration/2 || BitRate_Video_Meta>BitRate_Video_Duration*2)
+            //Sizes and not bit rates are compared, as audio and video may have different lengths
+            //The audio bit rate is from the meta data too and is not checked, so it is only added for the lower limit: a too high audio value must not remove the video one
+            float64 Size_Video=Retrieve(Stream_Video, 0, Video_BitRate).To_float64()*Length_Video/8000;
+            float64 Size_Meta=Size_Video;
+            if (Count_Get(Stream_Audio))
+                Size_Meta+=Retrieve(Stream_Audio, 0, Audio_BitRate).To_float64()*Flv_ContentLength(Retrieve(Stream_Audio, 0, Audio_Duration).To_float64(), Stream[Stream_Audio].Delay)/8000;
+            if (Size_Meta<((float64)File_Size)/2 || Size_Video>((float64)File_Size)*2)
                 Clear(Stream_Video, 0, Video_BitRate);
         }
     }
-    */
 
     if (Stream[Stream_Video].Parser!=NULL)
     {
