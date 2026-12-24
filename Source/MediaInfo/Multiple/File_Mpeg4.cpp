@@ -3579,7 +3579,7 @@ File_Mpeg4::method File_Mpeg4::Metadata_Get(std::string &Parameter, int64u Meta)
         case Elements::moov_meta__purd : Parameter="PurchaseDate"; Method=Method_String; break;
         case Elements::moov_meta__purl : Parameter="PodcastURL"; Method=Method_String; break;
         case Elements::moov_meta__rate : Parameter="Rating"; Method=Method_Binary; break;
-        case Elements::moov_meta__rtng : Parameter="Rating"; Method=Method_Binary; break;
+        case Elements::moov_meta__rtng : Parameter="LawRating"; Method=Method_Binary; break; //Content advisory
         case Elements::moov_meta__sdes : Parameter="Description"; Method=Method_String; break;
         case Elements::moov_meta__sfID : Parameter="AppleStoreCountry"; Method=Method_Binary; break;
         case Elements::moov_meta__soaa : Parameter="Album/Performer/Sort"; Method=Method_String; break; //SortAlbumArtist
