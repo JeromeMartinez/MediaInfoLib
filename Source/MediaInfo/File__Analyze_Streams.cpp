@@ -6968,13 +6968,13 @@ void File__Analyze::Duration_Duration123(stream_t StreamKind, size_t StreamPos, 
             Negative=true;
             MS=-MS;
         }
+        int64u MS_Short=(int64u)MS; //Unsigned, so the rounding up of the short string can not overflow
 
         //Hours
         HH=MS/1000/60/60; //h
         if (HH>0)
         {
             DurationString1+=Ztring::ToZtring(HH)+MediaInfoLib::Config.Language_Get(__T("h"));
-            DurationString2+=Ztring::ToZtring(HH)+MediaInfoLib::Config.Language_Get(__T("h"));
             if (HH<10)
                 DurationString3+=Ztring(__T("0"))+Ztring::ToZtring(HH)+__T(":");
             else
@@ -6993,12 +6993,6 @@ void File__Analyze::Duration_Duration123(stream_t StreamKind, size_t StreamPos, 
             if (DurationString1.size()>0)
                 DurationString1+=__T(" ");
             DurationString1+=Ztring::ToZtring(MM)+MediaInfoLib::Config.Language_Get(__T("mn"));
-            if (DurationString2.size()<5)
-            {
-                if (DurationString2.size()>0)
-                    DurationString2+=__T(" ");
-                DurationString2+=Ztring::ToZtring(MM)+MediaInfoLib::Config.Language_Get(__T("mn"));
-            }
             if (MM<10)
                 DurationString3+=Ztring(__T("0"))+Ztring::ToZtring(MM)+__T(":");
             else
@@ -7017,12 +7011,6 @@ void File__Analyze::Duration_Duration123(stream_t StreamKind, size_t StreamPos, 
             if (DurationString1.size()>0)
                 DurationString1+=__T(" ");
             DurationString1+=Ztring::ToZtring(Sec)+MediaInfoLib::Config.Language_Get(__T("s"));
-            if (HH==0)
-            {
-                if (DurationString2.size()>0)
-                    DurationString2+=__T(" ");
-                DurationString2+=Ztring::ToZtring(Sec)+MediaInfoLib::Config.Language_Get(__T("s"));
-            }
             if (Sec<10)
                 DurationString3+=Ztring(__T("0"))+Ztring::ToZtring(Sec)+__T(".");
             else
@@ -7040,12 +7028,6 @@ void File__Analyze::Duration_Duration123(stream_t StreamKind, size_t StreamPos, 
             if (DurationString1.size()>0)
                 DurationString1+=__T(" ");
             DurationString1+=Ztring::ToZtring(MS)+MediaInfoLib::Config.Language_Get(__T("ms"));
-            if (HH==0 && MM==0)
-            {
-                if (DurationString2.size()>0)
-                    DurationString2+=__T(" ");
-                DurationString2+=Ztring::ToZtring(MS)+MediaInfoLib::Config.Language_Get(__T("ms"));
-            }
             if (MS<10)
                 DurationString3+=Ztring(__T("00"))+Ztring::ToZtring(MS);
             else if (MS<100)
@@ -7056,6 +7038,31 @@ void File__Analyze::Duration_Duration123(stream_t StreamKind, size_t StreamPos, 
         else
         {
             DurationString3+=__T("000");
+        }
+
+        //Short string, with only the 2 largest units: rounded to the last one instead of dropping the lower units
+        if (MS_Short>=60*60*1000)
+            MS_Short=(MS_Short+30*1000)/(60*1000)*(60*1000);
+        else if (MS_Short>=60*1000)
+            MS_Short=(MS_Short+500)/1000*1000;
+        int64u HH_Short=MS_Short/(60*60*1000);
+        int64u MM_Short=MS_Short/(60*1000)%60;
+        int64u Sec_Short=MS_Short/1000%60;
+        MS_Short%=1000;
+        if (HH_Short>0)
+        {
+            DurationString2=Ztring::ToZtring(HH_Short)+MediaInfoLib::Config.Language_Get(__T("h"));
+            if (DurationString2.size()<5)
+                DurationString2+=__T(" ")+Ztring::ToZtring(MM_Short)+MediaInfoLib::Config.Language_Get(__T("mn"));
+        }
+        else if (MM_Short>0)
+            DurationString2=Ztring::ToZtring(MM_Short)+MediaInfoLib::Config.Language_Get(__T("mn"))+__T(" ")+Ztring::ToZtring(Sec_Short)+MediaInfoLib::Config.Language_Get(__T("s"));
+        else
+        {
+            if (Sec_Short>0)
+                DurationString2=Ztring::ToZtring(Sec_Short)+MediaInfoLib::Config.Language_Get(__T("s"))+__T(" ");
+            if (Sec_Short>0 || MS_Short>0)
+                DurationString2+=Ztring::ToZtring(MS_Short)+MediaInfoLib::Config.Language_Get(__T("ms"));
         }
 
         if (Negative)
