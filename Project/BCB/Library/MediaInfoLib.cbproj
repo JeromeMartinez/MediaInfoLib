@@ -433,6 +433,9 @@
         <CppCompile Include="..\..\..\Source\MediaInfo\Image\File_Jpeg.cpp">
             <BuildOrder>121</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\..\..\Source\MediaInfo\Image\File_Netpbm.cpp">
+            <BuildOrder>252</BuildOrder>
+        </CppCompile>
         <CppCompile Include="..\..\..\Source\MediaInfo\Image\File_Pcx.cpp">
             <BuildOrder>149</BuildOrder>
         </CppCompile>

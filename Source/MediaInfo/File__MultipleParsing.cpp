@@ -375,6 +375,9 @@
 #if defined(MEDIAINFO_JPEGXL_YES)
     #include "MediaInfo/Image/File_JpegXL.h"
 #endif
+#if defined(MEDIAINFO_NETPBM_YES)
+    #include "MediaInfo/Image/File_Netpbm.h"
+#endif
 #if defined(MEDIAINFO_PCX_YES)
     #include "MediaInfo/Image/File_Pcx.h"
 #endif
@@ -839,6 +842,9 @@ File__MultipleParsing::File__MultipleParsing()
     #endif
     #if defined(MEDIAINFO_JPEGXL_YES)
         Parser.push_back(new File_JpegXL());
+    #endif
+    #if defined(MEDIAINFO_NETPBM_YES)
+        Parser.push_back(new File_Netpbm());
     #endif
     #if defined(MEDIAINFO_PCX_YES)
         Parser.push_back(new File_Pcx());
