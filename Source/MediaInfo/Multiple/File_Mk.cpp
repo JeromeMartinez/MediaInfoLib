@@ -2048,9 +2048,9 @@ void File_Mk::Header_Parse()
     {
         Segment_Tracks_SeekBack_Attempted=true;
 
-        //Jumping
+        //Jumping, not after the segment if the file continues (the next segment would be parsed without its Segment header), a truncated segment ends at the end of the file
         for (size_t Pos=0; Pos<Segment_Seeks.size(); Pos++)
-            if (Segment_Seeks[Pos].SeekID==Elements::Segment_Tracks)
+            if (Segment_Seeks[Pos].SeekID==Elements::Segment_Tracks && (Segment_Seeks[Pos].SeekPosition<Segment_Offset_End || Segment_Offset_End>=File_Size))
             {
                 Fill(Stream_General, 0, General_IsStreamable, "No");
                 Element_DoNotShow();
