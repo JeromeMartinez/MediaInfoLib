@@ -3736,19 +3736,22 @@ void MediaInfo_Config_MediaInfo::File_Curl_Set (const Ztring &NewValue)
     if (Pos==string::npos)
         Pos=NewValue.find(__T(';'));
     if (Pos!=string::npos)
-    {
-        Ztring Field=NewValue.substr(0, Pos); Field.MakeLowerCase();
-        Ztring Value=NewValue.substr(Pos+1, string::npos);
-        CriticalSectionLocker CSL(CS);
-        Curl[Field]=Value;
-    }
+        File_Curl_Set(NewValue.substr(0, Pos), NewValue.substr(Pos+1, string::npos));
 }
 
 void MediaInfo_Config_MediaInfo::File_Curl_Set (const Ztring &Field_, const Ztring &NewValue)
 {
     Ztring Field=Field_; Field.MakeLowerCase();
     CriticalSectionLocker CSL(CS);
-    Curl[Field]=NewValue;
+    if (Field==__T("httpheader") && !NewValue.empty())
+    {
+        Ztring &HttpHeader=Curl[Field];
+        if (!HttpHeader.empty())
+            HttpHeader+=EOL;
+        HttpHeader+=NewValue;
+    }
+    else
+        Curl[Field]=NewValue;
 }
 
 Ztring MediaInfo_Config_MediaInfo::File_Curl_Get (const Ztring &Field_)
