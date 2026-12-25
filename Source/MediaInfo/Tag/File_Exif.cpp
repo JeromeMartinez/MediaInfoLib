@@ -2257,9 +2257,17 @@ void File_Exif::Header_Parse()
     if (NrOfDirectories <= 0x100) { // 
         Size += 12 * static_cast<int64u>(NrOfDirectories); // 12 bytes per directory
         Size += static_cast<int64u>(currentIFD != Kind_MakernoteSony) << 2; // 4 bytes for next IFD offset, Sony Makernote IFD does not have offset to next IFD
-        if (currentIFD != Kind_MakernoteSony && Size < Element_Size) { //TODO: when directory is not in full 
+        if (currentIFD != Kind_MakernoteSony && Size < Element_Size) { //TODO: when directory is not in full
             if (Buffer[Buffer_Offset + (size_t)Size - (LittleEndian ? 1 : 4)]) {
-                Size -= 4;
+                // A missing offset to next IFD is guessed from the high byte of the 4 bytes after the entries, but in the IFDs of the TIFF chain an offset of 16 MiB or more is valid when it is inside the file
+                bool IsNextIFDOffset = false;
+                if (currentIFD == Kind_IFD0 || currentIFD == Kind_IFD1 || currentIFD == Kind_IFD2) {
+                    const int8u* NextIFDOffset_Buffer = Buffer + Buffer_Offset + (size_t)Size - 4;
+                    const int32u NextIFDOffset = LittleEndian ? LittleEndian2int32u(NextIFDOffset_Buffer) : BigEndian2int32u(NextIFDOffset_Buffer);
+                    IsNextIFDOffset = static_cast<int64u>(NextIFDOffset) + 2 <= File_Size - (IsSub ? File_Offset : 0);
+                }
+                if (!IsNextIFDOffset)
+                    Size -= 4;
             }
         }
     }
