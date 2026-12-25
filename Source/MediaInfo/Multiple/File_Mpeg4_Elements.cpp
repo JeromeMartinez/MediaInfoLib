@@ -7878,6 +7878,7 @@ void File_Mpeg4::moov_trak_mdia_minf_stbl_stsd_tmcd()
     stream::timecode *tc=new stream::timecode();
     int32u TimeCodeFlags;
     int8u   NumberOfFrames;
+    bool    Counter;
     Skip_B4(                                                    "Reserved");
     Skip_B2(                                                    "Reserved");
     Skip_B2(                                                    "Data reference index");
@@ -7886,7 +7887,7 @@ void File_Mpeg4::moov_trak_mdia_minf_stbl_stsd_tmcd()
         Get_Flags (TimeCodeFlags, 0, tc->DropFrame,             "Drop frame");
         Get_Flags (TimeCodeFlags, 1, tc->H24,                   "24 hour max ");
         Get_Flags (TimeCodeFlags, 2, tc->NegativeTimes,         "Negative times OK");
-        Skip_Flags(TimeCodeFlags, 3,                            "Counter");
+        Get_Flags (TimeCodeFlags, 3, Counter,                   "Counter");
     Get_B4 (tc->TimeScale,                                      "Time scale");
     Get_B4 (tc->FrameDuration,                                  "Frame duration");
     Get_B1 (NumberOfFrames,                                     "Number of frames");
@@ -7910,7 +7911,17 @@ void File_Mpeg4::moov_trak_mdia_minf_stbl_stsd_tmcd()
         }
 
         if (tc->FrameDuration)
+        {
             Fill(Stream_Other, StreamPos_Last, Other_FrameRate, ((float64)tc->TimeScale)/tc->FrameDuration);
+
+            //The number of frames is kept for the time code even if it does not match the frame rate (e.g. 29 for 30000/1001): the frame numbers seen with such value are counted with it
+            if (!Counter && NumberOfFrames)
+            {
+                const auto FrameRate_Rounded=((int64u)tc->TimeScale+tc->FrameDuration/2)/tc->FrameDuration;
+                if (FrameRate_Rounded%NumberOfFrames)
+                    Fill_Conformance(conformance::Mpeg4_NumberOfFrames_MismatchFrameRate, {{"actual", NumberOfFrames}, {"expected", FrameRate_Rounded}}, {}, Stream_Other, StreamPos_Last);
+            }
+        }
 
         //Filling
         Streams[moov_trak_tkhd_TrackID].TimeCode=tc;

@@ -289,6 +289,7 @@ EBUQC_RELATED(Mxf_Essence_WrongNotMGA,                                      "001
 EBUQC_RELATED(Mpeg4_track_ID_Duplicate,                                     "0020W")
 EBUQC_RELATED(Mpeg4_bits_per_channel_MismatchBitDepth,                      "0020W")
 EBUQC_RELATED(Mpeg4_PresentationTime_Duplicate,                             "0020W")
+EBUQC_RELATED(Mpeg4_NumberOfFrames_MismatchFrameRate,                       "0020W")
 
 // Generic Container
 EBUQC_RELATED(DcpCpl_IabContainerFormat_Wrong,                              "0022W")
@@ -374,6 +375,7 @@ EBUQC_RELATED(Gxf_TimeAddress_Wrong,                                        "002
 EBUQC_RELATED(Gxf_TimeAddressFrames_MoreThanFrameRate,                      "0026W")
 EBUQC_RELATED(Gxf_DropFrameFlag_NotExpected,                                "0026W")
 EBUQC_RELATED(Gxf_BlockAdditional_WrongSize,                                "0026W")
+EBUQC_RELATED(Mpeg4_NumberOfFrames_MismatchFrameRate,                       "0026W")
 EBUQC_RELATED_ARG(Mxf_Item_Missing,                                         "0026W", "name", "DropFrame")
 EBUQC_RELATED_ARG(Mxf_Item_MissingSets,                                     "0026W", "name", "DropFrame")
 EBUQC_RELATED_ARG(Mxf_Item_Missing,                                         "0026W", "name", "RoundedTimecodeBase")
