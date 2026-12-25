@@ -1837,7 +1837,10 @@ void File_Flv::meta_SCRIPTDATAVALUE_Content(const std::string &StringData)
                     if (Retrieve(Stream_Video, 0, Video_FrameRate).To_float32()<1000 && Value>=1000)
                         ToFill.clear(); //Such incoherency was found in 1 file (e.g. 30 then 30000)
                     else
+                    {
                         video_stream_FrameRate_Detected=true;
+                        video_stream_FrameRate.clear(); //The metadata may come after some video tags, it has priority over their time stamps
+                    }
                 }
                 if (!ToFill.empty())
                 {
