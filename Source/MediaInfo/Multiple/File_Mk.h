@@ -325,6 +325,7 @@ private :
     void Segment_Chapters_EditionEntry_EditionFlagDefault(){UInteger_Info();};
     void Segment_Chapters_EditionEntry_EditionFlagOrdered(){UInteger_Info();};
     void Segment_Chapters_EditionEntry_ChapterAtom();
+    void Segment_Chapters_EditionEntry_ChapterAtom_Pos_Update();
     void Segment_Chapters_EditionEntry_ChapterAtom_ChapterUID();
     void Segment_Chapters_EditionEntry_ChapterAtom_ChapterStringUID(){UTF8_Info();};
     void Segment_Chapters_EditionEntry_ChapterAtom_ChapterTimeStart();
@@ -604,6 +605,7 @@ private :
     std::vector<editionentry> EditionEntries;
     size_t EditionEntries_Pos{};
     size_t ChapterAtoms_Pos{};
+    size_t ChapterAtoms_Pos_TopLevel{};
     size_t ChapterDisplays_Pos{};
     int64u              Segment_Offset_Begin{};
     int64u              Segment_Offset_End{};

@@ -3105,11 +3105,23 @@ void File_Mk::Segment_Chapters_EditionEntry_ChapterAtom()
     //Filling
     ChapterAtoms_Pos=EditionEntries[EditionEntries_Pos].ChapterAtoms.size();
     EditionEntries[EditionEntries_Pos].ChapterAtoms.resize(ChapterAtoms_Pos+1);
+    if (Element[Element_Level-1].Code!=Elements::Segment_Chapters_EditionEntry_ChapterAtom)
+        ChapterAtoms_Pos_TopLevel=ChapterAtoms_Pos;
+}
+
+//---------------------------------------------------------------------------
+void File_Mk::Segment_Chapters_EditionEntry_ChapterAtom_Pos_Update()
+{
+    // Nested chapters are stored after their parent, so an element of the parent coming after its nested chapters would go to the last nested chapter
+    if (Element[Element_Level-2].Code==Elements::Segment_Chapters_EditionEntry)
+        ChapterAtoms_Pos=ChapterAtoms_Pos_TopLevel;
 }
 
 //---------------------------------------------------------------------------
 void File_Mk::Segment_Chapters_EditionEntry_ChapterAtom_ChapterUID()
 {
+    Segment_Chapters_EditionEntry_ChapterAtom_Pos_Update();
+
     //Parsing
     int64u Data=UInteger_Get();
 
@@ -3122,6 +3134,8 @@ void File_Mk::Segment_Chapters_EditionEntry_ChapterAtom_ChapterUID()
 //---------------------------------------------------------------------------
 void File_Mk::Segment_Chapters_EditionEntry_ChapterAtom_ChapterDisplay()
 {
+    Segment_Chapters_EditionEntry_ChapterAtom_Pos_Update();
+
     //Filling
     ChapterDisplays_Pos=EditionEntries[EditionEntries_Pos].ChapterAtoms[ChapterAtoms_Pos].ChapterDisplays.size();
     EditionEntries[EditionEntries_Pos].ChapterAtoms[ChapterAtoms_Pos].ChapterDisplays.resize(ChapterDisplays_Pos+1);
@@ -3170,6 +3184,8 @@ void File_Mk::Segment_Chapters_EditionEntry_ChapterAtom_ChapterDisplay_ChapStrin
 //---------------------------------------------------------------------------
 void File_Mk::Segment_Chapters_EditionEntry_ChapterAtom_ChapterTimeStart()
 {
+    Segment_Chapters_EditionEntry_ChapterAtom_Pos_Update();
+
     //Parsing
     int64u Data=UInteger_Get();
 
