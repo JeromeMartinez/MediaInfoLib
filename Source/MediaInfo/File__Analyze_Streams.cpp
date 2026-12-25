@@ -5039,6 +5039,18 @@ void File__Analyze::Clear (stream_t StreamKind, size_t StreamPos, size_t Paramet
             return; //Was never filled, no nead to clear it
 
         //Clearing
+        if (IsSub && Status[IsFilled] && !(*Stream)[StreamKind][StreamPos][Parameter].empty())
+        {
+            size_t i=0;
+            while (i<Cleared_AfterFill.size() && (Cleared_AfterFill[i].StreamKind!=StreamKind || Cleared_AfterFill[i].StreamPos!=StreamPos || Cleared_AfterFill[i].Parameter!=Parameter))
+                i++;
+            if (i==Cleared_AfterFill.size())
+            {
+                cleared_field Cleared={StreamKind, StreamPos, Parameter, Ztring()};
+                Cleared_AfterFill.push_back(Cleared);
+            }
+            Cleared_AfterFill[i].Value=(*Stream)[StreamKind][StreamPos][Parameter];
+        }
         (*Stream)[StreamKind][StreamPos][Parameter].clear();
 
         //Human readable
@@ -5379,6 +5391,16 @@ size_t File__Analyze::Merge(File__Analyze &ToAdd, stream_t StreamKind, size_t St
                 #endif //MEDIAINFO_CONFORMANCE
             }
         }
+    }
+
+    //Values merged from the parser when it was filled, then cleared by the parser (e.g. found wrong with more data)
+    for (size_t i=0; i<ToAdd.Cleared_AfterFill.size(); i++)
+    {
+        const cleared_field& Cleared=ToAdd.Cleared_AfterFill[i];
+        if (Cleared.StreamKind==StreamKind && Cleared.StreamPos==StreamPos_From
+         && ToAdd.Retrieve_Const(StreamKind, StreamPos_From, Cleared.Parameter).empty()
+         && Retrieve_Const(StreamKind, StreamPos_To, Cleared.Parameter)==Cleared.Value)
+            Clear(StreamKind, StreamPos_To, Cleared.Parameter);
     }
 
     //Specific stuff
