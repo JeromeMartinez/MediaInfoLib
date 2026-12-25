@@ -519,6 +519,7 @@ bool Ancillary(jnode* Track, MediaInfo_Internal& MI, stream_t StreamKind, size_t
         }
 
     //Wrapping types (SMPTE ST 436-1), before "Ancillary data" in the muxing mode ("VANC field 1 / Ancillary data / CDP")
+    //A transport layer is also there ("SMPTE RDD 11 / Ancillary data / CDP"), so only the names and the hexadecimal form of the wrapping types are taken
     static const char* const WrappingTypes[][2]=
     {
         { "VANC frame", "0x01" },
@@ -537,10 +538,16 @@ bool Ancillary(jnode* Track, MediaInfo_Internal& MI, stream_t StreamKind, size_t
         if (End==string::npos)
             End=WrappingType.size();
         const string Name=Ztring(WrappingType.substr(Begin, End-Begin)).To_UTF8();
-        jnode* Child=Concept(Track, "ec:hasWrappingType", "ec:WrappingType", Ztring().From_UTF8(Name));
-        for (size_t i=0; Child && i<sizeof(WrappingTypes)/sizeof(WrappingTypes[0]); i++)
+        const char* Notation=nullptr;
+        for (size_t i=0; i<sizeof(WrappingTypes)/sizeof(WrappingTypes[0]); i++)
             if (Name==WrappingTypes[i][0])
-                Child->String("skos:notation", string(WrappingTypes[i][1]));
+                Notation=WrappingTypes[i][1];
+        if (Notation || (Name.size()==2 && Name.find_first_not_of("0123456789ABCDEF")==string::npos))
+        {
+            jnode* Child=Concept(Track, "ec:hasWrappingType", "ec:WrappingType", Ztring().From_UTF8(Name));
+            if (Notation)
+                Child->String("skos:notation", string(Notation));
+        }
         Begin=End+3;
     }
 

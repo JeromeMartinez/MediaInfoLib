@@ -214,6 +214,19 @@ static const char* Ancillary_DataID(int8u DataID, int8u SecondaryDataID)
                     return "(Internationally registered)";
     }
 }
+
+//---------------------------------------------------------------------------
+static const char* Rdd11_Ancillary_space_type[8]=
+{
+    "VANC Chroma",
+    "VANC Luma",
+    "HANC Chroma",
+    "HANC Luma",
+    "",
+    "",
+    "",
+    "",
+};
 #endif //MEDIAINFO_TRACE
 
 //***************************************************************************
@@ -258,6 +271,10 @@ File_Ancillary::File_Ancillary()
     #if defined(MEDIAINFO_MXF_YES)
         Rdd18_Parser=NULL;
     #endif //defined(MEDIAINFO_MXF_YES)
+
+    //Temp
+    Rdd11_Spaces_Remaining=0;
+    Rdd11_Packets_Remaining=0;
 }
 
 //---------------------------------------------------------------------------
@@ -392,6 +409,15 @@ void File_Ancillary::Streams_Finish()
                 for (std::map<string, Ztring>::iterator Info=Stream->second.Infos.begin(); Info!=Stream->second.Infos.end(); ++Info)
                     Fill(Stream->second.StreamKind, StreamPos_Last, Info->first.c_str(), Info->second);
                 WrappingType_Fill(Stream->second.StreamKind, StreamPos_Last, WrappingTypes_Unknown[(int16u)((i<<8)|j)][Stream->first]);
+            }
+
+    //Outer layer of the muxing mode
+    if (Format==Rdd11)
+        for (size_t StreamKind=Stream_General+1; StreamKind<Stream_Max; StreamKind++)
+            for (size_t StreamPos=0; StreamPos<Count_Get((stream_t)StreamKind); StreamPos++)
+            {
+                const Ztring& MuxingMode=Retrieve_Const((stream_t)StreamKind, StreamPos, "MuxingMode");
+                Fill((stream_t)StreamKind, StreamPos, "MuxingMode", __T("SMPTE RDD 11 / ")+(MuxingMode.empty()?Ztring(__T("Ancillary data")):MuxingMode), true);
             }
 }
 
@@ -536,6 +562,33 @@ void File_Ancillary::Read_Buffer_Continue()
 
     if (!Status[IsAccepted] && !MustSynchronize)
         Accept();
+
+    if (Format==Rdd11)
+    {
+        //Parsing
+        int16u Number_of_spaces, Ancillary_payload_size;
+        Element_Begin1("Ancillary_Data_Structure");
+        BS_Begin();
+        Mark_1();
+        Skip_SB(                                                "Final_packet_flag");
+        Skip_SB(                                                "Bandwidth_limit_flag");
+        Skip_S1(5,                                              "Reserved");
+        BS_End();
+        Get_B2 (Number_of_spaces,                               "Number_of_spaces");
+        Get_B2 (Ancillary_payload_size,                         "Ancillary_payload_size");
+        Element_End0();
+        Rdd11_Spaces_Remaining=0;
+        Rdd11_Packets_Remaining=0;
+        if (!Element_IsOK())
+            return;
+        if (Ancillary_payload_size!=Element_Size-Element_Offset)
+        {
+            Trusted_IsNot("Ancillary_payload_size");
+            return;
+        }
+        Loop_CheckValue(Number_of_spaces, 4, "Number_of_spaces");
+        Rdd11_Spaces_Remaining=Number_of_spaces;
+    }
 }
 
 //---------------------------------------------------------------------------
@@ -611,6 +664,66 @@ void File_Ancillary::Header_Parse()
         Header_Fill_Size(Offset);
         return;
     }
+    if (Format==Rdd11)
+    {
+        if (!Rdd11_Packets_Remaining && Rdd11_Spaces_Remaining && Element_Size>=4)
+        {
+            int16u Video_line_number, Number_of_anc_packets;
+            BS_Begin();
+            Mark_1();
+            Skip_S1( 3,                                         "Reserved");
+            Get_S2 (12, Video_line_number,                      "Video_line_number");
+            Mark_1();
+            Info_S1( 3, Ancillary_space_type,                   "Ancillary_space_type"); Param_Info1(Rdd11_Ancillary_space_type[Ancillary_space_type]);
+            Skip_S1( 2,                                         "Reserved");
+            Get_S2 (10, Number_of_anc_packets,                  "Number_of_anc_packets");
+            BS_End();
+            Loop_CheckValue(Number_of_anc_packets, 7, "Number_of_anc_packets");
+
+            //Filling
+            LineNumber=Video_line_number;
+            Rdd11_Packets_Remaining=Number_of_anc_packets;
+            Rdd11_Spaces_Remaining--;
+            Header_Fill_Code(0, "Ancillary_space_structure");
+            Header_Fill_Size(Element_Offset);
+            return;
+        }
+        if (!Rdd11_Packets_Remaining)
+        {
+            Trusted_IsNot("Number_of_spaces");
+            return;
+        }
+        int16u Number_of_words;
+        BS_Begin();
+        Mark_1();
+        Skip_S1( 6,                                             "Reserved");
+        Get_S2 ( 9, Number_of_words,                            "Number_of_words");
+        auto Size=(16+(size_t)Number_of_words*10+7)/8;
+        if (Number_of_words<4 || Size>Element_Size)
+        {
+            BS_End();
+            Trusted_IsNot("Number_of_words");
+            return;
+        }
+        Skip_S1( 2,                                             "parity");
+        Get_S1 ( 8, DataID,                                     "DID");
+        Skip_S1( 2,                                             "parity");
+        Get_S1 ( 8, SecondaryDataID,                            "SDID");
+        Skip_S1( 2,                                             "parity");
+        Get_S1 ( 8, DataCount,                                  "data_count");
+        if (DataCount+4!=Number_of_words)
+        {
+            BS_End();
+            Trusted_IsNot("data_count");
+            return;
+        }
+        Rdd11_Packets_Remaining--;
+
+        //Filling
+        Header_Fill_Code((((int16u)DataID)<<8)|SecondaryDataID, Ztring().From_CC1(DataID)+__T('-')+Ztring().From_CC1(SecondaryDataID));
+        Header_Fill_Size(Size);
+        return;
+    }
 
     //Parsing
     if (MustSynchronize)
@@ -651,6 +764,9 @@ void File_Ancillary::Header_Parse()
 //---------------------------------------------------------------------------
 void File_Ancillary::Data_Parse()
 {
+    if (Format==Rdd11 && !Element_Size)
+        return; //Ancillary_space_structure, parsed in Header_Parse (an ancillary packet has its bits in the data part)
+
     Element_Info1(Ancillary_DataID(DataID, SecondaryDataID));
     if (WrappingType)
         WrappingTypes[(((int16u)DataID)<<8)|SecondaryDataID].insert(WrappingType);
@@ -661,6 +777,7 @@ void File_Ancillary::Data_Parse()
     switch (Format)
     {
     case Smpte2038:
+    case Rdd11:
         for(int8u Pos=0; Pos<DataCount; Pos++)
         {
             Skip_S1( 2,                                         "parity");

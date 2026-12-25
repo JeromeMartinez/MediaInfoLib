@@ -46,6 +46,7 @@ public :
     {
         None,
         Smpte2038,
+        Rdd11,
     };
     format Format;
 
@@ -117,6 +118,8 @@ private :
     int8u DataID;
     int8u SecondaryDataID;
     int8u DataCount;
+    int16u Rdd11_Spaces_Remaining;
+    int16u Rdd11_Packets_Remaining;
 };
 
 } //NameSpace

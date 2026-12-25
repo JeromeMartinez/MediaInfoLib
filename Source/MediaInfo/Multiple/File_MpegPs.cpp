@@ -658,7 +658,8 @@ void File_MpegPs::Streams_Finish_PerStream(size_t StreamID, ps_stream &Temp, kin
     }
 
     //Init
-    if (Temp.StreamKind==Stream_Max && (FromTS?FromTS_format_identifier:Streams[stream_id].format_identifier)!=0x56414E43)
+    const int32u format_identifier=FromTS?FromTS_format_identifier:Streams[stream_id].format_identifier;
+    if (Temp.StreamKind==Stream_Max && format_identifier!=0x56414E43 && format_identifier!=0x4C552D41) //Ancillary data, several kinds of streams
         return;
     StreamKind_Last=Temp.StreamKind;
     StreamPos_Last=Temp.StreamPos;
@@ -3062,7 +3063,8 @@ File__Analyze* File_MpegPs::private_stream_1_ChooseParser()
         switch (format_identifier)
         {
             case 0x42535344: return ChooseParser_SmpteSt0302(); //"BSSD" AES3 (SMPTE 302M) 
-            case 0x56414E43: return ChooseParser_Ancillary(); //"VANC" AES3 (SMPTE ST 2038) 
+            case 0x4C552D41: //"LU-A" (SMPTE RDD 11)
+            case 0x56414E43: return ChooseParser_Ancillary(format_identifier); //"VANC" (SMPTE ST 2038)
         }
         int32u stream_type=FromTS?FromTS_stream_type:Streams[stream_id].stream_type;
         switch (stream_type)
@@ -4457,18 +4459,25 @@ bool File_MpegPs::Header_Parser_QuickSearch()
 
 
 //---------------------------------------------------------------------------
-File__Analyze* File_MpegPs::ChooseParser_Ancillary()
+File__Analyze* File_MpegPs::ChooseParser_Ancillary(int32u format_identifier)
 {
     //Filling
     #if defined(MEDIAINFO_ANCILLARY_YES)
         auto Parser=new File_Ancillary;
         Parser->WithTenBit=true;
         Parser->WithChecksum=true;
-        Parser->Format=File_Ancillary::Smpte2038;
+        if (format_identifier==0x4C552D41)
+        {
+            Parser->Format=File_Ancillary::Rdd11;
+            Parser->FrameIsAlwaysComplete=true; //One PES per frame, the structure starts each PES
+        }
+        else
+            Parser->Format=File_Ancillary::Smpte2038;
         Parser->InDecodingOrder=true;
     #else
         //Filling
         auto Parser=new File_Unknown();
+        (void)format_identifier;
     #endif
     return Parser;
 }
