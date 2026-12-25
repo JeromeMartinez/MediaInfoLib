@@ -12122,10 +12122,11 @@ void File_Mxf::Streams_Finish_Descriptor(const int128u DescriptorUID, const int1
     }
 
     //Locators
+    const auto TrackID=MaterialTrackID==(int32u)-1?Descriptor->second.LinkedTrackID:MaterialTrackID;
     for (size_t Locator_Pos=0; Locator_Pos<Descriptor->second.Locators.size(); Locator_Pos++)
     {
         //Locator
-        Streams_Finish_Locator(DescriptorUID, Descriptor->second.Locators[Locator_Pos]);
+        Streams_Finish_Locator(Descriptor->second.Locators[Locator_Pos], TrackID);
     }
 
     if (StreamPos_Last==(size_t)-1 && Essences.size()==1)
@@ -12148,7 +12149,7 @@ void File_Mxf::Streams_Finish_Descriptor(const int128u DescriptorUID, const int1
         Fill_Flush(); //Descriptor without stream (e.g. ANC data), its ID and other values are not the ones of the next stream
     auto StreamKind_Last_Sav=StreamKind_Last;
     auto StreamPos_Last_Sav=StreamPos_Last;
-    auto ID_Sav=Ztring::ToZtring(MaterialTrackID==(int32u)-1?Descriptor->second.LinkedTrackID:MaterialTrackID);
+    auto ID_Sav=Ztring::ToZtring(TrackID);
     for (size_t StreamKind=Stream_Text; StreamKind<Stream_Max; StreamKind++)
         for (size_t StreamPos=0; StreamPos<Count_Get((stream_t)StreamKind); StreamPos++)
         {
@@ -12738,12 +12739,8 @@ void File_Mxf::Streams_Finish_SoundfieldGroupLabel(const descriptor& Label, size
 }
 
 //---------------------------------------------------------------------------
-void File_Mxf::Streams_Finish_Locator(const int128u DescriptorUID, const int128u LocatorUID)
+void File_Mxf::Streams_Finish_Locator(const int128u LocatorUID, int32u TrackID)
 {
-    descriptors::iterator Descriptor=Descriptors.find(DescriptorUID);
-    if (Descriptor==Descriptors.end())
-        return;
-
     locators::iterator Locator=Locators.find(LocatorUID);
     if (Locator==Locators.end())
         return;
@@ -12754,7 +12751,7 @@ void File_Mxf::Streams_Finish_Locator(const int128u DescriptorUID, const int128u
         //Preparing
         Locator->second.StreamKind=StreamKind_Last;
         Locator->second.StreamPos=StreamPos_Last;
-        Locator->second.LinkedTrackID=Descriptor->second.LinkedTrackID;
+        Locator->second.LinkedTrackID=TrackID;
     }
 }
 
