@@ -916,17 +916,41 @@ void File_Flv::Header_Parse()
                 Skip_Timestamps=true;
         }
 
+        // For video, check if it's just a video config (muxers may put it at time stamp 0 whatever the time stamp of the first frame is).
+        if (Type==0x09 && BodyLength>=2 && File_Offset+Buffer_Offset+Element_Offset+2<=File_Size) //The last tag may be truncated
+        {
+            int16u  Format_Info;
+            Peek_B2(Format_Info);
+            if (Format_Info&0x8000) // isExVideoHeader
+            {
+                int8u PacketType=(Format_Info>>8)&0x0F;
+                if (PacketType==Multitrack)
+                    PacketType=Format_Info&0x0F;
+                if (PacketType==SequenceStart && ((Format_Info>>12)&0x07)!=Command)
+                    Skip_Timestamps=true;
+            }
+            else
+            {
+                int8u Codec=(Format_Info>>8)&0x0F;
+                if ((Codec==7 || Codec==12) && (Format_Info&0xFF)==0) // AVC or HEVC sequence header
+                    Skip_Timestamps=true;
+            }
+        }
+
         //Filling
         if ((Type==0x08 && !Skip_Timestamps) || Type==0x09)
         {
-            Time=(((int32u)Timestamp_Extended)<<24)|Timestamp_Base;
+            Time=(((int32u)Timestamp_Extended)<<24)|Timestamp_Base; //Also with a video config, as the frame rate detection uses it
             stream_t StreamKind=(Type==0x08)?Stream_Audio:Stream_Video;
-            if (Stream[StreamKind].Delay==(int32u)-1)
-                Stream[StreamKind].Delay=Time;
-            else if (Stream[StreamKind].TimeStamp!=(int32u)-1 && Time>Stream[StreamKind].TimeStamp)
-                Stream[StreamKind].Durations.push_back(Time-Stream[StreamKind].TimeStamp);
-            if (!Searching_Duration || Stream[StreamKind].TimeStamp==(int32u)-1)
-                Stream[StreamKind].TimeStamp=Time;
+            if (!Skip_Timestamps)
+            {
+                if (Stream[StreamKind].Delay==(int32u)-1)
+                    Stream[StreamKind].Delay=Time;
+                else if (Stream[StreamKind].TimeStamp!=(int32u)-1 && Time>Stream[StreamKind].TimeStamp)
+                    Stream[StreamKind].Durations.push_back(Time-Stream[StreamKind].TimeStamp);
+                if (!Searching_Duration || Stream[StreamKind].TimeStamp==(int32u)-1)
+                    Stream[StreamKind].TimeStamp=Time;
+            }
         }
 
         if (Type==0)
