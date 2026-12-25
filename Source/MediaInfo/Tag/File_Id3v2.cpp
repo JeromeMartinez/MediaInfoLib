@@ -1447,7 +1447,7 @@ void File_Id3v2::Fill_Name()
                               break;
         case Elements::TCR  : Fill(Stream_General, 0, "Copyright", Element_Value); break;
         case Elements::TDY  : break;
-        case Elements::TEN  : Fill(Stream_General, 0, "Encoded_Library", Element_Value); break;
+        case Elements::TEN  : Fill(Stream_General, 0, General_EncodedBy, Element_Value); break;
         case Elements::TFT  : Fill(Stream_General, 0, "File type", Element_Value); break;
         case Elements::TKE  : Fill(Stream_General, 0, "Initial key", Element_Value); break;
         case Elements::TLA  : Fill(Stream_Audio,   0, Audio_Language, Element_Value); break;
@@ -1484,7 +1484,7 @@ void File_Id3v2::Fill_Name()
                               }
                               break;
         case Elements::TSI  : break;
-        case Elements::TSS  : break;
+        case Elements::TSS  : Fill(Stream_General, 0, General_Encoded_Library, Element_Value); break;
         case Elements::TT1  : Fill(Stream_General, 0, "Grouping", Element_Value); break;
         case Elements::TT2  : Fill(Stream_General, 0, "Track", Element_Value); break;
         case Elements::TT3  : Fill(Stream_General, 0, "Track_More", Element_Value); break;
