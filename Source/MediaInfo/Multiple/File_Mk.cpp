@@ -2060,7 +2060,24 @@ void File_Mk::Header_Parse()
                 break;
             }
         if (File_GoTo==(int64u)-1)
-            JumpTo(Segment_Offset_End);
+        {
+            //Tracks may be listed only by a SeekHead located after the clusters (e.g. mkvpropedit moving Tracks to the end and reducing the front SeekHead to a pointer to a second SeekHead), this SeekHead is parsed then the parser comes back here
+            int64u SeekHead_Position=(int64u)-1;
+            for (const auto& Seek : Segment_Seeks)
+                if (Seek.SeekID==Elements::Segment_SeekHead && Seek.SeekPosition>File_Offset+Buffer_Offset && Seek.SeekPosition<Segment_Offset_End && Seek.SeekPosition<SeekHead_Position && std::find(Segment_Tracks_SeekBack_SeekHeads.begin(), Segment_Tracks_SeekBack_SeekHeads.end(), Seek.SeekPosition)==Segment_Tracks_SeekBack_SeekHeads.end())
+                    SeekHead_Position=Seek.SeekPosition;
+            if (SeekHead_Position!=(int64u)-1)
+            {
+                Segment_Tracks_SeekBack_SeekHeads.push_back(SeekHead_Position);
+                Segment_Tracks_SeekBack_SeekHead_End=0;
+                Segment_Tracks_SeekBack_Attempted=false;
+                Element_DoNotShow();
+                IsParsingSegmentTrack_SeekBackTo=File_Offset+Buffer_Offset;
+                JumpTo(SeekHead_Position);
+            }
+            else
+                JumpTo(Segment_Offset_End);
+        }
         return;
     }
 
@@ -2557,7 +2574,7 @@ void File_Mk::Data_Parse()
     if (!Element_IsWaitingForMoreData() && !CRC32Compute.empty())
         CRC32_Check();
 
-    if (IsParsingSegmentTrack_SeekBackTo && File_Offset+Buffer_Offset+Element_Offset==SegmentTrack_Offset_End) //TODO: implement check at end of an element
+    if (IsParsingSegmentTrack_SeekBackTo && File_Offset+Buffer_Offset+Element_Offset==(Segment_Tracks_SeekBack_Attempted?SegmentTrack_Offset_End:Segment_Tracks_SeekBack_SeekHead_End)) //TODO: implement check at end of an element
     {
         while (Element_Level>(size_t)(Element_Offset==Element_Size?2:1))
             Element_End0();
@@ -2960,6 +2977,7 @@ void File_Mk::Segment()
     Segment_Tracks_Count=0;
     Segment_Tracks_SeekBack_Attempted=false;
     IsParsingSegmentTrack_SeekBackTo=0; //A Tracks seek-back of the previous segment which did not reach Tracks (bad pointer) must not send this segment back to a cluster of the previous one
+    Segment_Tracks_SeekBack_SeekHeads.clear();
 
     #if MEDIAINFO_TRACE
         Trace_Segment_Cluster_Count=0;
@@ -3844,6 +3862,8 @@ void File_Mk::Segment_Info_WritingApp()
 void File_Mk::Segment_SeekHead()
 {
     Segment_Seeks.clear();
+    if (!Segment_Tracks_SeekBack_SeekHeads.empty() && File_Offset+Buffer_Offset-Header_Size==Segment_Tracks_SeekBack_SeekHeads.back())
+        Segment_Tracks_SeekBack_SeekHead_End=File_Offset+Buffer_Offset+Element_TotalSize_Get();
 
     #if MEDIAINFO_TRACE
         Trace_Segment_SeekHead_Seek_Count=0;
