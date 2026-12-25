@@ -68,7 +68,7 @@ private :
     #if defined(MEDIAINFO_DIRECTORY_YES)
     ZtringList ToParse_Listed; //Names given by Dir::GetAllFileNames(), released when the files are parsed (see Dir::ReleaseFileNames())
     #endif //defined(MEDIAINFO_DIRECTORY_YES)
-    std::map<String, String> Config_MediaInfo_Items; //Config per file
+    std::vector<std::pair<String, String> > Config_MediaInfo_Items; //Config per file, in the order of the calls (some options add to the previous value)
     size_t  ToParse_AlreadyDone;
     size_t  ToParse_Total;
     size_t  CountValid;

@@ -226,7 +226,7 @@ void MediaInfoList_Internal::Entry()
                 }
             #endif //defined(MEDIAINFO_FILE_YES)
             MediaInfo_Internal* MI=new MediaInfo_Internal();
-            for (std::map<String, String>::iterator Config_MediaInfo_Item=Config_MediaInfo_Items.begin(); Config_MediaInfo_Item!=Config_MediaInfo_Items.end(); ++Config_MediaInfo_Item)
+            for (std::vector<std::pair<String, String> >::iterator Config_MediaInfo_Item=Config_MediaInfo_Items.begin(); Config_MediaInfo_Item!=Config_MediaInfo_Items.end(); ++Config_MediaInfo_Item)
                 MI->Option(Config_MediaInfo_Item->first, Config_MediaInfo_Item->second);
             if (BlockMethod==1)
                 MI->Option(__T("Thread"), __T("1"));
@@ -540,7 +540,11 @@ String MediaInfoList_Internal::Option (const String &Option, const String &Value
         }
         for (size_t i=0; i<Info.size(); i++) //Applies to both past and future items
             Info[i]->Option(Option, Value);
-        Config_MediaInfo_Items[Option]=Value;
+        std::pair<String, String> Config_MediaInfo_Item(Option, Value);
+        std::vector<std::pair<String, String> >::iterator Config_MediaInfo_Item_Previous=std::find(Config_MediaInfo_Items.begin(), Config_MediaInfo_Items.end(), Config_MediaInfo_Item);
+        if (Config_MediaInfo_Item_Previous!=Config_MediaInfo_Items.end())
+            Config_MediaInfo_Items.erase(Config_MediaInfo_Item_Previous); //Only the last identical call is kept, else the list grows when an application sets the same values again at each display refresh
+        Config_MediaInfo_Items.push_back(Config_MediaInfo_Item);
         return __T("");
     }
     else
