@@ -634,6 +634,23 @@ void File_Riff::Streams_Finish ()
                 else if (Temp->second.Rate && Temp->second.Scale!=1) //Note: some files with Scale==1 are buggy
                     Fill(Stream_Audio, StreamPos_Last, Audio_Duration, ((float64)Temp->second.Length)*1000*Temp->second.Scale/Temp->second.Rate, 0, true);
 
+                //MPEG Audio parser sees only the first chunks and assumes CBR when their bit rate is the same
+                //Without sample size, each chunk is one block of Scale/Rate seconds: when the header counts one block per index entry and a block is one frame, the index gives the average bit rate of the whole stream
+                if (!Temp->second.SampleSize && Temp->second.Rate && Temp->second.StreamSize && (Temp->second.indx_Duration?Temp->second.indx_Duration:Temp->second.Length)==Temp->second.PacketCount && Retrieve(Stream_Audio, StreamPos_Last, Audio_Format)==__T("MPEG Audio") && Retrieve(Stream_Audio, StreamPos_Last, Audio_BitRate_Mode)==__T("CBR"))
+                {
+                    const Ztring& Layer=Retrieve_Const(Stream_Audio, StreamPos_Last, Audio_Format_Profile);
+                    int64u SamplesPerFrame=Layer==__T("Layer 1")?384:((Layer==__T("Layer 3") && Retrieve_Const(Stream_Audio, StreamPos_Last, Audio_Format_Version)!=__T("Version 1"))?576:1152);
+                    int64u Frame_SamplingRate=Retrieve_Const(Stream_Audio, StreamPos_Last, Audio_SamplingRate).To_int64u();
+                    float64 BitRate=Retrieve(Stream_Audio, StreamPos_Last, Audio_BitRate).To_float64();
+                    float64 BitRate_Index=((float64)Temp->second.StreamSize)*8*Frame_SamplingRate/((Temp->second.PacketCount-Temp->second.PacketCount_Empty)*SamplesPerFrame); //Empty chunks are not frames
+                    float64 BitRate_Slot=(Layer==__T("Layer 1")?4:1)*8*((float64)Frame_SamplingRate)/SamplesPerFrame; //A CBR stream may have all its frames with or without the padding slot
+                    if (BitRate && Frame_SamplingRate && (int64u)Temp->second.Scale*Frame_SamplingRate==(int64u)Temp->second.Rate*SamplesPerFrame && (BitRate_Index<BitRate-BitRate_Slot || BitRate_Index>BitRate+BitRate_Slot))
+                    {
+                        Fill(Stream_Audio, StreamPos_Last, Audio_BitRate_Mode, "VBR", Unlimited, true, true);
+                        Clear(Stream_Audio, StreamPos_Last, Audio_BitRate); //Computed later from the stream size and the duration
+                    }
+                }
+
                 //Interleave
                 if (Stream[0x30300000].PacketCount && Temp->second.PacketCount)
                 {
