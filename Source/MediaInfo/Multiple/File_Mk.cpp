@@ -2959,6 +2959,7 @@ void File_Mk::Segment()
     Segment_Offset_End=File_Offset+Buffer_Offset+Element_TotalSize_Get();
     Segment_Tracks_Count=0;
     Segment_Tracks_SeekBack_Attempted=false;
+    IsParsingSegmentTrack_SeekBackTo=0; //A Tracks seek-back of the previous segment which did not reach Tracks (bad pointer) must not send this segment back to a cluster of the previous one
 
     #if MEDIAINFO_TRACE
         Trace_Segment_Cluster_Count=0;
