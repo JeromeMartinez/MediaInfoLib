@@ -2236,10 +2236,11 @@ Ztring MediaInfo_Internal::Get(stream_t StreamKind, size_t StreamPos, size_t Par
     }
 
     //Check integrity
-    if (StreamKind>=Stream_Max || StreamPos>=Stream[StreamKind].size() || Parameter>=MediaInfoLib::Config.Info_Get(StreamKind).size()+Stream_More[StreamKind][StreamPos].size() || KindOfInfo>=Info_Max)
+    const size_t Info_Size=(StreamKind<Stream_Max && StreamPos<Stream[StreamKind].size())?MediaInfoLib::Config.Info_Get(StreamKind).size():0;
+    if (StreamKind>=Stream_Max || StreamPos>=Stream[StreamKind].size() || Parameter>=Info_Size+Stream_More[StreamKind][StreamPos].size() || KindOfInfo>=Info_Max)
         return MediaInfoLib::Config.EmptyString_Get(); //Parameter is unknown
 
-    else if (Parameter<MediaInfoLib::Config.Info_Get(StreamKind).size())
+    else if (Parameter<Info_Size)
     {
         //Optimization : KindOfInfo>Info_Text is in static lists
         if (KindOfInfo!=Info_Text)
