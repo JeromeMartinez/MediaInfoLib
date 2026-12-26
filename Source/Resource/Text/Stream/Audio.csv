@@ -140,6 +140,8 @@ ChannelLayoutID;;;N YT;;;ID of layout of channels (e.g. MXF descriptor channel a
 SamplesPerFrame;;;N YFY;;;Samples per frame (e.g. 1536)
 SamplingRate;; Hz;N YFY;;;Sampling rate, in Hertz (e.g. 48000)
 SamplingRate/String;;;Y NT;;;Sampling rate, in Hertz, with measurement (e.g. 48.0 KHz)
+SamplingRate_Original;; Hz;N YFY;;;Original sampling rate, in Hertz (e.g. the one of the stream when the container declares another one, or the sampling rate of the master of an MQA stream)
+SamplingRate_Original/String;;;Y NT;;;Original sampling rate, in Hertz, with measurement (e.g. 352.8 kHz)
 SamplingCount;;;N YIY;;;Sample count (based on sampling rate)
 Source_SamplingCount;;;N YIY;;;Source Sample count (based on sampling rate), with information derived from header metadata
 FrameRate;; fps;N YFY;;;Frames per second, as float (e.g. 29.970)

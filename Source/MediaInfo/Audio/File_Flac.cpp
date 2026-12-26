@@ -367,6 +367,7 @@ void File_Flac::VORBIS_COMMENT()
         VorbisCom.StreamKind_Multiple=VorbisComment_StreamKind_Multiple;
         VorbisCom.StreamKind_Common=VorbisComment_StreamKind_Common;
         VorbisCom.SamplingRate=Retrieve_Const(Stream_Audio, 0, Audio_SamplingRate).To_int32u();
+        VorbisCom.MqaAllowed=true;
         Open_Buffer_Init(&VorbisCom);
         Open_Buffer_Continue(&VorbisCom);
         File__Analyze::Finish(&VorbisCom);
