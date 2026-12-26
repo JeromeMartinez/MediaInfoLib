@@ -173,6 +173,7 @@ private :
     File_Adm* Adm_chna;
     #endif
     int64u WAVE_data_Size;  //RF64 WAVE_data real chunk size
+    int64u Act_DataSize;    //ACT WAVE_data real chunk size, when the header has the sample count
     int64u WAVE_fact_samplesCount;  //RF64 WAVE_fact real samplesCount
     int64u Alignement_ExtraByte; //Padding from the container
     int64u Buffer_DataToParse_Begin;
@@ -201,6 +202,7 @@ private :
     bool   IsRIFF64;
     bool   IsBW64;
     bool   IsWaveBroken;
+    bool   IsAct;
     bool   IsNotWordAligned;
     bool   IsNotWordAligned_Tested;
     std::vector<std::pair<size_t, int64u> > NotWordAligned_PaddedLists; //Level and end of the odd-sized lists opened with a padding byte before the test
