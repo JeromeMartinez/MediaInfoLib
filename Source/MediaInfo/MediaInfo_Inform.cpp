@@ -1029,6 +1029,9 @@ Ztring MediaInfo_Internal::Inform (stream_t StreamKind, size_t StreamPos, bool I
             //Pour chaque champ
             if (HideEnvironment && Field_IsEnvironment(*this, StreamKind, Champ_Pos))
                 continue;
+            Ztring Valeur=Get((stream_t)StreamKind, StreamPos, Champ_Pos, Info_Text);
+            if (Valeur.empty())
+                continue;
             bool Shouldshow=false;
             #if defined(MEDIAINFO_XML_YES) || defined(MEDIAINFO_JSON_YES)
             if (XML_0_7_78 || JSON)
@@ -1059,7 +1062,7 @@ Ztring MediaInfo_Internal::Inform (stream_t StreamKind, size_t StreamPos, bool I
                         Shouldshow=false; // Override, it is intended only for conformance checks
                 }
             #endif 
-            if (Shouldshow && !Get((stream_t)StreamKind, StreamPos, Champ_Pos, Info_Text).empty())
+            if (Shouldshow)
             {
                 #if defined(MEDIAINFO_XML_YES) || defined(MEDIAINFO_JSON_YES)
                 //Extra
@@ -1203,7 +1206,6 @@ Ztring MediaInfo_Internal::Inform (stream_t StreamKind, size_t StreamPos, bool I
                     else
                         Nom.resize(Nom_Size, ' ');
                 }
-                Ztring Valeur=Get((stream_t)StreamKind, StreamPos, Champ_Pos, Info_Text);
 
                 //Handling values with \r\n inside
                 #if defined(MEDIAINFO_TEXT_YES) && (defined(MEDIAINFO_HTML_YES) || defined(MEDIAINFO_XML_YES) || defined(MEDIAINFO_JSON_YES) || defined(MEDIAINFO_CSV_YES))
