@@ -43,6 +43,9 @@
 #if defined(MEDIAINFO_AAC_YES)
     #include "MediaInfo/Audio/File_Aac.h"
 #endif
+#if defined(MEDIAINFO_EIA608_YES)
+    #include "MediaInfo/Text/File_Eia608.h"
+#endif
 #include "MediaInfo/MediaInfo_Config_MediaInfo.h"
 #if MEDIAINFO_DEMUX
     #include "ThirdParty/base64/base64.h"
@@ -101,6 +104,12 @@ namespace Elements
     UUID(Header_StreamProperties_DegradableJPEG,                35907DE0, E415, 11CF, A917, 00805F5C442B)
     UUID(Header_StreamProperties_FileTransfer,                  91BD222C, F21C, 497A, 8B6D, 5AA86BFC0185)
     UUID(Header_StreamProperties_Binary,                        3AFB65E2, 47EF, 40F2, AC2C, 70A90D71D343)
+    UUID(Header_StreamProperties_Binary_SubType_DolbyAc3,       E06D802C, DB46, 11CF, B4D1, 00805F6CBBEA)
+    UUID(Header_StreamProperties_Binary_SubType_Mpeg2Audio,     E06D802B, DB46, 11CF, B4D1, 00805F6CBBEA)
+    UUID(Header_StreamProperties_Binary_SubType_Mpeg1Payload,   E436EB81, 524F, 11CE, 9F53, 0020AF0BA770)
+    UUID(Header_StreamProperties_Binary_SubType_Line21BytePair, 6E8D4A22, 310C, 11D0, B79A, 00AA003767A7)
+    UUID(Header_StreamProperties_Binary_Format_WaveFormatEx,    05589F81, C356, 11CE, BF01, 00AA0055595A)
+    UUID(Header_StreamProperties_Binary_Format_EtdtTagged,      C4C4C4D1, 0049, 4E2B, 98FB, 9537F6CE516D)
     UUID(Header_HeaderExtension,                                5FBF03B5, A92E, 11CF, 8EE3, 00C00C205365)
     UUID(Header_HeaderExtension_ExtendedStreamProperties,       14E6A5CB, C672, 4332, 8399, A96952065B5A)
     UUID(Header_HeaderExtension_AdvancedMutualExclusion,        A08649CF, 4775, 4670, 8A16, 6E35357566CD)
@@ -319,7 +328,6 @@ void File_Wm::Header_StreamProperties ()
         case Elements::Header_StreamProperties_FileTransfer :
         case Elements::Header_StreamProperties_Binary :         Element_Begin0(); //size is StreamTypeLength
                                                                 Header_StreamProperties_Binary();
-                                                                StreamKind_Last=Stream_Max; StreamPos_Last=(size_t)-1;
                                                                 Element_End0(); break;
         default :                                               if (StreamTypeLength>0)
                                                                     Skip_XX(StreamTypeLength, "Type-Specific Data");
@@ -633,16 +641,112 @@ void File_Wm::Header_StreamProperties_Binary ()
     Element_Name("Binary");
 
     //Parsing
+    int128u SubType, FormatType;
     int32u FormatDataLength;
     Skip_GUID(                                                  "Major media type");
-    Skip_GUID(                                                  "Media subtype");
+    Get_GUID (SubType,                                          "Media subtype");
     Skip_L4(                                                    "Fixed-size samples");
     Skip_L4(                                                    "Temporal compression");
     Skip_L4(                                                    "Sample size");
-    Skip_GUID(                                                  "Format type");
+    Get_GUID (FormatType,                                       "Format type");
     Get_L4 (FormatDataLength,                                   "Format data size");
-    if (FormatDataLength>0)
+    StreamKind_Last=Stream_Max;
+    StreamPos_Last=(size_t)-1;
+    if (FormatDataLength>Element_Size-Element_Offset)
+    {
         Skip_XX(FormatDataLength,                               "Format data");
+        return;
+    }
+    bool IsEtdtTagged=FormatType.hi==Elements::Header_StreamProperties_Binary_Format_EtdtTagged;
+    if (IsEtdtTagged && FormatDataLength<32)
+    {
+        Trusted_IsNot("Format data is too small");
+        IsEtdtTagged=false;
+    }
+    if (IsEtdtTagged)
+    {
+        //Media Center encrypter/tagger: the original subtype and format type are appended to the original format data
+        FormatDataLength-=32;
+        SubType.hi=BigEndian2int64u(Buffer+Buffer_Offset+(size_t)Element_Offset+FormatDataLength);
+        FormatType.hi=BigEndian2int64u(Buffer+Buffer_Offset+(size_t)Element_Offset+FormatDataLength+16);
+    }
+    if (FormatType.hi==Elements::Header_StreamProperties_Binary_Format_WaveFormatEx && FormatDataLength>=16)
+    {
+        int32u SamplingRate;
+        int16u Channels, Resolution;
+        Element_Begin1("WAVEFORMATEX");
+        Skip_L2(                                                "Codec ID"); //Not reliable in DVR-MS files
+        Get_L2 (Channels,                                       "Number of Channels");
+        Get_L4 (SamplingRate,                                   "Samples Per Second");
+        Skip_L4(                                                "Average Number of Bytes Per Second");
+        Skip_L2(                                                "Block Alignment");
+        Get_L2 (Resolution,                                     "Bits / Sample");
+        if (FormatDataLength==17)
+        {
+            Skip_L1(                                            "Codec Specific Data Size (truncated)");
+            Trusted_IsNot("Codec Specific Data Size is truncated");
+        }
+        if (FormatDataLength>=18)
+            Skip_L2(                                            "Codec Specific Data Size");
+        if (FormatDataLength>18)
+            Skip_XX(FormatDataLength-18,                        "Codec Specific Data");
+        Element_End0();
+
+        //Filling
+        Stream_Prepare(Stream_Audio);
+        Stream[Stream_Number].IsCreated=true;
+        if (Channels)
+            Fill(Stream_Audio, StreamPos_Last, Audio_Channel_s_, Channels);
+        if (SamplingRate)
+            Fill(Stream_Audio, StreamPos_Last, Audio_SamplingRate, SamplingRate);
+        if (Resolution)
+            Fill(Stream_Audio, StreamPos_Last, Audio_BitDepth, Resolution);
+
+        //Creating the parser
+        stream& StreamItem = Stream[Stream_Number];
+             if (0) {}
+        #if defined(MEDIAINFO_AC3_YES)
+        else if (SubType.hi==Elements::Header_StreamProperties_Binary_SubType_DolbyAc3)
+        {
+            File_Ac3* Parser = new File_Ac3;
+            Parser->Frame_Count_Valid=2;
+            StreamItem.Parser= Parser;
+        }
+        #endif
+        #if defined(MEDIAINFO_MPEGA_YES)
+        else if (SubType.hi==Elements::Header_StreamProperties_Binary_SubType_Mpeg1Payload
+              || SubType.hi==Elements::Header_StreamProperties_Binary_SubType_Mpeg2Audio)
+        {
+            File_Mpega* Parser = new File_Mpega;
+            Parser->Frame_Count_Valid=8;
+            StreamItem.Parser= Parser;
+        }
+        #endif
+        Open_Buffer_Init(StreamItem.Parser);
+    }
+    else
+    {
+        if (FormatType.hi==Elements::Header_StreamProperties_Binary_Format_WaveFormatEx)
+            Trusted_IsNot("Format data is too small");
+        if (FormatDataLength>0)
+            Skip_XX(FormatDataLength,                           "Format data");
+        if (SubType.hi==Elements::Header_StreamProperties_Binary_SubType_Line21BytePair)
+        {
+            Stream_Prepare(Stream_Text);
+            Stream[Stream_Number].IsCreated=true;
+            Fill(Stream_Text, StreamPos_Last, Text_Format, "EIA-608");
+            #if defined(MEDIAINFO_EIA608_YES)
+                stream& StreamItem = Stream[Stream_Number];
+                StreamItem.Parser=new File_Eia608;
+                Open_Buffer_Init(StreamItem.Parser);
+            #endif
+        }
+    }
+    if (IsEtdtTagged)
+    {
+        Skip_GUID(                                              "Original media subtype");
+        Skip_GUID(                                              "Original format type");
+    }
 }
 
 //---------------------------------------------------------------------------
