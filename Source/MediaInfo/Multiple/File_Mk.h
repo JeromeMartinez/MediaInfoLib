@@ -323,12 +323,13 @@ private :
     void Segment_Chapters_EditionEntry_EditionUID();
     void Segment_Chapters_EditionEntry_EditionFlagHidden(){UInteger_Info();};
     void Segment_Chapters_EditionEntry_EditionFlagDefault(){UInteger_Info();};
-    void Segment_Chapters_EditionEntry_EditionFlagOrdered(){UInteger_Info();};
+    void Segment_Chapters_EditionEntry_EditionFlagOrdered();
     void Segment_Chapters_EditionEntry_ChapterAtom();
+    void Segment_Chapters_EditionEntry_ChapterAtom_Pos_Update();
     void Segment_Chapters_EditionEntry_ChapterAtom_ChapterUID();
     void Segment_Chapters_EditionEntry_ChapterAtom_ChapterStringUID(){UTF8_Info();};
     void Segment_Chapters_EditionEntry_ChapterAtom_ChapterTimeStart();
-    void Segment_Chapters_EditionEntry_ChapterAtom_ChapterTimeEnd(){UInteger_Info();};
+    void Segment_Chapters_EditionEntry_ChapterAtom_ChapterTimeEnd();
     void Segment_Chapters_EditionEntry_ChapterAtom_ChapterFlagHidden(){UInteger_Info();};
     void Segment_Chapters_EditionEntry_ChapterAtom_ChapterFlagEnabled(){UInteger_Info();};
     void Segment_Chapters_EditionEntry_ChapterAtom_ChapterSegmentUID(){UInteger_Info();};
@@ -589,21 +590,26 @@ private :
     {
         int64u ChapterUID{};
         int64u ChapterTimeStart;
+        int64u ChapterTimeEnd;
         std::vector<chapterdisplay> ChapterDisplays;
+        bool IsNested{};
 
         chapteratom()
         {
             ChapterTimeStart=(int64u)-1;
+            ChapterTimeEnd=(int64u)-1;
         }
     };
     struct editionentry
     {
         int64u EditionUID{};
+        bool EditionFlagOrdered{};
         std::vector<chapteratom> ChapterAtoms;
     };
     std::vector<editionentry> EditionEntries;
     size_t EditionEntries_Pos{};
     size_t ChapterAtoms_Pos{};
+    size_t ChapterAtoms_Pos_TopLevel{};
     size_t ChapterDisplays_Pos{};
     int64u              Segment_Offset_Begin{};
     int64u              Segment_Offset_End{};
