@@ -5606,11 +5606,22 @@ void File_Mpeg4::moov_meta_ilst_xxxx_data()
                             Value=__T("AOL");
                         Fill(Stream_General, 0, General_ServiceName, Value);
                     }
-                    if (Parameter=="Rating")
+                    if (Parameter=="LawRating")
                     {
                              if (Value==__T("0")) Value=__T("None");
                         else if (Value==__T("2")) Value=__T("Clean");
                         else Value=__T("Explicit");
+                    }
+                    if (Parameter=="Rating" && Value.find_first_not_of(__T("0123456789"))==string::npos)
+                    {
+                        //0 to 100, 20 per star
+                        const auto Rating=Value.To_int64u();
+                        if (Rating && Rating<=100)
+                        {
+                            Element_Info1(Parameter.c_str());
+                            Fill_Rating(Stream_General, 0, Rating/20.0, Value, 100);
+                            Parameter.clear(); //Set as already filled
+                        }
                     }
                     if (Parameter=="AppleStoreCountry")
                     {
