@@ -138,7 +138,9 @@ private :
     };
     std::map<int64u, stream_structure> Stream_Structure;
     std::map<int64u, stream_structure>::iterator Stream_Structure_Temp;
-    std::map<int64u, int64u> Index_Pos;
+    std::map<int64u, int64u> Index_Pos; //Position of the index chunks to parse, and their duration in the index of indexes
+    int64u Index_ChunkPos_Max;  //Position of the last chunk listed in the standard indexes
+    bool   Index_IsIncomplete;  //A movi list is after all the chunks listed in the indexes, the counts from the indexes may be partial
     int64u Interleaved0_1;
     int64u Interleaved0_10;
     int64u Interleaved1_1;
