@@ -271,7 +271,15 @@ public :
 
     const Ztring   &Info_Get (stream_t KindOfStream, const Ztring &Value, info_t KindOfInfo=Info_Text);
     const Ztring   &Info_Get (stream_t KindOfStream, size_t Pos, info_t KindOfInfo=Info_Text);
-    const ZtringListList &Info_Get(stream_t KindOfStream); //Should not be, but too difficult to hide it
+    const ZtringListList &Info_Get(stream_t KindOfStream) //Should not be, but too difficult to hide it
+    {
+        if (KindOfStream<0 || KindOfStream>=Stream_Max)
+            return EmptyStringListList_Get();
+
+        Language_Set_All(KindOfStream);
+
+        return Info[KindOfStream];
+    }
     size_t          Info_Find (stream_t KindOfStream, const Ztring &Name); //Same as Info_Get(KindOfStream).Find(Name), without the walk through all names
     size_t          Info_Find (stream_t KindOfStream, const char* Name); //Same as Info_Get(KindOfStream).Find(Ztring().From_UTF8(Name))
 

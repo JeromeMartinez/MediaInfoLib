@@ -3113,16 +3113,6 @@ const Ztring &MediaInfo_Config::Info_Get (stream_t KindOfStream, size_t Pos, inf
     return Info[KindOfStream][Pos][KindOfInfo];
 }
 
-const ZtringListList &MediaInfo_Config::Info_Get(stream_t KindOfStream)
-{
-    if (KindOfStream<0 || KindOfStream>=Stream_Max)
-        return EmptyStringListList_Get();
-
-    Language_Set_All(KindOfStream);
-
-    return Info[KindOfStream];
-}
-
 //---------------------------------------------------------------------------
 void MediaInfo_Config::Info_Names_Set(stream_t KindOfStream)
 {
