@@ -1508,8 +1508,11 @@ size_t Reader_libcurl::Format_Test_PerParser(MediaInfo_Internal* MI, const Strin
             curl_easy_setopt(Curl_Data->Curl, CURLOPT_PROXY_SSL_VERIFYHOST, 0);
         }
     #endif //MEDIAINFO_LIBCURL_HTTPS_PROXY
-    ZtringList HttpHeaderStrings; HttpHeaderStrings.Separator_Set(0, EOL); //End of line is set depending of the platform: \n on Linux, \r on Mac, or \r\n on Windows
-    HttpHeaderStrings.Write(MI->Config.File_Curl_Get(__T("HttpHeader")));
+    Ztring HttpHeaders=MI->Config.File_Curl_Get(__T("HttpHeader"));
+    HttpHeaders.FindAndReplace(__T("\r\n"), __T("\n"), 0, Ztring_Recursive);
+    HttpHeaders.FindAndReplace(__T("\r"), __T("\n"), 0, Ztring_Recursive);
+    ZtringList HttpHeaderStrings; HttpHeaderStrings.Separator_Set(0, __T("\n"));
+    HttpHeaderStrings.Write(HttpHeaders);
     if (!HttpHeaderStrings.empty())
     {
         for (size_t Pos=0; Pos<HttpHeaderStrings.size(); Pos++)
