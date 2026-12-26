@@ -115,7 +115,7 @@ protected :
     void Streams_Finish_Essence (int64u EssenceUID, int128u TrackUID);
     void Streams_Finish_Essence_FillID (int64u EssenceUID, int128u TrackUID);
     void Streams_Finish_Descriptor (const int128u DescriptorUID, const int128u PackageUID);
-    void Streams_Finish_Locator (const int128u DescriptorUID, const int128u LocatorUID);
+    void Streams_Finish_Locator (const int128u LocatorUID, int32u TrackID);
     void Fill_PreChargeRollOut(stream_t StreamKind, size_t StreamPos, int64u PreCharge, int64u RollOut);
     void Streams_Finish_Component (const int128u ComponentUID, float64 EditRate, int32u TrackID, int64s Origin, const size_t* StreamCount_BeforeEssence);
     void Streams_Finish_Component_ForTimeCode (const int128u ComponentUID, float64 EditRate, int32u TrackID, int64s Origin, const int128u PackageUID, const Ztring& TrackName);
@@ -926,6 +926,9 @@ protected :
     int64u Essence_Key(const int128u& TrackUID); //Key in Essences of the essence of a track
     void   TrackIDs_SetUnique(); //If Track IDs are reused in several packages with essence in the file
     void   TrackIDs_Restore();
+    bool   Locators_TrackIDs_AreShared() const; //If Linked Track IDs of essences in other files are reused in several packages (e.g. AS-02, each file has its own track 1)
+    bool   Locators_TrackIDs_Shared;
+    std::map<int128u, std::pair<stream_t, size_t> > Locators_TrackStreams; //Key is InstanceUID of the Material Package track, value is its stream when Locators_TrackIDs_Shared
 
     //Essence
     typedef std::vector<File__Analyze*> parsers;
