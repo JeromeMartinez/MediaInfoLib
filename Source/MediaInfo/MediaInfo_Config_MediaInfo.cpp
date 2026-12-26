@@ -2237,7 +2237,6 @@ void MediaInfo_Config_MediaInfo::File_ChannelLayout_Set (bool NewValue)
 
 bool MediaInfo_Config_MediaInfo::File_ChannelLayout_Get ()
 {
-    CriticalSectionLocker CSL(CS);
     return File_ChannelLayout;
 }
 #endif //MEDIAINFO_ADVANCED
@@ -2252,7 +2251,6 @@ void MediaInfo_Config_MediaInfo::File_HighestFormat_Set (bool NewValue)
 
 bool MediaInfo_Config_MediaInfo::File_HighestFormat_Get ()
 {
-    CriticalSectionLocker CSL(CS);
     return File_HighestFormat;
 }
 #endif //MEDIAINFO_ADVANCED

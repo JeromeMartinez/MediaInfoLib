@@ -520,12 +520,12 @@ private :
     std::bitset<32> Trace_Layers; //0-7: Container, 8: Stream
     std::map<Ztring, bool> Trace_Modificators; //If we want to add/remove some details
     bool            Language_Raw;
-    bool            ReadByHuman;
+    std::atomic<bool> ReadByHuman; //Read without the lock
     bool            Inform_Version;
     bool            Inform_Timestamp;
     bool            Inform_HalfWidth;
     bool            Inform_HideEnvironment;
-    bool            Legacy;
+    std::atomic<bool> Legacy; //Read without the lock
     bool            LegacyStreamDisplay;
     bool            SkipBinaryData;
     int8u           Demux;
