@@ -609,10 +609,16 @@ const char* Mpeg_Descriptors_component_type_O3(int8u component_type)
         case 0x11 : return "DVB subtitle (normal) for display on 4:3 aspect ratio monitor";
         case 0x12 : return "DVB subtitle (normal) for display on 16:9 aspect ratio monitor";
         case 0x13 : return "DVB subtitle (normal) for display on 2.21:1 aspect ratio monitor";
+        case 0x14 : return "DVB subtitle (normal) for display on a high definition monitor";
+        case 0x15 : return "DVB subtitle (normal) with plano-stereoscopic disparity for display on a high definition monitor";
+        case 0x16 : return "DVB subtitle (normal) for display on an ultra high definition monitor";
         case 0x20 : return "DVB subtitle (for the hard of hearing) with no monitor aspect ratio criticality";
         case 0x21 : return "DVB subtitle (for the hard of hearing) for display on 4:3 aspect ratio monitor";
         case 0x22 : return "DVB subtitle (for the hard of hearing) for display on 16:9 aspect ratio monitor";
         case 0x23 : return "DVB subtitle (for the hard of hearing) for display on 2.21:1 aspect ratio monitor";
+        case 0x24 : return "DVB subtitle (for the hard of hearing) for display on a high definition monitor";
+        case 0x25 : return "DVB subtitle (for the hard of hearing) with plano-stereoscopic disparity for display on a high definition monitor";
+        case 0x26 : return "DVB subtitle (for the hard of hearing) for display on an ultra high definition monitor";
         default   :
             if (component_type>=0xB0 && component_type<=0xFE)
                     return "user defined";
@@ -2292,7 +2298,12 @@ void File_Mpeg_Descriptors::Descriptor_0A()
                             if (ISO_639_language_code)
                                 ISO_639_2.From_CC3(ISO_639_language_code);
                             const Ztring& ISO_639_1=MediaInfoLib::Config.Iso639_1_Get(ISO_639_2);
-                            Complete_Stream->Streams[elementary_PID]->Infos["Language"]=ISO_639_1.empty()?ISO_639_2:ISO_639_1;
+                            Ztring& Language=Complete_Stream->Streams[elementary_PID]->Infos["Language"];
+                            Ztring ISO_639_2_Lower(ISO_639_2);
+                            ISO_639_2_Lower.MakeLowerCase();
+                            //An uncoded or undetermined code (e.g. "mis" for legacy receivers next to the language of a supplementary_audio_descriptor) does not replace a known language
+                            if (Language.empty() || !(ISO_639_2_Lower.empty() || ISO_639_2_Lower==__T("mis") || ISO_639_2_Lower==__T("und") || ISO_639_2_Lower==__T("???") || ISO_639_2_Lower==__T("   ")))
+                                Language=ISO_639_1.empty()?ISO_639_2:ISO_639_1;
                             if (audio_type)
                                 Complete_Stream->Streams[elementary_PID]->Infos["Language_More"]=Mpeg_Descriptors_audio_type(audio_type);
                         }
@@ -3203,6 +3214,7 @@ void File_Mpeg_Descriptors::Descriptor_59()
     //Parsing
     Ztring Languages;
     int8u subtitling_type{};
+    bool HearingImpaired=false;
     while (Element_Offset<Element_Size)
     {
         Element_Begin1("subtitle");
@@ -3221,6 +3233,8 @@ void File_Mpeg_Descriptors::Descriptor_59()
                                 Ztring ISO_639_2; ISO_639_2.From_CC3(ISO_639_language_code);
                                 const Ztring& ISO_639_1=MediaInfoLib::Config.Iso639_1_Get(ISO_639_2);
                                 Languages+=(ISO_639_1.empty()?ISO_639_2:ISO_639_1)+__T(" / ");
+                                if (subtitling_type>=0x20 && subtitling_type<=0x26)
+                                    HearingImpaired=true;
                                 //TODO: this stream is teletext. Be careful, multiple stream in a pid
                             }
                             break;
@@ -3245,6 +3259,12 @@ void File_Mpeg_Descriptors::Descriptor_59()
                             Complete_Stream->Streams[elementary_PID]->Infos["Format"]=__T("DVB Subtitle");
                             Complete_Stream->Streams[elementary_PID]->Infos["Codec"]=__T("DVB Subtitle");
                             Complete_Stream->Streams[elementary_PID]->Infos["subtitling_type"].From_Number(subtitling_type);
+                            //ServiceKind is the set of kinds of the stream, so a PID carrying several subtitles is flagged when one of them is for the hard of hearing
+                            if (HearingImpaired)
+                            {
+                                Complete_Stream->Streams[elementary_PID]->Infos["ServiceKind"]=__T("HI");
+                                Complete_Stream->Streams[elementary_PID]->Infos["ServiceKind/String"]=__T("Hearing Impaired");
+                            }
                         }
                         break;
             default    : ;
