@@ -2974,6 +2974,8 @@ void File_Hevc::sei_message_user_data_unregistered_x265(int32u payloadSize)
             Element_Begin1("options");
             size_t Options_Pos_Before=Data_Pos_Before;
             Encoded_Library_Settings.clear();
+            bool Previous_HasValue=false;
+            size_t Separator_Size=0;
             while (Options_Pos_Before!=Data.size())
             {
                 size_t Options_Pos=Data.find(__T(' '), Options_Pos_Before);
@@ -2982,6 +2984,8 @@ void File_Hevc::sei_message_user_data_unregistered_x265(int32u payloadSize)
                 string option;
                 Get_String (Options_Pos-Options_Pos_Before, option, "option");
                 Options_Pos_Before=Options_Pos;
+                size_t Previous_Separator_Size=Separator_Size;
+                Separator_Size=0;
                 while (Options_Pos_Before!=Data.size())
                 {
                     string Separator;
@@ -2990,20 +2994,43 @@ void File_Hevc::sei_message_user_data_unregistered_x265(int32u payloadSize)
                     {
                         Skip_UTF8(1,                                "separator");
                         Options_Pos_Before+=1;
+                        Separator_Size++;
                     }
                     else
                         break;
                 }
 
+                //x265 does not quote values, so a value with spaces (e.g. a file name) is split; option names are a lowercase letter then lowercase letters, digits and '-', a final ':' is accepted for the "zones:" label x265 writes before each zone
+                size_t Name_End=option.find('=');
+                bool HasValue=Name_End!=string::npos;
+                if (!HasValue)
+                {
+                    Name_End=option.size();
+                    if (Name_End>1 && option[Name_End-1]==':')
+                        Name_End--;
+                }
+                bool IsOptionName=!option.empty() && option[0]>='a' && option[0]<='z';
+                for (size_t i=1; IsOptionName && i<Name_End; i++)
+                {
+                    char c=option[i];
+                    IsOptionName=(c>='a' && c<='z') || (c>='0' && c<='9') || c=='-';
+                }
+
                 //Filling
-                if (option!="options:" && !(!option.empty() && option[0]>='0' && option[0]<='9') && option.find("fps=")!=0 && option.find("bitdepth=")!=0) //Ignoring redundant information e.g. width, height, frame rate, bit depth
+                if (Previous_HasValue && !IsOptionName)
+                    Encoded_Library_Settings+=Ztring().From_UTF8((string(Previous_Separator_Size, ' ')+option).c_str());
+                else if (option!="options:" && !(!option.empty() && option[0]>='0' && option[0]<='9') && option.find("fps=")!=0 && option.find("bitdepth=")!=0) //Ignoring redundant information e.g. width, height, frame rate, bit depth
                 {
                     if (!Encoded_Library_Settings.empty())
                         Encoded_Library_Settings+=__T(" / ");
                     Encoded_Library_Settings+=Ztring().From_UTF8(option.c_str());
+                    Previous_HasValue=HasValue;
                 }
+                else
+                    Previous_HasValue=false;
             }
             Element_End0();
+            Data_Pos=Data.size(); //A value may contain " - "
         }
         else
         {
