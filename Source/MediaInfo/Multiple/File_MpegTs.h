@@ -131,6 +131,9 @@ private :
     void Streams_Update_Programs_DolbyVision_EL(size_t StreamID, size_t StreamPos);
     void Streams_Update_EPG();
     void Streams_Update_EPG_PerProgram(complete_stream::transport_stream::programs::iterator Program);
+    #if defined(MEDIAINFO_FILE_YES) && defined(MEDIAINFO_MPEGTS_PCR_YES)
+    bool NextFile_IsContinuous(size_t CountOfFiles);
+    #endif //defined(MEDIAINFO_FILE_YES) && defined(MEDIAINFO_MPEGTS_PCR_YES)
     #ifdef MEDIAINFO_MPEGTS_PCR_YES
     void Streams_Update_Duration_Update();
     #if MEDIAINFO_ADVANCED
