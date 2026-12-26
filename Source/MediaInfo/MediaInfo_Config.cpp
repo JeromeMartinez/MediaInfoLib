@@ -400,6 +400,7 @@ void MediaInfo_Config::Init(bool Force)
         Iso639_2.clear();
         for (size_t StreamKind=0; StreamKind<Stream_Max; StreamKind++)
         {
+            Info_IsLoaded[StreamKind]=false;
             Info[StreamKind].clear();
             Info_Index[StreamKind].clear();
         }
