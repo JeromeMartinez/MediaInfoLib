@@ -399,7 +399,10 @@ void MediaInfo_Config::Init(bool Force)
         Iso639_1.clear();
         Iso639_2.clear();
         for (size_t StreamKind=0; StreamKind<Stream_Max; StreamKind++)
+        {
+            Info_IsLoaded[StreamKind]=false;
             Info[StreamKind].clear();
+        }
         SubFile_Config.clear();
         CustomMapping.clear();
         #if defined(MEDIAINFO_LIBCURL_YES)

@@ -31,6 +31,7 @@
 #include "ZenLib/InfoMap.h"
 #include <set>
 #include <bitset>
+#include <atomic>
 using namespace ZenLib;
 using std::vector;
 using std::string;
@@ -557,6 +558,7 @@ private :
     InfoMap         Iso639_1;
     InfoMap         Iso639_2;
     ZtringListList  Info[Stream_Max]; //General info
+    std::atomic<bool> Info_IsLoaded[Stream_Max]; //Read without the lock
 
     ZtringListList  SubFile_Config;
 
@@ -580,8 +582,11 @@ private :
     void      Language_Set_Internal(stream_t KindOfStream);
     void      Language_Set_All(stream_t KindOfStream)
     {
+        if (KindOfStream<0 || KindOfStream>=Stream_Max || Info_IsLoaded[KindOfStream])
+            return;
         CriticalSectionLocker CSL(CS);
         Language_Set_Internal(KindOfStream);
+        Info_IsLoaded[KindOfStream]=true;
     }
     //Event
     #if MEDIAINFO_EVENTS
