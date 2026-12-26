@@ -5771,13 +5771,59 @@ void File__Analyze::Streams_Finish_InterStreams()
 }
 
 //---------------------------------------------------------------------------
+// Fields for which Streams_Finish_HumanReadable_PerStream() has something to do when their value is empty, i.e. all the tests of this method except the ones doing nothing without a value
+// Encoded_Application and Encoded_Library strings are built from several fields, when the first of them having a value is handled
+static bool HumanReadable_IsNeededIfEmpty(stream_t StreamKind, size_t Parameter, const Ztring& ParameterName, const Ztring& Measure)
+{
+    if (!Measure.empty() && Measure!=__T(" byte") && Measure!=__T(" bps") && Measure!=__T(" Hz") && Measure!=__T(" ms"))
+        return true;
+    if (ParameterName==(StreamKind==Stream_General?__T("OverallBitRate_Mode"):__T("BitRate_Mode")))
+        return true;
+    if (StreamKind==Stream_Video)
+        switch (Parameter)
+        {
+            case Video_Format_Settings_Matrix:
+            case Video_ScanType:
+            case Video_ScanType_Original:
+            case Video_ScanType_StoreMethod:
+            case Video_ScanOrder:
+            case Video_ScanOrder_Stored:
+            case Video_ScanOrder_Original:
+            case Video_Interlacement:
+            case Video_FrameRate_Mode:
+            case Video_Gop_OpenClosed:
+            case Video_Gop_OpenClosed_FirstFrame:
+                return true;
+            default:;
+        }
+    return Parameter==File__Analyze::Fill_Parameter(StreamKind, Generic_Compression_Mode)
+        || Parameter==File__Analyze::Fill_Parameter(StreamKind, Generic_Delay_Source);
+}
+
+//---------------------------------------------------------------------------
 void File__Analyze::Streams_Finish_HumanReadable()
 {
     //Generic
     for (size_t StreamKind=Stream_General; StreamKind<Stream_Max; StreamKind++)
+    {
+        if (!Count_Get((stream_t)StreamKind))
+            continue;
+        const ZtringListList& Info=MediaInfoLib::Config.Info_Get((stream_t)StreamKind);
+        std::vector<bool> IsNeededIfEmpty(Info.size());
+        for (size_t Parameter=0; Parameter<Info.size(); Parameter++)
+            IsNeededIfEmpty[Parameter]=HumanReadable_IsNeededIfEmpty((stream_t)StreamKind, Parameter, Info.Read(Parameter, Info_Name), Info.Read(Parameter, Info_Measure));
         for (size_t StreamPos=0; StreamPos<Count_Get((stream_t)StreamKind); StreamPos++)
-            for (size_t Parameter=0; Parameter<Count_Get((stream_t)StreamKind, StreamPos); Parameter++)
+            for (size_t Parameter=0; Parameter<Info.size()+(*Stream_More)[StreamKind][StreamPos].size(); Parameter++)
+            {
+                if (Parameter<Info.size() && !IsNeededIfEmpty[Parameter])
+                {
+                    const ZtringList& Values=(*Stream)[StreamKind][StreamPos];
+                    if (Parameter>=Values.size() || Values[Parameter].empty())
+                        continue; //Most fields of a stream are empty
+                }
                 Streams_Finish_HumanReadable_PerStream((stream_t)StreamKind, StreamPos, Parameter);
+            }
+    }
 }
 
 //---------------------------------------------------------------------------
