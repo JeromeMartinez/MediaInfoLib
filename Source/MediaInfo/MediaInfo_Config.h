@@ -272,6 +272,8 @@ public :
     const Ztring   &Info_Get (stream_t KindOfStream, const Ztring &Value, info_t KindOfInfo=Info_Text);
     const Ztring   &Info_Get (stream_t KindOfStream, size_t Pos, info_t KindOfInfo=Info_Text);
     const ZtringListList &Info_Get(stream_t KindOfStream); //Should not be, but too difficult to hide it
+    size_t          Info_Find (stream_t KindOfStream, const Ztring &Name); //Same as Info_Get(KindOfStream).Find(Name), without the walk through all names
+    size_t          Info_Find (stream_t KindOfStream, const char* Name); //Same as Info_Get(KindOfStream).Find(Ztring().From_UTF8(Name))
 
           Ztring    Info_Parameters_Get (bool Complete=false);
           Ztring    HideShowParameter   (const Ztring &Value, ZenLib::Char Show);
@@ -559,6 +561,8 @@ private :
     InfoMap         Iso639_2;
     ZtringListList  Info[Stream_Max]; //General info
     std::atomic<bool> Info_IsLoaded[Stream_Max]; //Read without the lock
+    std::vector<std::pair<Ztring, size_t> > Info_Names[Stream_Max]; //Sorted names with their position in Info
+    std::vector<std::pair<std::string, size_t> > Info_Names_UTF8[Stream_Max];
 
     ZtringListList  SubFile_Config;
 
@@ -580,12 +584,14 @@ private :
 
     void      Language_Set (stream_t StreamKind);
     void      Language_Set_Internal(stream_t KindOfStream);
+    void      Info_Names_Set(stream_t KindOfStream);
     void      Language_Set_All(stream_t KindOfStream)
     {
         if (KindOfStream<0 || KindOfStream>=Stream_Max || Info_IsLoaded[KindOfStream])
             return;
         CriticalSectionLocker CSL(CS);
         Language_Set_Internal(KindOfStream);
+        Info_Names_Set(KindOfStream);
         Info_IsLoaded[KindOfStream]=true;
     }
     //Event

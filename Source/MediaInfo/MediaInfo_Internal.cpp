@@ -2403,14 +2403,14 @@ Ztring MediaInfo_Internal::Get(stream_t StreamKind, size_t StreamPos, const Stri
         CS.Leave();
         const Ztring InformZtring=Inform(StreamKind, StreamPos, true);
         CS.Enter();
-        size_t Pos=MediaInfoLib::Config.Info_Get(StreamKind).Find(__T("Inform"));
+        size_t Pos=MediaInfoLib::Config.Info_Find(StreamKind, "Inform");
         if (Pos!=Error)
             Stream[StreamKind][StreamPos](Pos)=InformZtring;
     }
 #endif
 
     //Case of specific info
-    size_t ParameterI=MediaInfoLib::Config.Info_Get(StreamKind).Find(Parameter, KindOfSearch);
+    size_t ParameterI=KindOfSearch==Info_Name?MediaInfoLib::Config.Info_Find(StreamKind, Parameter):MediaInfoLib::Config.Info_Get(StreamKind).Find(Parameter, KindOfSearch);
     if (ParameterI==Error)
     {
         ParameterI=Stream_More[StreamKind][StreamPos].Find(Parameter, KindOfSearch);

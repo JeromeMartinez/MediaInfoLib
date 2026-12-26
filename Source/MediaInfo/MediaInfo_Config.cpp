@@ -3098,10 +3098,7 @@ void MediaInfo_Config::Language_Set_Internal(stream_t KindOfStream)
 //---------------------------------------------------------------------------
 const Ztring &MediaInfo_Config::Info_Get (stream_t KindOfStream, const Ztring &Value, info_t KindOfInfo)
 {
-    Language_Set_All(KindOfStream);
-    if (KindOfStream<0 || KindOfStream>=Stream_Max)
-        return EmptyString_Get();
-    size_t Pos=Info[KindOfStream].Find(Value);
+    size_t Pos=Info_Find(KindOfStream, Value);
     if (Pos==Error || (size_t)KindOfInfo>=Info[KindOfStream][Pos].size())
         return EmptyString_Get();
     return Info[KindOfStream][Pos][KindOfInfo];
@@ -3126,6 +3123,57 @@ const ZtringListList &MediaInfo_Config::Info_Get(stream_t KindOfStream)
     Language_Set_All(KindOfStream);
 
     return Info[KindOfStream];
+}
+
+//---------------------------------------------------------------------------
+void MediaInfo_Config::Info_Names_Set(stream_t KindOfStream)
+{
+    const auto& List=Info[KindOfStream];
+    auto& Names=Info_Names[KindOfStream];
+    auto& Names_UTF8=Info_Names_UTF8[KindOfStream];
+    Names.clear();
+    Names_UTF8.clear();
+    Names.reserve(List.size());
+    for (size_t Pos=0; Pos<List.size(); Pos++)
+        if (!List[Pos].empty())
+            Names.emplace_back(List[Pos][0], Pos);
+    std::sort(Names.begin(), Names.end()); //By name then by position
+    Names.erase(std::unique(Names.begin(), Names.end(), [](const std::pair<Ztring, size_t>& a, const std::pair<Ztring, size_t>& b) { return a.first==b.first; }), Names.end()); //First one is kept
+    Names_UTF8.reserve(Names.size());
+    for (const auto& Name : Names)
+        Names_UTF8.emplace_back(Name.first.To_UTF8(), Name.second);
+    std::sort(Names_UTF8.begin(), Names_UTF8.end());
+}
+
+//---------------------------------------------------------------------------
+size_t MediaInfo_Config::Info_Find(stream_t KindOfStream, const Ztring &Name)
+{
+    if (KindOfStream<0 || KindOfStream>=Stream_Max)
+        return Error;
+
+    Language_Set_All(KindOfStream);
+
+    const auto& Names=Info_Names[KindOfStream];
+    const auto It=std::lower_bound(Names.begin(), Names.end(), Name, [](const std::pair<Ztring, size_t>& a, const Ztring& b) { return a.first<b; });
+    return (It==Names.end() || It->first!=Name)?Error:It->second;
+}
+
+//---------------------------------------------------------------------------
+size_t MediaInfo_Config::Info_Find(stream_t KindOfStream, const char* Name)
+{
+    if (KindOfStream<0 || KindOfStream>=Stream_Max)
+        return Error;
+
+    Language_Set_All(KindOfStream);
+
+    const auto& Names=Info_Names_UTF8[KindOfStream];
+    const auto It=std::lower_bound(Names.begin(), Names.end(), Name, [](const std::pair<std::string, size_t>& a, const char* b) { return a.first.compare(b)<0; });
+    if (It!=Names.end() && !It->first.compare(Name))
+        return It->second;
+    for (const char* c=Name; *c; c++)
+        if ((unsigned char)*c>=0x80)
+            return Info_Find(KindOfStream, Ztring().From_UTF8(Name)); //The conversion may differ from the bytes, e.g. if not valid UTF-8
+    return Error;
 }
 
 //---------------------------------------------------------------------------
