@@ -158,8 +158,13 @@ LZ77;;;I;;;;;;
 MNG;;;I;Mng;Multiple-Image Network Graphic;mng;;;Lossless
 NEF;;;I;Tiff;Nikon Electronic Format;nef;image/x-nikon-nef;http://www.nikon.com/;
 NRW;;;I;Tiff;Nikon RAW;nrw;image/x-nikon-nrw;http://www.nikon.com/;
+PAM;;;I;Netpbm;Portable Arbitrary Map;pam;;https://netpbm.sourceforge.net/doc/pam.html;Lossless
+PBM;;;I;Netpbm;Portable BitMap;pbm;image/x-portable-bitmap;https://netpbm.sourceforge.net/doc/pbm.html;Lossless
 PCX;;;I;PCX;Personal Computer eXchange;pcx;image/pcx;;Lossless
+PFM;;;I;Netpbm;Portable FloatMap;pfm;;https://netpbm.sourceforge.net/doc/pfm.html;Lossless
+PGM;;;I;Netpbm;Portable GrayMap;pgm;image/x-portable-graymap;https://netpbm.sourceforge.net/doc/pgm.html;Lossless
 PNG;;;I;Png;Portable Network Graphic;png pns;image/png;http://www.w3.org/TR/png/;Lossless
+PPM;;;I;Netpbm;Portable PixMap;ppm pnm;image/x-portable-pixmap;https://netpbm.sourceforge.net/doc/ppm.html;Lossless
 PSD;;;I;Psd;Photoshop File Format;psd;image/psd;http://www.adobe.com/;Lossless
 RIFF Palette;;;I;Riff;RIFF Palette;;;;
 RLE;;;I;;Run-length encoding;rle;;;

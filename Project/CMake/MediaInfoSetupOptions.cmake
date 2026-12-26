@@ -153,6 +153,7 @@ set(MEDIAINFO_FEATURE_LIST
     MXF
     MZ
     N19
+    NETPBM
     NEXTPACKET
     NISO
     NSV
