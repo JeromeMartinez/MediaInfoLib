@@ -55,6 +55,35 @@ public:
     float64 Apple_HDRGain = 0;
 
 protected :
+    enum kind_of_ifd
+    {
+        // Exif
+        Kind_IFD0,
+        Kind_SubIFD0,
+        Kind_SubIFD1,
+        Kind_SubIFD2,
+        Kind_IFD2,
+        Kind_IFD1,
+        Kind_IFDNext,
+        Kind_Exif,
+        Kind_GPS,
+        Kind_Interop,
+
+        // Exif Makernotes
+        Kind_MakernoteApple,
+        Kind_MakernoteNikon,
+        Kind_NikonPreview,
+        Kind_MakernoteSony,
+        Kind_MakernoteCanon,
+
+        // MPF
+        Kind_MPF,
+
+        // Special
+        Kind_ParsingThumbnail,
+        Kind_ParsingNikonPreview
+    };
+
     //Streams management
     void Streams_Finish() override;
 
@@ -86,8 +115,9 @@ protected :
     ifditems IfdItems;
     typedef std::map<int16u, ZtringList> infos; //Key is tag value
     std::map<int8u, infos> Infos; // Key is the kind of IFD
+    std::vector<infos> Infos_IFDNext; // IFDs after IFD2 in the chain of IFD0, except the last one which is in Infos
     std::map<int32u, int8u> IFD_Offsets; // Value is the kind of IFD
-    std::set<int32u> MPF_IFD_Offsets; // MPF IFDs are chained to MPF IFDs
+    std::set<int32u> Used_IFD_Offsets; // Offsets of the IFDs already queued, an IFD offset found again is a loop
     std::unique_ptr<File__Analyze> ICC_Parser;
     int64u ExpectedFileSize = 0;
     int64s OffsetFromContainer = 0;

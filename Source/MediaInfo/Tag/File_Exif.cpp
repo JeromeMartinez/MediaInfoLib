@@ -23,6 +23,7 @@
 //---------------------------------------------------------------------------
 #include "MediaInfo/Tag/File_Exif.h"
 #include "MediaInfo/File__MultipleParsing.h"
+#include "MediaInfo/MediaInfo_Config_MediaInfo.h"
 #if defined(MEDIAINFO_JPEG_YES)
     #include "MediaInfo/Image/File_Jpeg.h"
 #endif
@@ -1124,33 +1125,6 @@ struct exif_tag_desc_size
     const char* Description;
 };
 #define DESC_TABLE(_TABLE,_DESC) { _TABLE::Desc, sizeof(_TABLE::Desc) / sizeof(*_TABLE::Desc), _DESC },
-enum kind_of_ifd
-{
-    // Exif
-    Kind_IFD0,
-    Kind_SubIFD0,
-    Kind_SubIFD1,
-    Kind_SubIFD2,
-    Kind_IFD2,
-    Kind_IFD1,
-    Kind_Exif,
-    Kind_GPS,
-    Kind_Interop,
-
-    // Exif Makernotes
-    Kind_MakernoteApple,
-    Kind_MakernoteNikon,
-    Kind_NikonPreview,
-    Kind_MakernoteSony,
-    Kind_MakernoteCanon,
-
-    // MPF
-    Kind_MPF,
-
-    // Special
-    Kind_ParsingThumbnail,
-    Kind_ParsingNikonPreview
-};
 exif_tag_desc_size Exif_Descriptions[] =
 {
     DESC_TABLE(IFD0, "IFD0 (primary image)")
@@ -1159,6 +1133,7 @@ exif_tag_desc_size Exif_Descriptions[] =
     DESC_TABLE(IFD0, "Sub IFD 3")
     DESC_TABLE(IFD0, "IFD2")
     DESC_TABLE(IFD0, "IFD1 (thumbnail)")
+    DESC_TABLE(IFD0, "IFD")
     DESC_TABLE(IFDExif, "Exif")
     DESC_TABLE(IFDGPS, "GPS")
     DESC_TABLE(IFDInterop, "Interoperability")
@@ -2257,9 +2232,17 @@ void File_Exif::Header_Parse()
     if (NrOfDirectories <= 0x100) { // 
         Size += 12 * static_cast<int64u>(NrOfDirectories); // 12 bytes per directory
         Size += static_cast<int64u>(currentIFD != Kind_MakernoteSony) << 2; // 4 bytes for next IFD offset, Sony Makernote IFD does not have offset to next IFD
-        if (currentIFD != Kind_MakernoteSony && Size < Element_Size) { //TODO: when directory is not in full 
+        if (currentIFD != Kind_MakernoteSony && Size < Element_Size) { //TODO: when directory is not in full
             if (Buffer[Buffer_Offset + (size_t)Size - (LittleEndian ? 1 : 4)]) {
-                Size -= 4;
+                // A missing offset to next IFD is guessed from the high byte of the 4 bytes after the entries, but in the IFDs of the TIFF chain an offset of 16 MiB or more is valid when it is inside the file
+                bool IsNextIFDOffset = false;
+                if (currentIFD == Kind_IFD0 || currentIFD == Kind_IFD1 || currentIFD == Kind_IFD2 || currentIFD == Kind_IFDNext) {
+                    const int8u* NextIFDOffset_Buffer = Buffer + Buffer_Offset + (size_t)Size - 4;
+                    const int32u NextIFDOffset = LittleEndian ? LittleEndian2int32u(NextIFDOffset_Buffer) : BigEndian2int32u(NextIFDOffset_Buffer);
+                    IsNextIFDOffset = static_cast<int64u>(NextIFDOffset) + 2 <= File_Size - (IsSub ? File_Offset : 0);
+                }
+                if (!IsNextIFDOffset)
+                    Size -= 4;
             }
         }
     }
@@ -2275,8 +2258,17 @@ void File_Exif::Data_Parse()
             Thumbnail();
         }
         else {
+            if (currentIFD == Kind_IFDNext) {
+                const auto Infos_Previous_It = Infos.find(Kind_IFDNext);
+                if (Infos_Previous_It != Infos.end())
+                    Infos_IFDNext.push_back(std::move(Infos_Previous_It->second));
+            }
+
             #ifdef MEDIAINFO_TRACE
-            Element_Info1(Exif_Descriptions[currentIFD].Description);
+            if (currentIFD == Kind_IFDNext)
+                Element_Info1(__T("IFD") + Ztring::ToZtring(3 + Infos_IFDNext.size()));
+            else
+                Element_Info1(Exif_Descriptions[currentIFD].Description);
             #endif //MEDIAINFO_TRACE
 
             //Default values
@@ -2285,8 +2277,35 @@ void File_Exif::Data_Parse()
             //Parsing new IFD
             while (Element_Size - Element_Offset >= 12)
                 Read_Directory();
+            int8u NextIFD;
+            switch (currentIFD) {
+                case Kind_IFD0: NextIFD = Kind_IFD1; break;
+                case Kind_IFD1: NextIFD = Kind_IFD2; break;
+                case Kind_IFD2:
+                case Kind_IFDNext: NextIFD = Kind_IFDNext; break;
+                case Kind_MPF: NextIFD = Kind_MPF; break;
+                default: NextIFD = (int8u)-1;
+            }
+            bool IsPageWithoutImage = false;
+            if (currentIFD == Kind_IFD1 || currentIFD == Kind_IFD2 || currentIFD == Kind_IFDNext) {
+                const auto& Page = Infos[currentIFD];
+                if (Page.find(IFD0::ImageWidth) == Page.end() && Page.find(IFD0::ImageHeight) == Page.end() && Page.find(IFD0::JPEGInterchangeFormat) == Page.end()) {
+                    IsPageWithoutImage = true;
+                    NextIFD = (int8u)-1;
+                }
+                else if (currentIFD == Kind_IFDNext) {
+                    // Each page is an Image stream, and the cost of adding a stream grows with the count of streams
+                    const size_t PageCount_Max = Config->ParseSpeed < 1.0 ? 1000 : 10000;
+                    if (4 + Infos_IFDNext.size() >= PageCount_Max) { // IFD0, IFD1, IFD2, previous next IFDs, this one
+                        Element_Info1("Page limit reached, next IFDs not parsed");
+                        NextIFD = (int8u)-1;
+                    }
+                }
+            }
             if (Element_Offset < Element_Size) // Some IFD does not have offset to next IFD
-                Get_IFDOffset(currentIFD == Kind_IFD0 ? (int8u)Kind_IFD1 : currentIFD == Kind_IFD1 ? (int8u)Kind_IFD2 : currentIFD == Kind_MPF ? (int8u)Kind_MPF : (int8u)-1);
+                Get_IFDOffset(NextIFD);
+            if (IsPageWithoutImage)
+                Trusted_IsNot("IFD without image size");
         }
     }
     else
@@ -2612,10 +2631,17 @@ void File_Exif::Get_IFDOffset(int8u KindOfIFD)
 {
     int32u IFDOffset;
     Get_X4 (IFDOffset,                                          "IFD offset");
-    if (IFDOffset && (IFDOffset < 8 || IFDOffset > File_Size - File_Offset))
+    const bool IsChained = KindOfIFD == Kind_IFD0 || KindOfIFD == Kind_IFD1 || KindOfIFD == Kind_IFD2 || KindOfIFD == Kind_IFDNext || KindOfIFD == Kind_MPF;
+    if (IFDOffset && (IFDOffset < 8 || static_cast<int64u>(IFDOffset) + 2 > File_Size - (IsSub ? File_Offset : 0))) { // An IFD has at least its count of entries
+        if (IsChained && Status[IsAccepted]) // Not in the file header, the file is rejected there
+            Trusted_IsNot("IFD offset out of the file");
         IFDOffset = 0;
-    if (KindOfIFD == Kind_MPF && IFDOffset && !MPF_IFD_Offsets.insert(IFDOffset).second) {
-        Trusted_IsNot("MPF IFD offset already used");
+    }
+    if (KindOfIFD != (int8u)-1 && IFDOffset && !Used_IFD_Offsets.insert(IFDOffset).second) {
+        if (IsChained)
+            Trusted_IsNot("IFD offset already used");
+        else
+            Param_Error("IFD offset already used"); // Read in an IFD entry, Trusted_IsNot would drop the next entries and the offset to next IFD
         IFDOffset = 0;
     }
     if (KindOfIFD != (int8u)-1 && IFDOffset)
@@ -2733,7 +2759,7 @@ void File_Exif::GetValueOffsetu(ifditem &IfdItem)
             Get_X2 (Ret16,                                  "Data");
             Element_Info1(Ztring::ToZtring(Ret16));
             Param_Info1C((currentIFD == Kind_IFD0 || currentIFD == Kind_IFD1) && IfdItem.Tag == IFD0::Orientation, Exif_IFD0_Orientation_Name(Ret16));
-            Param_Info1C((currentIFD == Kind_IFD0 || currentIFD == Kind_IFD1 || currentIFD == Kind_IFD2 || currentIFD == Kind_SubIFD0 || currentIFD == Kind_SubIFD1 || currentIFD == Kind_SubIFD2) && IfdItem.Tag == IFD0::Compression, Tiff_Compression_Name(Ret16));
+            Param_Info1C((currentIFD == Kind_IFD0 || currentIFD == Kind_IFD1 || currentIFD == Kind_IFD2 || currentIFD == Kind_IFDNext || currentIFD == Kind_SubIFD0 || currentIFD == Kind_SubIFD1 || currentIFD == Kind_SubIFD2) && IfdItem.Tag == IFD0::Compression, Tiff_Compression_Name(Ret16));
             Param_Info1C(currentIFD == Kind_Exif && IfdItem.Tag == IFDExif::LightSource, Exif_ExifIFD_Tag_LightSource_Name(Ret16));
             Param_Info1C(currentIFD == Kind_Exif && IfdItem.Tag == IFDExif::Flash, Exif_IFDExif_Flash_Name(static_cast<int8u>(Ret16)));
             Param_Info1C(currentIFD == Kind_Exif && IfdItem.Tag == IFDExif::ColorSpace, Exif_IFDExif_ColorSpace_Name(Ret16));

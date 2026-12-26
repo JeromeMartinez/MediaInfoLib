@@ -141,6 +141,7 @@ namespace Tiff_Tag
     const int16u ResolutionUnit             = 296;
     const int16u Software                   = 305;
     const int16u ExtraSamples               = 338;
+    const int16u JPEGInterchangeFormat      = 513;
 }
 
 //---------------------------------------------------------------------------
@@ -192,7 +193,7 @@ static const char* Tiff_ExtraSamples_ColorSpace(int32u ExtraSamples)
 //---------------------------------------------------------------------------
 void File_Tiff::Streams_Finish()
 {
-    if (Infos.find(0) != Infos.end() && Infos[0].find(0xC612) != Infos[0].end()) {
+    if (Infos.find(Kind_IFD0) != Infos.end() && Infos[Kind_IFD0].find(0xC612) != Infos[Kind_IFD0].end()) {
         Fill(Stream_General, 0, General_Format, "DNG");
     }
     if (Retrieve_Const(Stream_General, 0, General_Format).empty()) {
@@ -202,14 +203,47 @@ void File_Tiff::Streams_Finish()
     infos::iterator Info;
     size_t StreamPos_Current{};
 
-    for (int i = 0; i < 5; ++i) {
+    if (Retrieve_Const(Stream_General, 0, General_Format) == __T("TIFF")) {
+        //Software
+        Info = Infos[Kind_IFD0].find(Tiff_Tag::Software);
+        if (Info != Infos[Kind_IFD0].end())
+            Fill(Stream_General, 0, General_Encoded_Application_Name, Info->second.Read()); // TODO: if this is removed, we lose some info in the displayed string when there are several sources for application name (TIFF, Exif, XMP...)
+    }
+
+    //Images in the order of the IFD chain
+    const auto HasImageSize = [](const infos& Page) {
+        return Page.find(Tiff_Tag::ImageWidth) != Page.end() || Page.find(Tiff_Tag::ImageLength) != Page.end();
+    };
+    std::vector<infos*> Pages;
+    for (int8u Kind : {Kind_IFD0, Kind_SubIFD0, Kind_SubIFD1, Kind_SubIFD2, Kind_IFD1, Kind_IFD2}) {
+        const auto Infos_It = Infos.find(Kind);
+        if (Infos_It == Infos.end()) {
+            if (Kind == Kind_IFD0)
+                Pages.push_back(&Infos[Kind_IFD0]);
+            continue;
+        }
+        if (Kind == Kind_IFD1) {
+            const auto ImageOffset = Infos_It->second.find(Tiff_Tag::JPEGInterchangeFormat);
+            if (ImageOffset != Infos_It->second.end() && ImageOffset->second.size() == 1)
+                continue; // Thumbnail, already in its own stream
+        }
+        if ((Kind == Kind_IFD1 || Kind == Kind_IFD2) && !HasImageSize(Infos_It->second))
+            continue;
+        Pages.push_back(&Infos_It->second);
+    }
+    for (auto& Page : Infos_IFDNext)
+        if (HasImageSize(Page))
+            Pages.push_back(&Page);
+    const auto Infos_IFDNext_Last_It = Infos.find(Kind_IFDNext);
+    if (Infos_IFDNext_Last_It != Infos.end() && HasImageSize(Infos_IFDNext_Last_It->second))
+        Pages.push_back(&Infos_IFDNext_Last_It->second);
+
+    for (size_t i = 0; i < Pages.size(); ++i) {
+        auto& Page = *Pages[i];
         if (i == 0) {
             StreamPos_Current = 0;
         }
         else {
-            if (Infos.find(i) == Infos.end()) {
-                continue;
-            }
             Stream_Prepare(Stream_Image);
             StreamPos_Current = StreamPos_Last;
         }
@@ -218,23 +252,23 @@ void File_Tiff::Streams_Finish()
         Fill(Stream_Image, StreamPos_Current, Image_Format_Settings_Endianness, LittleEndian ? "Little" : "Big");
 
         //Type
-        Info = Infos[i].find(Tiff_Tag::SubFileType);
-        if (Info != Infos[i].end() && Info->second.Read().To_int64u() & 1)
+        Info = Page.find(Tiff_Tag::SubFileType);
+        if (Info != Page.end() && Info->second.Read().To_int64u() & 1)
             Fill(Stream_Image, StreamPos_Current, Image_Type, "Thumbnail");
 
         //Width
-        Info = Infos[i].find(Tiff_Tag::ImageWidth);
-        if (Info != Infos[i].end())
+        Info = Page.find(Tiff_Tag::ImageWidth);
+        if (Info != Page.end())
             Fill(Stream_Image, StreamPos_Current, Image_Width, Info->second.Read());
 
         //Height
-        Info = Infos[i].find(Tiff_Tag::ImageLength);
-        if (Info != Infos[i].end())
+        Info = Page.find(Tiff_Tag::ImageLength);
+        if (Info != Page.end())
             Fill(Stream_Image, StreamPos_Current, Image_Height, Info->second.Read());
 
         //BitsPerSample
-        Info = Infos[i].find(Tiff_Tag::BitsPerSample);
-        if (Info != Infos[i].end())
+        Info = Page.find(Tiff_Tag::BitsPerSample);
+        if (Info != Page.end())
         {
             if (Info->second.size() > 1)
             {
@@ -250,8 +284,8 @@ void File_Tiff::Streams_Finish()
         }
 
         //Compression
-        Info = Infos[i].find(Tiff_Tag::Compression);
-        if (Info != Infos[i].end())
+        Info = Page.find(Tiff_Tag::Compression);
+        if (Info != Page.end())
         {
             int32u Value = Info->second.Read().To_int32u();
             Fill(Stream_Image, StreamPos_Current, Image_Format, Tiff_Compression_Name(Value));
@@ -260,8 +294,8 @@ void File_Tiff::Streams_Finish()
         }
 
         //PhotometricInterpretation
-        Info = Infos[i].find(Tiff_Tag::PhotometricInterpretation);
-        if (Info != Infos[i].end())
+        Info = Page.find(Tiff_Tag::PhotometricInterpretation);
+        if (Info != Page.end())
         {
             int32u Value = Info->second.Read().To_int32u();
             Fill(Stream_Image, StreamPos_Current, Image_ColorSpace, Tiff_PhotometricInterpretation_ColorSpace(Value));
@@ -269,24 +303,24 @@ void File_Tiff::Streams_Finish()
         }
 
         //XResolution
-        Info = Infos[i].find(Tiff_Tag::XResolution);
-        if (Info != Infos[i].end())
+        Info = Page.find(Tiff_Tag::XResolution);
+        if (Info != Page.end())
         {
             Fill(Stream_Image, StreamPos_Current, "Density_X", Info->second.Read());
             Fill_SetOptions(Stream_Image, StreamPos_Current, "Density_X", "N NT");
         }
 
         //YResolution
-        Info = Infos[i].find(Tiff_Tag::YResolution);
-        if (Info != Infos[i].end())
+        Info = Page.find(Tiff_Tag::YResolution);
+        if (Info != Page.end())
         {
             Fill(Stream_Image, StreamPos_Current, "Density_Y", Info->second.Read());
             Fill_SetOptions(Stream_Image, StreamPos_Current, "Density_Y", "N NT");
         }
 
         //ResolutionUnit
-        Info = Infos[i].find(Tiff_Tag::ResolutionUnit);
-        if (Info != Infos[i].end())
+        Info = Page.find(Tiff_Tag::ResolutionUnit);
+        if (Info != Page.end())
         {
             switch (Info->second.Read().To_int32u())
             {
@@ -297,14 +331,14 @@ void File_Tiff::Streams_Finish()
             default: Fill(Stream_Image, StreamPos_Current, "Density_Unit", Info->second.Read()); Fill_SetOptions(Stream_Image, StreamPos_Current, "Density_Unit", "N NT");
             }
         }
-        else if (Infos[i].find(Tiff_Tag::XResolution) != Infos[i].end() || Infos[i].find(Tiff_Tag::YResolution) != Infos[i].end())
+        else if (Page.find(Tiff_Tag::XResolution) != Page.end() || Page.find(Tiff_Tag::YResolution) != Page.end())
         {
             Fill(Stream_Image, StreamPos_Current, "Density_Unit", "dpi");
             Fill_SetOptions(Stream_Image, StreamPos_Current, "Density_Unit", "N NT");
         }
 
         //XResolution or YResolution 
-        if (Infos[i].find(Tiff_Tag::XResolution) != Infos[i].end() || Infos[i].find(Tiff_Tag::YResolution) != Infos[i].end())
+        if (Page.find(Tiff_Tag::XResolution) != Page.end() || Page.find(Tiff_Tag::YResolution) != Page.end())
         {
             Ztring X = Retrieve(Stream_Image, StreamPos_Current, "Density_X");
             if (X.empty())
@@ -326,16 +360,9 @@ void File_Tiff::Streams_Finish()
             }
         }
 
-        if (Retrieve_Const(Stream_General, 0, General_Format) == __T("TIFF")) {
-            //Software
-            Info = Infos[0].find(Tiff_Tag::Software);
-            if (Info != Infos[0].end())
-                Fill(Stream_General, 0, General_Encoded_Application_Name, Info->second.Read()); // TODO: if this is removed, we lose some info in the displayed string when there are several sources for application name (TIFF, Exif, XMP...)
-        }
-
         //ExtraSamples
-        Info = Infos[i].find(Tiff_Tag::ExtraSamples);
-        if (Info != Infos[i].end())
+        Info = Page.find(Tiff_Tag::ExtraSamples);
+        if (Info != Page.end())
         {
             Ztring ColorSpace = Retrieve(Stream_Image, StreamPos_Current, Image_ColorSpace);
             ColorSpace += Ztring().From_UTF8(Tiff_ExtraSamples_ColorSpace(Info->second.Read().To_int32u()));
@@ -346,8 +373,8 @@ void File_Tiff::Streams_Finish()
     File_Exif::Streams_Finish();
 
     //FileSize
-    Info = Infos[0].find(Tiff_Tag::StripOffsets);
-    if (Info != Infos[0].end())
+    Info = Infos[Kind_IFD0].find(Tiff_Tag::StripOffsets);
+    if (Info != Infos[Kind_IFD0].end())
     {
         size_t ExpectedFileSize_Pos=static_cast<size_t>(-1);
         for (size_t i=0; i<Info->second.size(); i++)
@@ -361,8 +388,8 @@ void File_Tiff::Streams_Finish()
         }
         if (ExpectedFileSize!=static_cast<int64u>(-1))
         {
-            Info = Infos[0].find(Tiff_Tag::StripByteCounts);
-            if (Info != Infos[0].end() && ExpectedFileSize_Pos<Info->second.size())
+            Info = Infos[Kind_IFD0].find(Tiff_Tag::StripByteCounts);
+            if (Info != Infos[Kind_IFD0].end() && ExpectedFileSize_Pos<Info->second.size())
             {
                 ExpectedFileSize+=Info->second[ExpectedFileSize_Pos].To_int64u();
             }
