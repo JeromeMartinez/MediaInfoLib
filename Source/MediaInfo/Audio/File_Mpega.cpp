@@ -568,7 +568,12 @@ void File_Mpega::Streams_Finish()
         Encoded_LibraryZ.From_UTF8(Encoded_Library.c_str());
         if (Encoded_LibraryZ.empty())
             Encoded_LibraryZ.From_ISO_8859_1(Encoded_Library.c_str());
-        Fill(Stream_General, 0, General_Encoded_Library, Encoded_LibraryZ, true);
+        bool Tags_HaveLibrary=false; //The library of the tags (e.g. TSSE of ID3v2) is the one of the file, merged after this one which would have priority
+        for (const tags_item& Item : Tags_ToMerge)
+            if (Item.Name=="Encoded_Library")
+                Tags_HaveLibrary=true;
+        if (!Tags_HaveLibrary)
+            Fill(Stream_General, 0, General_Encoded_Library, Encoded_LibraryZ, true);
         Fill(Stream_Audio, 0, Audio_Encoded_Library, Encoded_LibraryZ, true);
         Fill(Stream_Audio, 0, Audio_Encoded_Library_Settings, Encoded_Library_Settings, true);
     }
