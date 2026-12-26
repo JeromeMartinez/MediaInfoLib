@@ -5177,9 +5177,10 @@ string File__Analyze::Retrieve_Conformance(stream_t StreamKind, size_t StreamPos
 Ztring File__Analyze::Retrieve (stream_t StreamKind, size_t StreamPos, size_t Parameter, info_t KindOfInfo)
 {
     //Integrity
+    const size_t Info_Size=(StreamKind<Stream_Max && StreamPos<(*Stream)[StreamKind].size())?MediaInfoLib::Config.Info_Get(StreamKind).size():0;
     if (StreamKind>=Stream_Max
      || StreamPos>=(*Stream)[StreamKind].size()
-     || Parameter>=MediaInfoLib::Config.Info_Get(StreamKind).size()+(*Stream_More)[StreamKind][StreamPos].size())
+     || Parameter>=Info_Size+(*Stream_More)[StreamKind][StreamPos].size())
     {
         if ((size_t)StreamKind<sizeof(Fill_Temp)/sizeof(*Fill_Temp))
         {
@@ -5193,9 +5194,9 @@ Ztring File__Analyze::Retrieve (stream_t StreamKind, size_t StreamPos, size_t Pa
         return MediaInfoLib::Config.EmptyString_Get();
     }
 
-    if (Parameter>=MediaInfoLib::Config.Info_Get(StreamKind).size())
+    if (Parameter>=Info_Size)
     {
-        Parameter-=MediaInfoLib::Config.Info_Get(StreamKind).size();
+        Parameter-=Info_Size;
         if ((size_t)KindOfInfo>=(*Stream_More)[StreamKind][StreamPos][Parameter].size())
             return MediaInfoLib::Config.EmptyString_Get();
         return (*Stream_More)[StreamKind][StreamPos][Parameter][KindOfInfo].To_Ztring();
