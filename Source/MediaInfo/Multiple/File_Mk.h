@@ -616,6 +616,8 @@ private :
     int64u              IsParsingSegmentTrack_SeekBackTo;
     int64u              SegmentTrack_Offset_End;
     bool                Segment_Tracks_SeekBack_Attempted;
+    std::vector<int64u> Segment_Tracks_SeekBack_SeekHeads; //SeekHeads followed for finding Tracks, each one is followed only once
+    int64u              Segment_Tracks_SeekBack_SeekHead_End{};
     struct seek
     {
         int64u SeekID;
