@@ -470,7 +470,7 @@ Ztring ChannelLayout_2018_Rename(stream_t StreamKind, size_t Parameter, ZtringLi
         default:;
     }
     ShouldReturn=ShouldReturn_Save;
-    return Info[Parameter];
+    return Ztring(); //Not used by the caller
 }
 Ztring ChannelLayout_2018_Rename(stream_t StreamKind, const Ztring Parameter, const Ztring Value, const Ztring StreamFormat, bool &ShouldReturn)
 {
