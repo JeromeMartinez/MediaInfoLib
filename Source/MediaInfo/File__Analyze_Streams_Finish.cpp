@@ -2533,6 +2533,7 @@ void File__Analyze::TestContinuousFileNames(size_t CountOfFiles, Ztring FileExte
 
     //Trying to detect continuous file names (e.g. video stream as an image or HLS)
     size_t Pos_Base = (size_t)-1;
+    vector<int64u> Sizes;
     bool AlreadyPresent=Config->File_Names.size()==1?true:false;
     FileName FileToTest(Config->File_Names.Read(Config->File_Names.size()-1));
     #ifdef WIN32
@@ -2633,6 +2634,7 @@ void File__Analyze::TestContinuousFileNames(size_t CountOfFiles, Ztring FileExte
         #endif //MEDIAINFO_ADVANCED
 
         size_t Pos_Max = Pos_Base + Pos_Add_Max;
+        size_t Names_Begin=Config->File_Names.size();
         Config->File_Names.reserve(Pos_Add_Max);
         for (Pos=Pos_Base+1; Pos<Pos_Max; ++Pos)
         {
@@ -2642,7 +2644,17 @@ void File__Analyze::TestContinuousFileNames(size_t CountOfFiles, Ztring FileExte
             Config->File_Names.push_back(FileToTest_Name_Begin+Pos_Ztring+FileToTest_Name_End);
         }
 
-        if (!Config->File_IsReferenced_Get() && Config->File_Names.size()<CountOfFiles && AlreadyPresent)
+        size_t Names_NotFound=0;
+        #if MEDIAINFO_ADVANCED
+            if (!Config->File_IgnoreSequenceFileSize_Get())
+        #endif //MEDIAINFO_ADVANCED
+        {
+            vector<bool> NotFound;
+            Sizes=File::Sizes_Get(vector<Ztring>(Config->File_Names.begin()+Names_Begin, Config->File_Names.end()), &NotFound); //Quicker than one by one
+            Names_NotFound=(size_t)count(NotFound.begin(), NotFound.end(), true); //The search above finds the last file but not the missing ones, they must not count as files of the sequence
+        }
+
+        if (!Config->File_IsReferenced_Get() && Config->File_Names.size()-Names_NotFound<CountOfFiles && AlreadyPresent)
             Config->File_Names.resize(1); //Removing files, wrong detection
     }
 
@@ -2666,7 +2678,6 @@ void File__Analyze::TestContinuousFileNames(size_t CountOfFiles, Ztring FileExte
         if (!Config->File_IgnoreSequenceFileSize_Get() || Config->File_Names.size()<=1)
     #endif //MEDIAINFO_ADVANCED
     {
-        vector<int64u> Sizes=File::Sizes_Get(vector<Ztring>(Config->File_Names.begin()+Pos, Config->File_Names.end())); //Quicker than one by one
         for (size_t i=0; i<Sizes.size(); i++)
         {
             Config->File_Sizes.push_back(Sizes[i]);
