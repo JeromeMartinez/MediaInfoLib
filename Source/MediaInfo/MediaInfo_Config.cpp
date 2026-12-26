@@ -1237,12 +1237,16 @@ Ztring MediaInfo_Config::Option (const String &Option, const String &Value_Raw)
         ZtringListList ToReturn=Info_Parameters_Get();
 
         //Adapt first column
+        size_t C1_MaxSize=0;
+        for (size_t Pos=0; Pos<ToReturn.size(); Pos++)
+            if (!ToReturn(Pos, 1).empty())
+                C1_MaxSize=std::max(C1_MaxSize, ToReturn(Pos, 0).size());
         for (size_t Pos=0; Pos<ToReturn.size(); Pos++)
         {
             Ztring &C1=ToReturn(Pos, 0);
             if (!ToReturn(Pos, 1).empty())
             {
-                C1.resize(25, ' ');
+                C1.resize(C1_MaxSize, ' ');
                 ToReturn(Pos, 0)=C1 + __T(" :");
             }
         }
