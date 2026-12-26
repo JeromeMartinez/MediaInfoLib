@@ -1018,10 +1018,44 @@ void File_Flv::video()
     //Handling FrameRate
     if (!video_stream_FrameRate_Detected)
     {
-        if (video_stream_FrameRate.empty() || Time!=video_stream_FrameRate[video_stream_FrameRate.size()-1]) //if 2 block witht the same timestamp
-            video_stream_FrameRate.push_back(Time);
-        if (video_stream_FrameRate.size()>30)
-            video_stream_FrameRate_Detected=true;
+        //Only tags with coded frames, e.g. the sequence header may be at 0 ms while the first frame is shifted by the audio priming
+        bool HasFrames=true;
+        if (Element_Size)
+        {
+            int8u Byte0, PacketType;
+            if (Element_Size>1)
+            {
+                int16u Bytes;
+                Peek_B2(Bytes);
+                Byte0=(int8u)(Bytes>>8);
+                PacketType=(int8u)Bytes;
+            }
+            else
+            {
+                Peek_B1(Byte0);
+                PacketType=(int8u)-1;
+            }
+            if (Byte0&0x80)
+            {
+                if ((Byte0&0x0F)!=Multitrack)
+                    PacketType=Byte0&0x0F;
+                else
+                    PacketType&=0x0F;
+                HasFrames=((Byte0>>4)&0x7)!=Command && (PacketType==CodedFrames || PacketType==CodedFramesX);
+            }
+            else
+            {
+                int8u Codec=Byte0&0x0F;
+                HasFrames=(Byte0>>4)!=Command && ((Codec!=7 && Codec!=12) || PacketType==1);
+            }
+        }
+        if (HasFrames)
+        {
+            if (video_stream_FrameRate.empty() || Time!=video_stream_FrameRate[video_stream_FrameRate.size()-1]) //if 2 block witht the same timestamp
+                video_stream_FrameRate.push_back(Time);
+            if (video_stream_FrameRate.size()>30)
+                video_stream_FrameRate_Detected=true;
+        }
     }
 
     if (Element_Size==0) //Header says that video is present, but there is only one null packet
@@ -1766,8 +1800,8 @@ void File_Flv::meta_SCRIPTDATAVALUE_Content(const std::string &StringData)
                 else if (StringDataModified=="height") {ToFill="Height"; StreamKind=Stream_Video; ValueS.From_Number(Value, 0); video_stream_Count=true;} //1 file with FrameRate tag and video stream but no video present tag
                 else if (StringDataModified=="duration") meta_duration=Value*1000;
                 else if (StringDataModified=="audiodatarate") {ToFill="BitRate"; StreamKind=Stream_Audio; ValueS.From_Number(Value*1000, 0);}
-                else if (StringDataModified=="framerate") {ToFill="FrameRate"; StreamKind=Stream_Video; ValueS.From_Number(Value, 3); video_stream_FrameRate_Detected=true; video_stream_Count=true;} //1 file with FrameRate tag and video stream but no video present tag
-                else if (StringDataModified=="videoframerate") {ToFill="FrameRate"; StreamKind=Stream_Video; ValueS.From_Number(Value, 3); video_stream_FrameRate_Detected=true; video_stream_Count=true;} //1 file with FrameRate tag and video stream but no video present tag
+                else if (StringDataModified=="framerate") {ToFill="FrameRate"; StreamKind=Stream_Video; ValueS.From_Number(Value, 3); video_stream_Count=true;} //1 file with FrameRate tag and video stream but no video present tag
+                else if (StringDataModified=="videoframerate") {ToFill="FrameRate"; StreamKind=Stream_Video; ValueS.From_Number(Value, 3); video_stream_Count=true;} //1 file with FrameRate tag and video stream but no video present tag
                 else if (StringDataModified=="filesize") {if (Value>=0 && Value<18446744073709551616.0) meta_filesize=(int64u)Value;}
                 else if (StringDataModified=="audiosize") {ToFill="StreamSize"; StreamKind=Stream_Audio; ValueS.From_Number(Value, 0); if (Value>File_Size) MetaData_NotTrustable=true;}
                 else if (StringDataModified=="videosize") {ToFill="StreamSize"; StreamKind=Stream_Video; ValueS.From_Number(Value, 0); if (Value>File_Size) MetaData_NotTrustable=true; video_stream_Count=true;} //1 file with FrameRate tag and video stream but no video present tag
@@ -1802,6 +1836,11 @@ void File_Flv::meta_SCRIPTDATAVALUE_Content(const std::string &StringData)
                 {
                     if (Retrieve(Stream_Video, 0, Video_FrameRate).To_float32()<1000 && Value>=1000)
                         ToFill.clear(); //Such incoherency was found in 1 file (e.g. 30 then 30000)
+                    else
+                    {
+                        video_stream_FrameRate_Detected=true;
+                        video_stream_FrameRate.clear(); //The metadata may come after some video tags, it has priority over their time stamps
+                    }
                 }
                 if (!ToFill.empty())
                 {
