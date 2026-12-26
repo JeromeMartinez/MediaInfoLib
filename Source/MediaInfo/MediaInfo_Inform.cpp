@@ -945,6 +945,15 @@ static Ztring CSV_Encode(const Ztring& Value)
     return Result;
 }
 #endif //defined(MEDIAINFO_CSV_YES)
+static size_t TripleQuotes_Decode(Ztring& Text, size_t Begin, size_t End)
+{
+    for (size_t Pos=Text.find(__T("\"\"\""), Begin); Pos!=string::npos && Pos+3<=End; Pos=Text.find(__T("\"\"\""), Pos+1))
+    {
+        Text.erase(Pos, 2);
+        End-=2;
+    }
+    return End;
+}
 Ztring MediaInfo_Internal::Inform (stream_t StreamKind, size_t StreamPos, bool IsDirect)
 {
     //Integrity
@@ -1563,13 +1572,88 @@ Ztring MediaInfo_Internal::Inform (stream_t StreamKind, size_t StreamPos, bool I
     }
 
     //Gestion $if()
+    size_t Text_Begin=0;
     size_t Position=Retour.find(__T("$if("));
-    while (Position!=Error && Position>0)
+    while (Position!=Error)
     {
+        if (Position>Text_Begin)
+        {
+            Position=TripleQuotes_Decode(Retour, Text_Begin, Position);
+            Text_Begin=Position;
+        }
+
+        //Up to the matching parenthesis, commas in inner parentheses or in an element entirely quoted (read as a CSV quoted value) being text and not ZtringList separators; up to the first ')' as before if there is a $if( inside or no matching parenthesis
+        Ztring Content;
+        size_t End=Position+4;
+        size_t Depth=0;
+        bool Element_Begin=true;
+        for (; End<Retour.size(); End++)
+        {
+            Char C=Retour[End];
+            if (Element_Begin && C==__T('"'))
+            {
+                Ztring Quoted;
+                size_t Quote_End=End+1;
+                for (; Quote_End<Retour.size(); Quote_End++)
+                {
+                    if (Retour[Quote_End]==__T('"'))
+                    {
+                        if (Quote_End+1>=Retour.size() || Retour[Quote_End+1]!=__T('"'))
+                            break;
+                        Quote_End++;
+                    }
+                    Quoted+=Retour[Quote_End];
+                }
+                if (Quote_End+1<Retour.size() && (Retour[Quote_End+1]==__T(',') || Retour[Quote_End+1]==__T(')')))
+                {
+                    Quoted.FindAndReplace(__T(","), __T("|SC4|"), 0, Ztring_Recursive);
+                    Content+=Quoted;
+                    End=Quote_End;
+                    Element_Begin=false;
+                    continue;
+                }
+            }
+            Element_Begin=false;
+            if (C==__T(')'))
+            {
+                if (!Depth)
+                    break;
+                Depth--;
+            }
+            else if (C==__T('('))
+                Depth++;
+            else if (C==__T(','))
+            {
+                if (Depth)
+                {
+                    Content+=__T("|SC4|");
+                    continue;
+                }
+                Element_Begin=true;
+            }
+            else if (C==__T('"') && !Retour.compare(End, 3, __T("\"\"\"")))
+                End+=2;
+            else if (C==__T('$') && !Retour.compare(End, 4, __T("$if(")))
+            {
+                End=Retour.size();
+                break;
+            }
+            Content+=C;
+        }
+        if (End>=Retour.size())
+        {
+            End=Retour.find(__T(')'), Position+4);
+            if (End==string::npos)
+                break; //Kept as is, the replacement would never end
+            Content.assign(Retour, Position+4, End-(Position+4));
+            TripleQuotes_Decode(Content, 0, Content.size());
+        }
+
         ZtringList Elements;
         size_t Elements_Index;
         Elements.Separator_Set(0, __T(","));
-        Elements.Write(Retour.SubString(__T("$if("), __T(")"), Position));
+        Elements.Quote_Set(Ztring()); //Quotes of elements not entirely quoted are text, e.g. HTML attributes
+        Elements.Write(Content);
         Elements(0)=Elements(0).SubString(__T("%"), __T("%"));
 
         //Test if there is something to replace
@@ -1610,10 +1694,11 @@ Ztring MediaInfo_Internal::Inform (stream_t StreamKind, size_t StreamPos, bool I
             Element_Pos+=ReplacedBy.size();
         }
 
-        Ztring ToReplace=Ztring(__T("$if("))+Retour.SubString(__T("$if("), __T(")"), Position)+__T(")");
-        Retour.FindAndReplace(ToReplace, Element);
+        Retour.replace(Position, End+1-Position, Element);
+        Text_Begin=Position+Element.size();
         Position=Retour.find(__T("$if("));
     }
+    TripleQuotes_Decode(Retour, Text_Begin, Retour.size());
 
     //Gestion []
     size_t Crochets_Pos=0;
