@@ -508,7 +508,7 @@ void File_Ancillary::Read_Buffer_Continue()
     if (Element_Size==0)
     {
         #if defined(MEDIAINFO_CDP_YES)
-            if (!Cdp_Data.empty() && AspectRatio && FrameRate)
+            if (!Cdp_Data.empty() && FrameRate)
             {
                 ((File_Cdp*)Cdp_Parser)->AspectRatio=AspectRatio;
                 for (size_t Pos=0; Pos<Cdp_Data.size(); Pos++)
@@ -579,7 +579,7 @@ void File_Ancillary::Read_Buffer_Unsynched()
         if (Rdd18_Parser)
             Rdd18_Parser->Open_Buffer_Unsynch();
     #endif //defined(MEDIAINFO_MXF_YES)
-    AspectRatio=0;
+    FrameRate=0;
 }
 
 //***************************************************************************
@@ -963,7 +963,7 @@ void File_Ancillary::Data_Parse()
                                                 Open_Buffer_Init(Cdp_Parser);
                                             }
                                             Demux(Payload, (size_t)DataCount, ContentType_MainStream);
-                                            if (InDecodingOrder || (!HasBFrames && AspectRatio && FrameRate))
+                                            if (InDecodingOrder || (!HasBFrames && FrameRate))
                                             {
                                                 if (!Cdp_Parser->Status[IsFinished])
                                                 {
@@ -988,7 +988,7 @@ void File_Ancillary::Data_Parse()
                                         if (TestAndPrepare())
                                         {
                                             Demux(Payload, (size_t)DataCount, ContentType_MainStream);
-                                            if (InDecodingOrder || (!HasBFrames && AspectRatio && FrameRate))
+                                            if (InDecodingOrder || (!HasBFrames && FrameRate))
                                             {
                                                 //A byte with the field and the line offset is before each byte pair
                                                 const int8u Step=DataCount%3?2:3;
