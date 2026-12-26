@@ -281,26 +281,26 @@ void File_MpegPs::Streams_Accept()
 //---------------------------------------------------------------------------
 void File_MpegPs::Streams_Fill()
 {
-    //For each Streams
-    for (size_t StreamID=0; StreamID<0x100; StreamID++)
-        Streams_Fill_PerStream(StreamID, Streams[StreamID], KindOfStream_Main);
-
-    //For each private Streams
-    for (size_t StreamID=0; StreamID<0x100; StreamID++)
-        Streams_Fill_PerStream(StreamID, Streams_Private1[StreamID], KindOfStream_Private);
-
-    //For each extension Streams
+    //For each Streams, with the private and extension Streams at the place of private_stream_1 and extension_stream so the streams are in the stream_id order
     for (size_t StreamID=0; StreamID<0x100; StreamID++)
     {
-        Streams_Fill_PerStream(StreamID, Streams_Extension[StreamID], KindOfStream_Extension);
+        Streams_Fill_PerStream(StreamID, Streams[StreamID], KindOfStream_Main);
+        if (StreamID==0xBD)
+            for (size_t Private1_ID=0; Private1_ID<0x100; Private1_ID++)
+                Streams_Fill_PerStream(Private1_ID, Streams_Private1[Private1_ID], KindOfStream_Private);
+        if (StreamID==0xFD)
+            for (size_t Extension_ID=0; Extension_ID<0x100; Extension_ID++)
+            {
+                Streams_Fill_PerStream(Extension_ID, Streams_Extension[Extension_ID], KindOfStream_Extension);
 
-        //Special cases
-        if ((StreamID==0x71 || StreamID==0x76) && !Streams_Extension[StreamID].Parsers.empty() && Streams_Extension[0x72].StreamRegistration_Count) //DTS-HD and TrueHD
-        {
-            Fill(Stream_Audio, StreamPos_Last, Audio_MuxingMode, "Stream extension");
-            if (!IsSub)
-                Fill(Stream_Audio, StreamPos_Last, Audio_MuxingMode_MoreInfo, "HD part is in stream extension 114 (0x72)");
-        }
+                //Special cases
+                if ((Extension_ID==0x71 || Extension_ID==0x76) && !Streams_Extension[Extension_ID].Parsers.empty() && Streams_Extension[0x72].StreamRegistration_Count) //DTS-HD and TrueHD
+                {
+                    Fill(Stream_Audio, StreamPos_Last, Audio_MuxingMode, "Stream extension");
+                    if (!IsSub)
+                        Fill(Stream_Audio, StreamPos_Last, Audio_MuxingMode_MoreInfo, "HD part is in stream extension 114 (0x72)");
+                }
+            }
     }
 
     //Tags in MPEG Video
@@ -360,8 +360,18 @@ void File_MpegPs::Streams_Fill()
 void File_MpegPs::Streams_Fill_PerStream(size_t StreamID, ps_stream &Temp, kindofstream KindOfStream)
 {
     size_t Counts[Stream_Max];
+    size_t StreamPos_Begins[Stream_Max];
     for (size_t StreamKind=Stream_General+1; StreamKind<Stream_Max; StreamKind++)
+    {
         Counts[StreamKind]=Count_Get((stream_t)StreamKind);
+        StreamPos_Begins[StreamKind]=Counts[StreamKind];
+    }
+    const auto Stream_Prepare_InOrder_Temp=[&](stream_t StreamKind)
+    {
+        Stream_Prepare_InOrder(StreamID, KindOfStream, Temp, StreamKind);
+        if (Count_Get(StreamKind)==Counts[StreamKind]+1)
+            StreamPos_Begins[StreamKind]=StreamPos_Last;
+    };
 
     //By the parser
     StreamKind_Last=Stream_Max;
@@ -373,11 +383,17 @@ void File_MpegPs::Streams_Fill_PerStream(size_t StreamID, ps_stream &Temp, kindo
         if (Temp.Parsers[0]->Count_Get(Stream_Video) && Temp.Parsers[0]->Count_Get(Stream_Text))
         {
             //Special case: Video and Text are together
-            Stream_Prepare(Stream_Video);
+            Stream_Prepare_InOrder_Temp(Stream_Video);
             Count=Merge(*Temp.Parsers[0], Stream_Video, 0, StreamPos_Last);
         }
         else
-            Count=Merge(*Temp.Parsers[0]);
+            for (size_t StreamKind=Stream_General+1; StreamKind<Stream_Max; StreamKind++)
+                for (size_t Parser_StreamPos=0; Parser_StreamPos<Temp.Parsers[0]->Count_Get((stream_t)StreamKind); Parser_StreamPos++)
+                {
+                    Stream_Prepare_InOrder_Temp((stream_t)StreamKind);
+                    Merge(*Temp.Parsers[0], (stream_t)StreamKind, Parser_StreamPos, StreamPos_Last);
+                    Count++;
+                }
 
         Ztring LawRating=Temp.Parsers[0]->Retrieve(Stream_General, 0, General_LawRating);
         if (!LawRating.empty())
@@ -403,7 +419,7 @@ void File_MpegPs::Streams_Fill_PerStream(size_t StreamID, ps_stream &Temp, kindo
 
         if (Temp.stream_type!=0)
         {
-            Stream_Prepare(Mpeg_Psi_stream_type_StreamKind(Temp.stream_type, 0x00000000));
+            Stream_Prepare_InOrder_Temp(Mpeg_Psi_stream_type_StreamKind(Temp.stream_type, 0x00000000));
             Count=1;
         }
     }
@@ -415,12 +431,12 @@ void File_MpegPs::Streams_Fill_PerStream(size_t StreamID, ps_stream &Temp, kindo
         {
             if (StreamID>=0xC0 && StreamID<=0xDF)
             {
-                Stream_Prepare(Stream_Audio);
+                Stream_Prepare_InOrder_Temp(Stream_Audio);
                 Count=1;
             }
             if (StreamID>=0xE0 && StreamID<=0xEF)
             {
-                Stream_Prepare(Stream_Video);
+                Stream_Prepare_InOrder_Temp(Stream_Video);
                 Count=1;
             }
         }
@@ -433,7 +449,14 @@ void File_MpegPs::Streams_Fill_PerStream(size_t StreamID, ps_stream &Temp, kindo
     #endif //MEDIAINFO_MPEG4_YES
 
     if (StreamKind_Last<Stream_Max && Counts[StreamKind_Last]+Count==Count_Get(StreamKind_Last)) //Old method
-        Streams_Fill_PerStream_PerKind(StreamID, Temp, KindOfStream, Count);
+    {
+        if (Count)
+        {
+            Temp.StreamKind=StreamKind_Last;
+            Temp.StreamPos=StreamPos_Begins[StreamKind_Last];
+        }
+        Streams_Fill_PerStream_PerKind(StreamID, Temp, KindOfStream, Count, StreamPos_Begins[StreamKind_Last]);
+    }
     else
     {
         //Several kinds of streams at the same time. TODO: more generic code
@@ -441,7 +464,13 @@ void File_MpegPs::Streams_Fill_PerStream(size_t StreamID, ps_stream &Temp, kindo
         for (size_t StreamKind=Stream_General+1; StreamKind<Stream_Max; StreamKind++)
         {
             StreamKind_Last=(stream_t)StreamKind;
-            Streams_Fill_PerStream_PerKind(StreamID, Temp, KindOfStream, Count_Get((stream_t)StreamKind)-Counts[StreamKind]);
+            const size_t Count_Kind=Count_Get((stream_t)StreamKind)-Counts[StreamKind];
+            if (Count_Kind)
+            {
+                Temp.StreamKind=(stream_t)StreamKind;
+                Temp.StreamPos=StreamPos_Begins[StreamKind];
+            }
+            Streams_Fill_PerStream_PerKind(StreamID, Temp, KindOfStream, Count_Kind, StreamPos_Begins[StreamKind]);
         }
         StreamKind_Last=StreamKind_Last_Before;
     }
@@ -450,20 +479,9 @@ void File_MpegPs::Streams_Fill_PerStream(size_t StreamID, ps_stream &Temp, kindo
 //---------------------------------------------------------------------------
 void File_MpegPs::Streams_Fill_PerStream_PerKind(size_t StreamID, ps_stream &Temp, kindofstream KindOfStream, size_t Count, size_t StreamPos_Begin)
 {
-    const bool IsAppended=StreamPos_Begin==(size_t)-1; //Else inserted after the streams of this stream
-    if (IsAppended)
-        StreamPos_Begin=Count_Get(StreamKind_Last)-Count;
-
     //More info
     for (size_t StreamPos=StreamPos_Begin; StreamPos<StreamPos_Begin+Count; StreamPos++)
     {
-        ///Saving StreamKind and Stream_Pos
-        if (IsAppended)
-        {
-            Temp.StreamKind=StreamKind_Last;
-            Temp.StreamPos=StreamPos_Begin;
-        }
-
         //Common
         Streams_Fill_PerStream_ID(StreamID, Temp, KindOfStream, StreamPos, StreamPos-Temp.StreamPos);
 
@@ -544,6 +562,47 @@ void File_MpegPs::Streams_Fill_PerStream_ID(size_t StreamID, ps_stream &Temp, ki
 }
 
 //---------------------------------------------------------------------------
+//A parser accepted only at Finish gives its streams after the streams of the next stream_ids are created, they are inserted before them
+void File_MpegPs::Stream_Prepare_InOrder(size_t StreamID, kindofstream KindOfStream, const ps_stream &Temp, stream_t StreamKind)
+{
+    //Order of Streams_Fill and Streams_Finish: the private and extension streams at the place of private_stream_1 and extension_stream
+    const auto Order=[](size_t ID, kindofstream Kind) -> size_t
+    {
+        switch (Kind)
+        {
+            case KindOfStream_Private   : return 0xBD*0x101+1+ID;
+            case KindOfStream_Extension : return 0xFD*0x101+1+ID;
+            default                     : return ID*0x101;
+        }
+    };
+    const size_t Order_Current=Order(StreamID, KindOfStream);
+
+    size_t StreamPos=Count_Get(StreamKind);
+    for (size_t i=0; i<3; i++)
+    {
+        const std::vector<ps_stream>& List=i==0?Streams:(i==1?Streams_Private1:Streams_Extension);
+        for (size_t j=0; j<List.size(); j++)
+            if (List[j].StreamKind==StreamKind && List[j].StreamPos<StreamPos && Order(j, (kindofstream)i)>Order_Current)
+                StreamPos=List[j].StreamPos;
+    }
+
+    Stream_Prepare(StreamKind, StreamPos);
+    StreamPos_Shift(Temp, StreamKind, StreamPos);
+}
+
+//---------------------------------------------------------------------------
+void File_MpegPs::StreamPos_Shift(const ps_stream &Temp, stream_t StreamKind, size_t StreamPos)
+{
+    for (size_t i=0; i<3; i++)
+    {
+        std::vector<ps_stream>& List=i==0?Streams:(i==1?Streams_Private1:Streams_Extension);
+        for (size_t j=0; j<List.size(); j++)
+            if (&List[j]!=&Temp && List[j].StreamKind==StreamKind && List[j].StreamPos!=(size_t)-1 && List[j].StreamPos>=StreamPos)
+                List[j].StreamPos++;
+    }
+}
+
+//---------------------------------------------------------------------------
 void File_MpegPs::Streams_Update()
 {
     //For each Streams
@@ -568,18 +627,20 @@ void File_MpegPs::Streams_Finish()
     FrameInfo.PTS=0; //Will be used for BitRate calculation
     FrameInfo.DTS=0; //Will be used for Duration calculation
 
-    //For each Streams
+    //For each Streams, in the same order as in Streams_Fill
     for (size_t StreamID=0; StreamID<0x100; StreamID++)
+    {
         Streams_Finish_PerStream(StreamID, Streams[StreamID], KindOfStream_Main);
-
-    //For each private Streams
-    StreamOrder_CountOfPrivateStreams_Temp=0;
-    for (size_t StreamID=0; StreamID<0x100; StreamID++)
-        Streams_Finish_PerStream(StreamID, Streams_Private1[StreamID], KindOfStream_Private);
-
-    //For each extesnion Streams
-    for (size_t StreamID=0; StreamID<0x100; StreamID++)
-        Streams_Finish_PerStream(StreamID, Streams_Extension[StreamID], KindOfStream_Extension);
+        if (StreamID==0xBD)
+        {
+            StreamOrder_CountOfPrivateStreams_Temp=0;
+            for (size_t Private1_ID=0; Private1_ID<0x100; Private1_ID++)
+                Streams_Finish_PerStream(Private1_ID, Streams_Private1[Private1_ID], KindOfStream_Private);
+        }
+        if (StreamID==0xFD)
+            for (size_t Extension_ID=0; Extension_ID<0x100; Extension_ID++)
+                Streams_Finish_PerStream(Extension_ID, Streams_Extension[Extension_ID], KindOfStream_Extension);
+    }
 
     //Bitrate coherancy
     if (!IsSub && FrameInfo.PTS>0 && FrameInfo.PTS!=(int64u)-1 && FrameInfo.DTS!=0 && File_Size!=(int64u)-1)
@@ -681,16 +742,16 @@ void File_MpegPs::Streams_Finish_PerStream(size_t StreamID, ps_stream &Temp, kin
             for (size_t StreamKind=Stream_General+1; StreamKind<Stream_Max; StreamKind++)
             {
                 size_t Count=Temp.Parsers[0]->Count_Get((stream_t)StreamKind);
-                if (Count && Temp.StreamKind==Stream_Max)
-                {
-                    //TODO: quick and ugly, adapt for multiple stream kinds in one stream
-                    Temp.StreamKind=(stream_t)StreamKind;
-                    Temp.StreamPos=Count_Get((stream_t)StreamKind);
-                    Temp.Count=Count;
-                }
                 for (size_t StreamPos=0; StreamPos<Count; StreamPos++)
                 {
-                    Stream_Prepare((stream_t)StreamKind);
+                    Stream_Prepare_InOrder(StreamID, KindOfStream, Temp, (stream_t)StreamKind);
+                    if (Temp.StreamKind==Stream_Max)
+                    {
+                        //TODO: quick and ugly, adapt for multiple stream kinds in one stream
+                        Temp.StreamKind=(stream_t)StreamKind;
+                        Temp.StreamPos=StreamPos_Last;
+                        Temp.Count=Count;
+                    }
                     Merge(*Temp.Parsers[0], StreamKind_Last, StreamPos, StreamPos_Last);
                 }
             }
@@ -715,13 +776,7 @@ void File_MpegPs::Streams_Finish_PerStream(size_t StreamID, ps_stream &Temp, kin
             {
                 const size_t StreamPos=Temp.StreamPos+Pos;
                 Stream_Prepare(Temp.StreamKind, StreamPos);
-                for (size_t i=0; i<3; i++)
-                {
-                    std::vector<ps_stream>& List=i==0?Streams:(i==1?Streams_Private1:Streams_Extension);
-                    for (size_t j=0; j<List.size(); j++)
-                        if (&List[j]!=&Temp && List[j].StreamKind==Temp.StreamKind && List[j].StreamPos!=(size_t)-1 && List[j].StreamPos>=StreamPos)
-                            List[j].StreamPos++;
-                }
+                StreamPos_Shift(Temp, Temp.StreamKind, StreamPos);
                 Merge(*Temp.Parsers[0], Temp.StreamKind, Pos, StreamPos);
             }
             StreamKind_Last=Temp.StreamKind;
