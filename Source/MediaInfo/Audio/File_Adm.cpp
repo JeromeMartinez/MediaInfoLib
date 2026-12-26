@@ -46,6 +46,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <limits>
 using namespace ZenLib;
 using namespace std;
@@ -8087,6 +8088,18 @@ void File_Adm::Streams_Fill()
     for (size_t i = 0; i < Transports.size(); i++) {
         auto& Transport = Transports[i];
         auto& audioTrack_Items = Transport.Elements[transportTrackFormat_audioTrack];
+        vector<Item_Struct> Tracks_After; // Tracks after the current one are taken one by one, so they are not moved by each insert
+        size_t Tracks_After_Pos = 0;
+        if (Tracks.size() > 1) {
+            Tracks_After.assign(make_move_iterator(Tracks.begin() + 1), make_move_iterator(Tracks.end()));
+            Tracks.resize(1);
+        }
+        vector<string> audioTrack_Items_After;
+        size_t audioTrack_Items_After_Pos = 0;
+        if (audioTrack_Items.size() > 1) {
+            audioTrack_Items_After.assign(make_move_iterator(audioTrack_Items.begin() + 1), make_move_iterator(audioTrack_Items.end()));
+            audioTrack_Items.resize(1);
+        }
         for (size_t j = 0; j < audioTrack_Items.size() && j < Tracks.size() && Track_Pos < Tracks.size(); Track_Pos++, j++) { // Tracks may be replaced by the ones of e.g. BW64 chna after the transport
             auto& Track_Item = Tracks[Track_Pos];
             const auto& trackIDs = Track_Item.Attributes[audioTrack_trackID];
@@ -8111,7 +8124,15 @@ void File_Adm::Streams_Fill()
                     }
                 }
             }
+            if (Tracks_After_Pos < Tracks_After.size()) {
+                Tracks.push_back(std::move(Tracks_After[Tracks_After_Pos++]));
+            }
+            if (audioTrack_Items_After_Pos < audioTrack_Items_After.size()) {
+                audioTrack_Items.push_back(std::move(audioTrack_Items_After[audioTrack_Items_After_Pos++]));
+            }
         }
+        Tracks.insert(Tracks.end(), make_move_iterator(Tracks_After.begin() + Tracks_After_Pos), make_move_iterator(Tracks_After.end()));
+        audioTrack_Items.insert(audioTrack_Items.end(), make_move_iterator(audioTrack_Items_After.begin() + audioTrack_Items_After_Pos), make_move_iterator(audioTrack_Items_After.end()));
         break; // TODO: support 2 transport
     }
 
