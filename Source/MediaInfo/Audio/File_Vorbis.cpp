@@ -104,16 +104,14 @@ void File_Vorbis::Identification()
         Stream_Prepare(Stream_Audio);
         Fill(Stream_Audio, StreamPos_Last, Audio_Format, "Vorbis");
         Fill(Stream_Audio, StreamPos_Last, Audio_Codec, "Vorbis");
+        bool IsCBR=BitRate_Nominal && BitRate_Maximum==BitRate_Nominal && BitRate_Nominal==BitRate_Minimum;
         if (BitRate_Maximum!=0 && BitRate_Maximum<0x80000000) //This is a signed value, and negative values are not OK
             Fill(Stream_Audio, StreamPos_Last, Audio_BitRate_Maximum, BitRate_Maximum);
         if (BitRate_Nominal!=0 && BitRate_Nominal<0x80000000) //This is a signed value, and negative values are not OK
-            Fill(Stream_Audio, StreamPos_Last, Audio_BitRate, BitRate_Nominal);
+            Fill(Stream_Audio, StreamPos_Last, IsCBR?Audio_BitRate:Audio_BitRate_Nominal, BitRate_Nominal); //Not the real bit rate if minimum and maximum differ, only the encoder target
         if (BitRate_Minimum!=0 && BitRate_Minimum<0x80000000) //This is a signed value, and negative values are not OK
             Fill(Stream_Audio, StreamPos_Last, Audio_BitRate_Minimum, BitRate_Minimum);
-        if (BitRate_Nominal && BitRate_Maximum==BitRate_Nominal && BitRate_Nominal==BitRate_Minimum)
-            Fill(Stream_Audio, StreamPos_Last, Audio_BitRate_Mode, "CBR");
-        else
-            Fill(Stream_Audio, StreamPos_Last, Audio_BitRate_Mode, "VBR");
+        Fill(Stream_Audio, StreamPos_Last, Audio_BitRate_Mode, IsCBR?"CBR":"VBR");
         Fill(Stream_Audio, StreamPos_Last, Audio_Channel_s_, Channels);
         Fill(Stream_Audio, StreamPos_Last, Audio_SamplingRate, SamplingRate);
     FILLING_END();
