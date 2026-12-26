@@ -1022,6 +1022,13 @@ Ztring MediaInfo_Internal::Inform (stream_t StreamKind, size_t StreamPos, bool I
         #endif //MEDIAINFO_XML_YES || MEDIAINFO_JSON_YES
 
         bool HideEnvironment=MediaInfoLib::Config.Inform_HideEnvironment_Get();
+        int8u Nom_Size=MediaInfoLib::Config.Language_Get(__T("  Config_Text_ColumnSize")).To_int8u();
+        if (Nom_Size==0)
+            Nom_Size=32; //Default
+        const Ztring lang = MediaInfoLib::Config.Language_Get(__T("  Language_ISO639"));
+        const Ztring Separator = MediaInfoLib::Config.Language_Get(__T("  Config_Text_Separator"));
+        const Ztring LineSeparator = MediaInfoLib::Config.LineSeparator_Get();
+        const bool Complete = MediaInfoLib::Config.Complete_Get();
 
         size_t Size = Count_Get(StreamKind, StreamPos);
         for (size_t Champ_Pos=0; Champ_Pos<Size; Champ_Pos++)
@@ -1052,7 +1059,7 @@ Ztring MediaInfo_Internal::Inform (stream_t StreamKind, size_t StreamPos, bool I
             #endif //defined(MEDIAINFO_XML_YES || MEDIAINFO_JSON_YES
             if (Get((stream_t)StreamKind, StreamPos, Champ_Pos, Info_Options)[InfoOption_ShowInInform]==__T('Y'))
                 Shouldshow=true;
-            if (!Shouldshow && MediaInfoLib::Config.Complete_Get())
+            if (!Shouldshow && Complete)
                 Shouldshow=true;
             #if defined(MEDIAINFO_JSON_YES)
                 if (Conformance_JSON)
@@ -1171,10 +1178,6 @@ Ztring MediaInfo_Internal::Inform (stream_t StreamKind, size_t StreamPos, bool I
                 if (Text)
                 #endif //defined(MEDIAINFO_TEXT_YES) && (defined(MEDIAINFO_HTML_YES) || defined(MEDIAINFO_XML_YES) || defined(MEDIAINFO_JSON_YES) || defined(MEDIAINFO_CSV_YES))
                 {
-                    int8u Nom_Size=MediaInfoLib::Config.Language_Get(__T("  Config_Text_ColumnSize")).To_int8u();
-                    if (Nom_Size==0)
-                        Nom_Size=32; //Default
-                    Ztring lang = MediaInfoLib::Config.Language_Get(__T("  Language_ISO639"));
                     if (!lang.compare(__T("ja")) || !lang.compare(__T("ko")) || !lang.compare(__T("zh-CN")) || !lang.compare(__T("zh-HK")) || !lang.compare(__T("zh-TW")))
                     {
                         //Align Japanese, Korean and Chinese characters with ASCII characters
@@ -1490,11 +1493,11 @@ Ztring MediaInfo_Internal::Inform (stream_t StreamKind, size_t StreamPos, bool I
                 #if defined(MEDIAINFO_TEXT_YES) && (defined(MEDIAINFO_HTML_YES) || defined(MEDIAINFO_XML_YES) || defined(MEDIAINFO_JSON_YES) || defined(MEDIAINFO_CSV_YES))
                 if (Text)
                 #endif //defined(MEDIAINFO_TEXT_YES) && (defined(MEDIAINFO_HTML_YES) || defined(MEDIAINFO_XML_YES) || defined(MEDIAINFO_JSON_YES) || defined(MEDIAINFO_CSV_YES))
-                    Retour+=Nom + MediaInfoLib::Config.Language_Get(__T("  Config_Text_Separator")) + Valeur;
+                    Retour+=Nom + Separator + Valeur;
                 #if defined(MEDIAINFO_XML_YES) || defined(MEDIAINFO_JSON_YES)
                 if (!XML && !JSON)
                 #endif //MEDIAINFO_XML_YES || MEDIAINFO_JSON_YES
-                    Retour+=MediaInfoLib::Config.LineSeparator_Get();
+                    Retour+=LineSeparator;
             }
         }
         #if defined(MEDIAINFO_XML_YES) || defined(MEDIAINFO_JSON_YES)
