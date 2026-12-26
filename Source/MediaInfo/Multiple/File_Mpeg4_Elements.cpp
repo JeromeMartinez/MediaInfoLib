@@ -2845,7 +2845,16 @@ void File_Mpeg4::mdat_xxxx()
         Stream_Temp.Parsers[Pos]->FrameInfo=FrameInfo;
         #endif //MEDIAINFO_DEMUX
 
+        const auto Frame_Count_Before=Stream_Temp.Parsers[Pos]->Frame_Count;
         Open_Buffer_Continue(Stream_Temp.Parsers[Pos], Buffer+Buffer_Offset+(size_t)Element_Offset, (size_t)(Element_Size2-Element_Offset));
+        if (!Stream_Temp.IsJpeg) //JPEG fields come from the field box, a lone JPEG picture is also a frame of interleaved fields
+            switch (Stream_Temp.Parsers[Pos]->Field_Count_InThisBlock)
+            {
+                case 0 : if (Stream_Temp.Parsers[Pos]->Frame_Count>Frame_Count_Before) Stream_Temp.Field_Count_InThisBlock_0++; break;
+                case 1 : Stream_Temp.Field_Count_InThisBlock_1++; break;
+                case 2 : Stream_Temp.Field_Count_InThisBlock_2++; break;
+                default: ;
+            }
         #if MEDIAINFO_DEMUX
             if (Config->Demux_EventWasSent && (Config->Demux_Unpacketize_Get() || Stream_Temp.Demux_Level==4)) //Intermediate, the parser demuxes also without unpacketize option
                 Stream_Temp.Demux_EventWasSent=true;
