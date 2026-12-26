@@ -135,7 +135,7 @@ static const char*  Dv_Disp[]=
     "",
     "",
     "",
-    "16/9 or 4/3 depends of ssyb AP3", //Which spec?
+    "16/9 (IEC 61834), else depends of ssyb AP3", //Which spec?
 };
 #endif //MEDIAINFO_TRACE
 
@@ -501,7 +501,9 @@ void File_DvDif::Streams_Fill()
             case 4 : Fill(Stream_Video, 0, Video_DisplayAspectRatio, 4.0/3.0, 3, true); break;
             case 1 :
             case 2 : Fill(Stream_Video, 0, Video_DisplayAspectRatio, 16.0/9.0, 3, true); break;
-            case 7 : switch (ssyb_AP3)
+            case 7 : if (APT==0) //IEC 61834: 16:9 full format
+                        Fill(Stream_Video, 0, Video_DisplayAspectRatio, 16.0/9.0, 3, true);
+                     else switch (ssyb_AP3)
                      {
                         case 0 : Fill(Stream_Video, 0, Video_DisplayAspectRatio, 16.0/9.0, 3, true); break;
                         case 7 : Fill(Stream_Video, 0, Video_DisplayAspectRatio, 4.0/3.0, 3, true); break;
