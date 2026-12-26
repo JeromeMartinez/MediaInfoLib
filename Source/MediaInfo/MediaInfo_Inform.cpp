@@ -211,17 +211,25 @@ static std::string MoreInfo_Compress(const std::string& Report)
 //---------------------------------------------------------------------------
 void MediaInfo_Internal::ConvertRetour(Ztring& Retour)
 {
-    Retour.FindAndReplace(__T("\\r\\n"), __T("\n"), 0, Ztring_Recursive);
-    Retour.FindAndReplace(__T("\\r"), __T("\n"), 0, Ztring_Recursive);
-    Retour.FindAndReplace(__T("\\n"), __T("\n"), 0, Ztring_Recursive);
-    Retour.FindAndReplace(__T("\r\n"), __T("\n"), 0, Ztring_Recursive);
-    Retour.FindAndReplace(__T("\r"), __T("\n"), 0, Ztring_Recursive);
+    if (Retour.find(__T('\\'))!=string::npos)
+    {
+        Retour.FindAndReplace(__T("\\r\\n"), __T("\n"), 0, Ztring_Recursive);
+        Retour.FindAndReplace(__T("\\r"), __T("\n"), 0, Ztring_Recursive);
+        Retour.FindAndReplace(__T("\\n"), __T("\n"), 0, Ztring_Recursive);
+    }
+    if (Retour.find(__T('\r'))!=string::npos)
+    {
+        Retour.FindAndReplace(__T("\r\n"), __T("\n"), 0, Ztring_Recursive);
+        Retour.FindAndReplace(__T("\r"), __T("\n"), 0, Ztring_Recursive);
+    }
     Retour.FindAndReplace(__T("\n"), MediaInfoLib::Config.LineSeparator_Get(), 0, Ztring_Recursive);
 }
 
 //---------------------------------------------------------------------------
 void MediaInfo_Internal::ConvertRetourSCX(Ztring& Retour)
 {
+    if (Retour.find(__T("|SC"))==string::npos)
+        return;
     Retour.FindAndReplace(__T("|SC1|"), __T("\\"), 0, Ztring_Recursive);
     Retour.FindAndReplace(__T("|SC2|"), __T("["), 0, Ztring_Recursive);
     Retour.FindAndReplace(__T("|SC3|"), __T("]"), 0, Ztring_Recursive);
