@@ -1325,6 +1325,8 @@ void File_Riff::AVI__hdlr_strl_indx_StandardIndex(int32u Entry_Count, int32u Chu
         }
         StreamSize+=(Size&0x7FFFFFFF);
         Stream[ChunkId&0xFFFF0000].PacketCount++;
+        if (!Size)
+            Stream[ChunkId&0xFFFF0000].PacketCount_Empty++;
 
         //Interleaved
         if (Pos==  0 && (ChunkId&0xFFFF0000)==0x30300000 && Interleaved0_1  ==0)
@@ -2204,7 +2206,7 @@ void File_Riff::AVI__hdlr_strl_strh()
     Element_Name("Stream header");
 
     //Parsing
-    int32u fccType, fccHandler, Scale, Rate, Start, Length;
+    int32u fccType, fccHandler, Scale, Rate, Start, Length, SampleSize;
     int16u Left, Top, Right, Bottom;
     Get_C4 (fccType,                                            "fccType");
     switch (fccType)
@@ -2225,7 +2227,7 @@ void File_Riff::AVI__hdlr_strl_strh()
     Get_L4 (Length,                                             "Length");
     Skip_L4(                                                    "SuggestedBufferSize");
     Skip_L4(                                                    "Quality");
-    Skip_L4(                                                    "SampleSize");
+    Get_L4 (SampleSize,                                         "SampleSize");
     Get_L2 (Left,                                               "Frame_Left");
     Get_L2 (Top,                                                "Frame_Top");
     Get_L2 (Right,                                              "Frame_Right");
@@ -2288,6 +2290,7 @@ void File_Riff::AVI__hdlr_strl_strh()
     StreamItem.Rate=Rate;
     StreamItem.Start=Start;
     StreamItem.Length=Length;
+    StreamItem.SampleSize=SampleSize;
 }
 
 //---------------------------------------------------------------------------
@@ -2418,6 +2421,8 @@ void File_Riff::AVI__idx1()
         stream& Stream_Item=Stream[StreamID];
         Stream_Item.StreamSize+=Size;
         Stream_Item.PacketCount++;
+        if (!Size)
+            Stream_Item.PacketCount_Empty++;
         stream_structure& Stream_Structure_Item=Stream_Structure[Idx1_Offset+Offset];
         Stream_Structure_Item.Name=StreamID;
         Stream_Structure_Item.Size=Size;

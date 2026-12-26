@@ -1615,6 +1615,22 @@ void File_Mpeg4::Streams_Finish()
                 //TODO: compute Bit rate mode from stsz and stss (in order to compute per GOP instead of per frame)
             }
         }
+        else if (StreamKind_Last==Stream_Audio && !Temp->second.stsz_Total.empty() && Temp->second.stsz_Total.size()==Temp->second.stts_FrameCount && Temp->second.stts_Max && Temp->second.mdhd_TimeScale && Retrieve(Stream_Audio, StreamPos_Last, Audio_Format)==__T("MPEG Audio") && Retrieve(Stream_Audio, StreamPos_Last, Audio_BitRate_Mode)==__T("CBR"))
+        {
+            //MPEG Audio parser sees only the first samples and assumes CBR when their bit rate is the same, the sample sizes give the average bit rate of the whole stream when each sample has its size (track fragment runs with the default sample size are not in the table)
+            //The average comes from the sample count when the longest sample duration is one frame, not from the duration of the samples: muxers often shorten the last sample to the real sample count
+            const Ztring& Layer=Retrieve_Const(Stream_Audio, StreamPos_Last, Audio_Format_Profile);
+            int64u SamplesPerFrame=Layer==__T("Layer 1")?384:((Layer==__T("Layer 3") && Retrieve_Const(Stream_Audio, StreamPos_Last, Audio_Format_Version)!=__T("Version 1"))?576:1152);
+            int64u Frame_SamplingRate=Retrieve_Const(Stream_Audio, StreamPos_Last, Audio_SamplingRate).To_int64u();
+            float64 BitRate=Retrieve(Stream_Audio, StreamPos_Last, Audio_BitRate).To_float64();
+            float64 BitRate_Index=((float64)Temp->second.stsz_StreamSize)*8*Frame_SamplingRate/(Temp->second.stsz_Total.size()*SamplesPerFrame);
+            float64 BitRate_Slot=(Layer==__T("Layer 1")?4:1)*8*((float64)Frame_SamplingRate)/SamplesPerFrame; //A CBR stream may have all its frames with or without the padding slot
+            if (BitRate && Frame_SamplingRate && (int64u)Temp->second.stts_Max*Frame_SamplingRate==SamplesPerFrame*Temp->second.mdhd_TimeScale && (BitRate_Index<BitRate-BitRate_Slot || BitRate_Index>BitRate+BitRate_Slot))
+            {
+                Fill(Stream_Audio, StreamPos_Last, Audio_BitRate_Mode, "VBR", Unlimited, true, true);
+                Clear(Stream_Audio, StreamPos_Last, Audio_BitRate); //Computed later from the stream size and the duration
+            }
+        }
 
         for (std::map<string, Ztring>::iterator Info=Temp->second.Infos.begin(); Info!=Temp->second.Infos.end(); ++Info)
             Fill(StreamKind_Last, StreamPos_Last, Info->first.c_str(), Info->second);

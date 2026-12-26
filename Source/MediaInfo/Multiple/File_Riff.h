@@ -80,6 +80,7 @@ private :
         int32u                  Rate;
         int32u                  Start;
         int32u                  Length;
+        int32u                  SampleSize;
         int32u                  Compression;
         stream_t                StreamKind;
         size_t                  StreamPos;
@@ -87,6 +88,7 @@ private :
         size_t                  PacketPos;
         size_t                  PacketCount;
         size_t                  NullPadding_PacketCount;
+        size_t                  PacketCount_Empty;
         int64u                  StreamSize;
         int64u                  indx_Duration;
         bool                    SearchingPayload;
@@ -102,6 +104,7 @@ private :
             Rate=0;
             Start=0;
             Length=0;
+            SampleSize=0;
             Compression=0x00000000;
             StreamKind=Stream_Max;
             StreamPos=0;
@@ -109,6 +112,7 @@ private :
             PacketPos=0;
             PacketCount=0;
             NullPadding_PacketCount=0;
+            PacketCount_Empty=0;
             StreamSize=0;
             indx_Duration=0;
             SearchingPayload=true;

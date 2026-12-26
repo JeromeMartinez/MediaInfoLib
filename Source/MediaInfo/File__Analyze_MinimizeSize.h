@@ -1367,6 +1367,14 @@ public :
     void Clear (stream_t StreamKind, size_t StreamPos);
     void Clear (stream_t StreamKind);
     inline void Clear () {File__Base::Clear();}
+    struct cleared_field
+    {
+        stream_t StreamKind;
+        size_t StreamPos;
+        size_t Parameter;
+        Ztring Value;
+    };
+    std::vector<cleared_field> Cleared_AfterFill; //A parent may have merged these values before they were cleared
 
     //***************************************************************************
     // Filling
