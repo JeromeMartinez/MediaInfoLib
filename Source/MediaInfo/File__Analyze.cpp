@@ -146,6 +146,21 @@ extern const wchar_t ISO_6937_2_Tables[] = // ISO 6937-2 to Unicode
 };
 
 //---------------------------------------------------------------------------
+//Text without declared character encoding: the encoding of the locale (code page on Windows), else ISO-8859-1, the most commonly used
+//one before UTF-8, if it is not valid in it (e.g. Latin-1 text with a UTF-8 locale, its bytes kept by ZenLib as U+DC80 to U+DCFF)
+void From_Local_Else_ISO_8859_1(Ztring &Info, const char* Text, size_t Size)
+{
+    Info.From_Local(Text, Size);
+    const std::wstring Unicode=Info.To_Unicode();
+    for (size_t Pos=0; Pos<Unicode.size(); Pos++)
+        if (Unicode[Pos]>=0xDC80 && Unicode[Pos]<=0xDCFF && (!Pos || (Unicode[Pos-1]&0xFC00)!=0xD800)) //With a 16-bit wchar_t, not the second half of a surrogate pair
+        {
+            Info.From_ISO_8859_1(Text, Size);
+            return;
+        }
+}
+
+//---------------------------------------------------------------------------
 // Do not use int128::toString(), it is not thread-safe
 string uint128toString(uint128 ii, int radix)
 {
