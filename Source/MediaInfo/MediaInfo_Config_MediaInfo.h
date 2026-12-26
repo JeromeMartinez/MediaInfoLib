@@ -31,6 +31,7 @@
 #include "ZenLib/CriticalSection.h"
 #include "ZenLib/Translation.h"
 #include "ZenLib/InfoMap.h"
+#include <atomic>
 #if MEDIAINFO_ADVANCED
     #include "MediaInfo/TimeCode.h"
 #endif //MEDIAINFO_ADVANCED
@@ -533,8 +534,8 @@ private :
         bool                File_Source_List;
         bool                File_RiskyBitRateEstimation;
         bool                File_MergeBitRateInfo;
-        bool                File_HighestFormat;
-        bool                File_ChannelLayout;
+        std::atomic<bool>   File_HighestFormat; //Read without the lock
+        std::atomic<bool>   File_ChannelLayout; //Read without the lock
         bool                File_FrameIsAlwaysComplete;
         #if MEDIAINFO_DEMUX
             bool                File_Demux_Unpacketize_StreamLayoutChange_Skip;

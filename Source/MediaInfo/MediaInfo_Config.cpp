@@ -2104,7 +2104,6 @@ void MediaInfo_Config::ReadByHuman_Set (bool NewValue)
 
 bool MediaInfo_Config::ReadByHuman_Get ()
 {
-    CriticalSectionLocker CSL(CS);
     return ReadByHuman;
 }
 
@@ -2117,7 +2116,6 @@ void MediaInfo_Config::Legacy_Set (bool NewValue)
 
 bool MediaInfo_Config::Legacy_Get ()
 {
-    CriticalSectionLocker CSL(CS);
     return Legacy;
 }
 
