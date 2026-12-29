@@ -79,7 +79,7 @@ public :
         };
         demux* SubStream_Demux;
         int8u Demux_StreamIsBeingParsed_type;
-        int8u Demux_StreamIsBeingParsed_stream_id;
+        int16u Demux_StreamIsBeingParsed_stream_id;
     #endif //MEDIAINFO_DEMUX
     #if MEDIAINFO_SEEK
         int64u Unsynch_Frame_Count_Temp;
@@ -149,12 +149,14 @@ private :
 
     //private_stream_1 specific
     bool           private_stream_1_Choose_DVD_ID();
+    bool           private_stream_1_IsArib();
+    bool           private_stream_1_HasID();
     File__Analyze* private_stream_1_ChooseParser();
     const ZenLib::Char* private_stream_1_ChooseExtension();
     #if MEDIAINFO_TRACE
     void           private_stream_1_Element_Info1();
     #endif //MEDIAINFO_TRACE
-    int8u          private_stream_1_ID;
+    int16u         private_stream_1_ID;
     size_t         private_stream_1_Offset;
     bool           private_stream_1_IsDvdVideo;
 

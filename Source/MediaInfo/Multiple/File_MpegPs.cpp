@@ -120,6 +120,9 @@ namespace MediaInfoLib
 //***************************************************************************
 
 //---------------------------------------------------------------------------
+static const int16u private_stream_1_ID_Arib=0x100; //ARIB captions have no sub-stream ID, more than the maximum of a sub-stream ID
+
+//---------------------------------------------------------------------------
 #if MEDIAINFO_TRACE
 static const char* MpegPs_System_Fixed[]=
 {
@@ -286,8 +289,11 @@ void File_MpegPs::Streams_Fill()
         Streams_Fill_PerStream(StreamID, Streams[StreamID], KindOfStream_Main);
 
     //For each private Streams
-    for (size_t StreamID=0; StreamID<0x100; StreamID++)
+    for (size_t Pos=0; Pos<Streams_Private1.size(); Pos++)
+    {
+        const size_t StreamID=Pos?(Pos-1):private_stream_1_ID_Arib; //Content without sub-stream ID first
         Streams_Fill_PerStream(StreamID, Streams_Private1[StreamID], KindOfStream_Private);
+    }
 
     //For each extension Streams
     for (size_t StreamID=0; StreamID<0x100; StreamID++)
@@ -510,6 +516,8 @@ void File_MpegPs::Streams_Fill_PerStream_ID(size_t StreamID, ps_stream &Temp, ki
     }
     else if (KindOfStream==KindOfStream_Private)
     {
+        if (StreamID==private_stream_1_ID_Arib)
+            StreamID=0; //Not an ID from the stream
         string ID="189";
         if (StreamID)
             ID+="-"+To_Text(StreamID);
@@ -551,7 +559,7 @@ void File_MpegPs::Streams_Update()
         Streams[StreamID].Streams_Update();
 
     //For each private Streams
-    for (size_t StreamID=0; StreamID<0x100; StreamID++)
+    for (size_t StreamID=0; StreamID<Streams_Private1.size(); StreamID++)
             Streams_Private1[StreamID].Streams_Update();
 
     //For each extension Streams
@@ -574,8 +582,11 @@ void File_MpegPs::Streams_Finish()
 
     //For each private Streams
     StreamOrder_CountOfPrivateStreams_Temp=0;
-    for (size_t StreamID=0; StreamID<0x100; StreamID++)
+    for (size_t Pos=0; Pos<Streams_Private1.size(); Pos++)
+    {
+        const size_t StreamID=Pos?(Pos-1):private_stream_1_ID_Arib; //Content without sub-stream ID first
         Streams_Finish_PerStream(StreamID, Streams_Private1[StreamID], KindOfStream_Private);
+    }
 
     //For each extesnion Streams
     for (size_t StreamID=0; StreamID<0x100; StreamID++)
@@ -991,7 +1002,7 @@ void File_MpegPs::Synched_Init()
 
     //Default values
     Streams.resize(0x100);
-    Streams_Private1.resize(0x100);
+    Streams_Private1.resize(private_stream_1_ID_Arib+1);
     Streams_Extension.resize(0x100);
     Streams[0xBA].Searching_Payload=true;
 
@@ -1047,13 +1058,14 @@ void File_MpegPs::Read_Buffer_SegmentChange()
             for (size_t Pos=0; Pos<Streams[StreamID].Parsers.size(); Pos++)
                 if (Streams[StreamID].Parsers[Pos])
                     Streams[StreamID].Parsers[Pos]->Open_Buffer_SegmentChange();
-            for (size_t Pos=0; Pos<Streams_Private1[StreamID].Parsers.size(); Pos++)
-                if (Streams_Private1[StreamID].Parsers[Pos])
-                    Streams_Private1[StreamID].Parsers[Pos]->Open_Buffer_SegmentChange();
             for (size_t Pos=0; Pos<Streams_Extension[StreamID].Parsers.size(); Pos++)
                 if (Streams_Extension[StreamID].Parsers[Pos])
                     Streams_Extension[StreamID].Parsers[Pos]->Open_Buffer_SegmentChange();
         }
+    for (size_t StreamID=0; StreamID<Streams_Private1.size(); StreamID++)
+        for (size_t Pos=0; Pos<Streams_Private1[StreamID].Parsers.size(); Pos++)
+            if (Streams_Private1[StreamID].Parsers[Pos])
+                Streams_Private1[StreamID].Parsers[Pos]->Open_Buffer_SegmentChange();
 }
 #endif //MEDIAINFO_ADVANCED2
 
@@ -1073,9 +1085,10 @@ void File_MpegPs::Read_Buffer_Unsynched()
     {
         //End timestamp is out of date
         Streams[StreamID].Set_Unsynch_Frame_Count(Frame_Count_NotParsedIncluded, IsSub);
-        Streams_Private1[StreamID].Set_Unsynch_Frame_Count(Unsynch_Frame_Count,true);
         Streams_Extension[StreamID].Set_Unsynch_Frame_Count(Unsynch_Frame_Count,true);
     }
+    for (size_t StreamID=0; StreamID<Streams_Private1.size(); StreamID++)
+        Streams_Private1[StreamID].Set_Unsynch_Frame_Count(Unsynch_Frame_Count,true);
     #if MEDIAINFO_SEEK
         Unsynch_Frame_Count=(int64u)-1; //We do not use it
     #endif //MEDIAINFO_SEEK
@@ -2255,8 +2268,8 @@ void File_MpegPs::Header_Parse_PES_packet_MPEG2(int8u stream_id)
             Peek_B4(Code);
             if (Code==0x43434953) // "CCIS"
             {
-                if (!FromTS)
-                    private_stream_1_ID=0; //ARIB captions have no DVD-Video header
+                if (!FromTS || !IsSub)
+                    private_stream_1_ID=private_stream_1_ID_Arib;
                 if (Streams_Private1[private_stream_1_ID].Parsers.size()>1)
                 {
                     //Should not happen, this is only in case the previous packet was without CCIS
@@ -2274,7 +2287,7 @@ void File_MpegPs::Header_Parse_PES_packet_MPEG2(int8u stream_id)
                     Element_Code=stream_id; //Not yet set by the header parsing, used for the stream IDs of the events
                     Open_Buffer_Init(Streams_Private1[private_stream_1_ID].Parsers[0]);
                     Element_Code=Element_Code_Save;
-                    if (FromTS)
+                    if (FromTS && IsSub)
                         Streams_Private1[private_stream_1_ID].StreamRegistration_Count++; //Else registered with the data of the packet
                 }
 #if defined(MEDIAINFO_ARIBSTDB24B37_YES)
@@ -2433,18 +2446,6 @@ bool File_MpegPs::BookMark_Needed()
                 ToJump=Streams[StreamID].TimeStamp_End.DTS.File_Pos;
             Streams[StreamID].Searching_Payload=true;
         }
-        if (Streams_Private1[StreamID].TimeStamp_End.PTS.File_Pos!=(int64u)-1)
-        {
-            if (Streams_Private1[StreamID].TimeStamp_End.PTS.File_Pos<ToJump)
-                ToJump=Streams_Private1[StreamID].TimeStamp_End.PTS.File_Pos;
-            Streams_Private1[StreamID].Searching_Payload=true;
-        }
-        if (Streams_Private1[StreamID].TimeStamp_End.DTS.File_Pos!=(int64u)-1)
-        {
-            if (Streams_Private1[StreamID].TimeStamp_End.DTS.File_Pos<ToJump)
-                ToJump=Streams_Private1[StreamID].TimeStamp_End.DTS.File_Pos;
-            Streams_Private1[StreamID].Searching_Payload=true;
-        }
         if (Streams_Extension[StreamID].TimeStamp_End.PTS.File_Pos!=(int64u)-1)
         {
             if (Streams_Extension[StreamID].TimeStamp_End.PTS.File_Pos<ToJump)
@@ -2456,6 +2457,21 @@ bool File_MpegPs::BookMark_Needed()
             if (Streams_Extension[StreamID].TimeStamp_End.DTS.File_Pos<ToJump)
                 ToJump=Streams_Extension[StreamID].TimeStamp_End.DTS.File_Pos;
             Streams_Extension[StreamID].Searching_Payload=true;
+        }
+    }
+    for (size_t StreamID=0; StreamID<Streams_Private1.size(); StreamID++)
+    {
+        if (Streams_Private1[StreamID].TimeStamp_End.PTS.File_Pos!=(int64u)-1)
+        {
+            if (Streams_Private1[StreamID].TimeStamp_End.PTS.File_Pos<ToJump)
+                ToJump=Streams_Private1[StreamID].TimeStamp_End.PTS.File_Pos;
+            Streams_Private1[StreamID].Searching_Payload=true;
+        }
+        if (Streams_Private1[StreamID].TimeStamp_End.DTS.File_Pos!=(int64u)-1)
+        {
+            if (Streams_Private1[StreamID].TimeStamp_End.DTS.File_Pos<ToJump)
+                ToJump=Streams_Private1[StreamID].TimeStamp_End.DTS.File_Pos;
+            Streams_Private1[StreamID].Searching_Payload=true;
         }
     }
 
@@ -2811,7 +2827,7 @@ void File_MpegPs::private_stream_1()
 {
     Element_Name("private_stream_1");
 
-    if (!FromTS)
+    const auto Choose_ID=[&]()
     {
         //From PS, trying DVD system
         private_stream_1_ID=0;
@@ -2819,10 +2835,18 @@ void File_MpegPs::private_stream_1()
         if (!private_stream_1_Choose_DVD_ID())
         {
             Skip_XX(Element_Size-Element_Offset,                "Unknown");
-            return;
+            return false;
         }
-        Element_Info1C(private_stream_1_ID, To_Text(private_stream_1_ID, 16));
+        Element_Info1C(private_stream_1_ID && private_stream_1_ID!=private_stream_1_ID_Arib, To_Text(private_stream_1_ID, 16));
+        return true;
+    };
+    if (!FromTS)
+    {
+        if (!Choose_ID())
+            return;
     }
+    else if (!IsSub)
+        private_stream_1_ID=private_stream_1_IsArib()?private_stream_1_ID_Arib:0; //PES packets without pack header, other streams may follow
 
     if (!Streams_Private1[private_stream_1_ID].StreamRegistration_Count)
     {
@@ -2837,7 +2861,6 @@ void File_MpegPs::private_stream_1()
                 private_stream_2_Count=0;
                 extension_stream_Count=0;
                 SL_packetized_stream_Count=0;
-                private_stream_1_ID=0;
                 private_stream_1_Offset=0;
                 Streams_Private1[private_stream_1_ID].stream_type=FromTS_stream_type;
             }
@@ -2851,6 +2874,8 @@ void File_MpegPs::private_stream_1()
                 extension_stream_Count=(int8u)-1;
                 SL_packetized_stream_Count=(int8u)-1;
                 FromTS=false;
+                if (private_stream_1_HasID() && !Choose_ID())
+                    return;
             }
         }
 
@@ -2971,6 +2996,35 @@ void File_MpegPs::private_stream_1()
 }
 
 //---------------------------------------------------------------------------
+bool File_MpegPs::private_stream_1_IsArib()
+{
+    //ARIB STD-B24 captions, synchronized (0x80) or asynchronous (0x81), private_stream_id 0xFF then 4 reserved bits
+    return Element_Size>=4
+        && (CC2(Buffer+Buffer_Offset+(size_t)Element_Offset)&0xFEFF)==0x80FF
+        && (CC1(Buffer+Buffer_Offset+(size_t)Element_Offset+2)&0xF0)==0xF0;
+}
+
+//---------------------------------------------------------------------------
+bool File_MpegPs::private_stream_1_HasID()
+{
+    //Only what can not be confused with the middle of a frame
+    if (private_stream_1_IsArib())
+        return true;
+    if (Element_Size<4)
+        return false;
+    const int8u* Data=Buffer+Buffer_Offset+(size_t)Element_Offset;
+    if (Data[0]==0xFF)
+        return Data[1]==0x90 || (Data[1]&0xFE)==0xA0; //PS2-MPG
+    const size_t Next=CC2(Data+2);
+    if (Data[0]<0x80 || !Data[1] || 4+Next+4>Element_Size)
+        return false;
+    for (size_t Pos=2; Pos<=4; Pos++)
+        if (CC2(Data+Next+Pos)==0x0B77 || CC4(Data+Next+Pos)==0x7FFE8001)
+            return true; //DVD-Video header, pointing to an AC-3 or DTS frame
+    return false;
+}
+
+//---------------------------------------------------------------------------
 bool File_MpegPs::private_stream_1_Choose_DVD_ID()
 {
     private_stream_1_IsDvdVideo=false;
@@ -2982,9 +3036,11 @@ bool File_MpegPs::private_stream_1_Choose_DVD_ID()
     if (CC2(Buffer+Buffer_Offset+(size_t)Element_Offset)==0x0B77
      || CC4(Buffer+Buffer_Offset+(size_t)Element_Offset)==0x7FFE8001)
         return true; //AC-3 or DTS without DVD-Video header
-    if ((CC2(Buffer+Buffer_Offset+(size_t)Element_Offset)&0xFEFF)==0x80FF
-     && (CC1(Buffer+Buffer_Offset+(size_t)Element_Offset+2)&0xF0)==0xF0)
-        return true; //ARIB STD-B24 captions, synchronized (0x80) or asynchronous (0x81), private_stream_id 0xFF then 4 reserved bits
+    if (private_stream_1_IsArib())
+    {
+        private_stream_1_ID=private_stream_1_ID_Arib;
+        return true;
+    }
 
     //Parsing
     int8u  CodecID;
