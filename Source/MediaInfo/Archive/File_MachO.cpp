@@ -127,17 +127,36 @@ bool File_MachO::FileHeader_Begin() {
     }
 
     auto MagicValue = CC4(Buffer);
+    int64u Header_Size = 28;
     switch (MagicValue) {
     case 0xCEFAEDFE: // 32-bit Mach-O (little-endian)
-    case 0xCFFAEDFE: // 64-bit Mach-O (little-endian)
     case 0xFEEDFACE: // 32-bit Mach-O (big-endian)
+        break;
+    case 0xCFFAEDFE: // 64-bit Mach-O (little-endian)
     case 0xFEEDFACF: // 64-bit Mach-O (big-endian)
+        Header_Size = 32;
+        break;
     case 0xCAFEBABE: // 32-bit Universal fat binary
     case 0xCAFEBABF: // 64-bit Universal fat binary
+    {
+        if (Buffer_Size < 8) {
+            return false; //Must wait for more data
+        }
+        auto nfat_arch = CC4(Buffer + 4);
+        auto fat_arch_Size = MagicValue == 0xCAFEBABE ? 20 : 32;
+        if (!nfat_arch || nfat_arch > (File_Size - 8) / fat_arch_Size) {
+            Reject();
+            return false;
+        }
+        Header_Size = 8 + (int64u)nfat_arch * fat_arch_Size;
         break;
+    }
     default:
         Reject();
         return false;
+    }
+    if (Buffer_Size < Header_Size) {
+        return false; //Must wait for more data
     }
 
     DataMustAlwaysBeComplete = false;
@@ -225,17 +244,6 @@ void File_MachO::Data_Parse() {
             break;
         }
         Get_B4 (nfat_arch,                                      "nfat_arch");
-        if (Element_IsWaitingForMoreData()) {
-            return;
-        }
-        if (!nfat_arch || nfat_arch > (File_Size - 8) / (magic == 0xCAFEBABE ? 20 : 32)) {
-            Reject();
-            return;
-        }
-        if (Element_Size - Element_Offset < (int64u)nfat_arch * (magic == 0xCAFEBABE ? 20 : 32)) {
-            Element_WaitForMoreData();
-            return;
-        }
         Element_Begin1("nfat_arch_entries");
         for (int32u i = 0; i < nfat_arch; ++i) {
             Element_Begin1("arch");
