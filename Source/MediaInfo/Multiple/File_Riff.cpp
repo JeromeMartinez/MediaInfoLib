@@ -259,11 +259,6 @@ void File_Riff::Streams_Finish ()
     #if defined(MEDIAINFO_ADM_YES)
     if (Adm)
     {
-        if (Adm_chna)
-        {
-            Adm->chna_Move(Adm_chna);
-            delete Adm_chna; Adm_chna=NULL;
-        }
         bool HasAdm=Adm->audioFormatExtended_Count(); //Before Finish(), content is cleared after filling
         Finish(Adm);
         const auto BroadcastMetadata=Adm->BroadcastMetadata_Get();

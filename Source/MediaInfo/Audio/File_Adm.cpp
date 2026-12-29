@@ -47,6 +47,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <limits>
+#include <memory>
 using namespace ZenLib;
 using namespace std;
 #if (__cplusplus > 202002L || (defined(_MSC_VER) && _MSC_VER >= 1910 && _MSVC_LANG > 202002L)) && defined(__cpp_lib_constexpr_bitset)
@@ -2915,13 +2916,28 @@ public:
     {
         if (!Index || Index > 0x10000)
             return;
-        if (Items[item_audioTrack].Items.empty())
-            Items[item_audioTrack].Init(audioTrack_Attribute_Max, audioTrack_Element_Max);
-        while (Items[item_audioTrack].Items.size() < Index)
-            Items[item_audioTrack].New();
-        Item_Struct& Item = Items[item_audioTrack].Items[Index - 1];
-        Item.Elements[audioTrack_audioTrackUIDRef].push_back(TrackUID);
+        if (!chna_Tracks)
+            chna_Tracks = make_shared<vector<pair<int32u, string> > >();
+        else if (chna_Tracks.use_count() > 1)
+            chna_Tracks = make_shared<vector<pair<int32u, string> > >(*chna_Tracks);
+        chna_Tracks->emplace_back(Index, TrackUID);
     }
+    void chna_Apply()
+    {
+        if (!chna_Tracks)
+            return;
+        auto& Tracks = Items[item_audioTrack];
+        if (Tracks.Items.empty())
+            Tracks.Init(audioTrack_Attribute_Max, audioTrack_Element_Max);
+        for (const auto& Track : *chna_Tracks) {
+            while (Tracks.Items.size() < Track.first)
+                Tracks.New();
+            Tracks.Items[Track.first - 1].Elements[audioTrack_audioTrackUIDRef].push_back(Track.second);
+        }
+        chna_Tracks.reset();
+    }
+
+    shared_ptr<vector<pair<int32u, string> > > chna_Tracks; // Index and UID of chna_Add, in Items[item_audioTrack] only after chna_Apply because the list may be used by several instances and an index may be high
 
     map<int32u, pair<string, int32u> > chna_Streams; // Index of chna_Add, ID of the stream of the container and channel in this stream
 
@@ -5843,6 +5859,9 @@ void file_adm_private::clear()
         if (IsFromChna && i == item_audioTrack) {
             continue;
         }
+        if (i == item_transportTrackFormat && !Items[i].Items.empty()) {
+            chna_Tracks.reset();
+        }
         auto& Item = Items[i];
         Item.Items.clear();
     }
@@ -6602,7 +6621,7 @@ int file_adm_private::frameHeader()
             ELEMENT_M(changedIDs)
             ELEMENT_E(changedIDs, frameFormat)
         ELEMENT_e(frameFormat, frameHeader, frameFormat_Check(this))
-    ELEMENT_s(frameHeader, transportTrackFormat, if (Items[item_transportTrackFormat].Items.empty()) Items[item_audioTrack].Items.clear()) // Has priority over e.g. BW64 chna
+    ELEMENT_s(frameHeader, transportTrackFormat, if (Items[item_transportTrackFormat].Items.empty()) { Items[item_audioTrack].Items.clear(); chna_Tracks.reset(); }) // Has priority over e.g. BW64 chna
         ATTRIB_ID(transportTrackFormat, transportID)
         ATTRIBUTE(transportTrackFormat, transportName)
         ATTRIBUTE(transportTrackFormat, numTracks)
@@ -8120,6 +8139,7 @@ static void Ebu_Check(file_adm_private* File_Adm_Private, const ebu_profile_limi
 void File_Adm::Streams_Fill()
 {
     // chna mapping
+    File_Adm_Private->chna_Apply();
     auto& Transports = File_Adm_Private->Items[item_transportTrackFormat].Items;
     auto& Tracks = File_Adm_Private->Items[item_audioTrack].Items;
     if (Transports.empty() && !Tracks.empty()) {
@@ -9835,7 +9855,10 @@ void File_Adm::Read_Buffer_Continue()
 
     auto Result = File_Adm_Private->parse((void*)Buffer, Buffer_Size);
     if (!Status[IsAccepted]) {
-        for (const auto& Items : File_Adm_Private->Items) {
+        if (File_Adm_Private->chna_Tracks) {
+            Accept("ADM");
+        }
+        else for (const auto& Items : File_Adm_Private->Items) {
             if (!Items.Items.empty()) {
                 Accept("ADM");
                 break;
@@ -9884,6 +9907,7 @@ void* File_Adm::chna_Move()
 {
     if (!File_Adm_Private)
         return NULL;
+    File_Adm_Private->chna_Apply();
     return &File_Adm_Private->Items[item_audioTrack];
 }
 
@@ -9894,8 +9918,10 @@ void File_Adm::chna_Move(File_Adm* Adm)
     if (!File_Adm_Private)
         File_Adm_Private = new file_adm_private();
     File_Adm_Private->Items[item_audioTrack] = Adm->File_Adm_Private->Items[item_audioTrack];
+    File_Adm_Private->chna_Tracks = Adm->File_Adm_Private->chna_Tracks;
     File_Adm_Private->chna_Streams = std::move(Adm->File_Adm_Private->chna_Streams);
-    File_Adm_Private->OldLocale = std::move(Adm->File_Adm_Private->OldLocale);
+    if (!Adm->File_Adm_Private->OldLocale.empty())
+        File_Adm_Private->OldLocale = std::move(Adm->File_Adm_Private->OldLocale);
 }
 
 //***************************************************************************

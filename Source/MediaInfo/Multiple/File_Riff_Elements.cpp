@@ -3961,10 +3961,7 @@ void File_Riff::WAVE_axml()
     Adm=new File_Adm;
     Open_Buffer_Init(Adm);
     if (Adm_chna)
-    {
-        Adm->chna_Move(Adm_chna);
-        delete Adm_chna; Adm_chna=NULL;
-    }
+        Adm->chna_Move(Adm_chna); //Adm_chna is kept, another XML chunk may replace this one
     Adm->Container_Duration = Retrieve_Value(Stream_Audio, 0, Audio_Duration).To_float32()/1000;
     Adm->Container_TrackCount = Retrieve_Value(Stream_Audio, 0, Audio_Channel_s_).To_int32u();
     Adm->MuxingMode=(Element_Code==Elements::WAVE_bxml)?'b':'a';
@@ -4375,15 +4372,9 @@ void File_Riff::WAVE_chna()
 
     FILLING_BEGIN()
         if (Adm)
-        {
             Adm->chna_Move(Adm_Current);
-            delete Adm_Current; //Adm_Current=NULL
-        }
-        else
-        {
-            delete Adm_chna;
-            Adm_chna=Adm_Current;
-        }
+        delete Adm_chna;
+        Adm_chna=Adm_Current;
     FILLING_ELSE();
         delete Adm_Current;
     FILLING_END();
@@ -4690,10 +4681,7 @@ void File_Riff::WAVE_sxml()
                 Adm=new File_Adm;
                 Open_Buffer_Init(Adm);
                 if (Adm_chna)
-                {
                     Adm->chna_Move(Adm_chna);
-                    delete Adm_chna; Adm_chna=NULL;
-                }
                 Adm->Container_Duration=Retrieve_Value(Stream_Audio, 0, Audio_Duration).To_float32()/1000;
                 Adm->Container_TrackCount=Retrieve_Value(Stream_Audio, 0, Audio_Channel_s_).To_int32u();
                 Adm->MuxingMode="sxml";
