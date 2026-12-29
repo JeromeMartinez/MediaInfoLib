@@ -841,6 +841,7 @@ void File_AribStdB24B37::caption_statement() //caption_data()
             Event.Flags=0;
             Event.MuxingMode=MuxingMode;
             Event.Service=(int8u)Element_Code;
+            Event.StreamIDs[Event.StreamIDs_Size-1]=Event.Service;
             Event.Row_Max=0;
             Event.Column_Max=0;
             Event.Row_Values=NULL;

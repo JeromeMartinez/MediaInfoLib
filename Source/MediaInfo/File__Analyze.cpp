@@ -699,9 +699,10 @@ File__Analyze::File__Analyze ()
     //In
     #if MEDIAINFO_EVENTS
         StreamIDs_Size=1;
-        ParserIDs[0]=0x0;
-        StreamIDs[0]=0;
-        StreamIDs_Width[0]=0;
+        memset(ParserIDs, 0x00, sizeof(ParserIDs));
+        memset(StreamIDs, 0x00, sizeof(StreamIDs));
+        memset(StreamIDs_Width, 0x00, sizeof(StreamIDs_Width));
+        Element_Code=0; //Used as stream ID by the sub-parsers
     #endif //MEDIAINFO_EVENTS
     #if MEDIAINFO_DEMUX
         Demux_Level=1; //Frame
