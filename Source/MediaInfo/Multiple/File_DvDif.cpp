@@ -625,6 +625,7 @@ void File_DvDif::Streams_Fill()
 
     //Delay
     TimeCode_FirstFrame.SetFramesMax(system?24:29);
+    TimeCode_FirstFrame.Set1001fps(!system);
     if (FrameRate_Multiplicator>=2)
     {
         TimeCode_FirstFrame.SetFrames(TimeCode_FirstFrame.GetFrames()*2);
@@ -1565,7 +1566,7 @@ void File_DvDif::timecode()
                              SS,
                              (DSF_IsValid && FF!=45)?FF:0, //if all bits are set to 1, this is not a valid frame number
                              -1, //Unknown
-                             TimeCode::DropFrame(DropFrame).FPS1001(DropFrame));
+                             TimeCode::DropFrame(DropFrame));
             Element_Info1(TC.ToString());
             if (!TimeCode_FirstFrame.IsSet())
                 TimeCode_FirstFrame=TC;
