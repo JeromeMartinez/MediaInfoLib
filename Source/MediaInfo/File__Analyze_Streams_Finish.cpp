@@ -2566,7 +2566,21 @@ void File__Analyze::Streams_Finish_Global()
     if (!Config->File_IsReferenced_Get())
     {
         for (size_t StreamPos=0; StreamPos<Count_Get(Stream_Video); StreamPos++)
+        {
+            //Views packed in a frame: size of one view
+            const Variant Layout=Retrieve_Value(Stream_Video, StreamPos, Video_MultiView_Layout);
+            const bool IsSideBySide=Layout.Text_StartsWith("Side by Side");
+            const bool IsTopBottom=Layout.Text_StartsWith("Top-Bottom");
+            const auto Width=Retrieve_Value(Stream_Video, StreamPos, Video_Width).To_int64u();
+            const auto Height=Retrieve_Value(Stream_Video, StreamPos, Video_Height).To_int64u();
+            if ((IsSideBySide || IsTopBottom) && Width && Height && Retrieve_IsEmpty(Stream_Video, StreamPos, Video_MultiView_Width))
+            {
+                Fill(Stream_Video, StreamPos, Video_MultiView_Width, IsSideBySide?(Width/2):Width, 10, true);
+                Fill(Stream_Video, StreamPos, Video_MultiView_Height, IsTopBottom?(Height/2):Height, 10, true);
+            }
+
             Streams_Finish_Rotation(Stream_Video, StreamPos);
+        }
         for (size_t StreamPos=0; StreamPos<Count_Get(Stream_Image); StreamPos++)
             Streams_Finish_Rotation(Stream_Image, StreamPos);
     }
@@ -2973,7 +2987,7 @@ void File__Analyze::Streams_Finish_Rotation(stream_t StreamKind, size_t StreamPo
         size_t Height_Original;
         size_t Width_Offset;
         size_t Height_Offset;
-        size_t Swapped[4][2]; // Other width and height pairs
+        size_t Swapped[5][2]; // Other width and height pairs
         size_t Inverted[7]; // Pixel aspect ratios first, a missing display aspect ratio is computed from them
     };
     static const rotation_fields Fields_Video=
@@ -2984,6 +2998,7 @@ void File__Analyze::Streams_Finish_Rotation(stream_t StreamKind, size_t StreamPo
             {Video_Stored_Width, Video_Stored_Height},
             {Video_Sampled_Width, Video_Sampled_Height},
             {Video_Active_Width, Video_Active_Height},
+            {Video_MultiView_Width, Video_MultiView_Height},
         },
         {
             Video_PixelAspectRatio, Video_PixelAspectRatio_Original, Video_PixelAspectRatio_CleanAperture,
@@ -2995,6 +3010,7 @@ void File__Analyze::Streams_Finish_Rotation(stream_t StreamKind, size_t StreamPo
         Image_Rotation, Image_Width, Image_Height, Image_Width_Original, Image_Height_Original, Image_Width_Offset, Image_Height_Offset,
         {
             {Image_Active_Width, Image_Active_Height},
+            {NoField, NoField},
             {NoField, NoField},
             {NoField, NoField},
             {NoField, NoField},

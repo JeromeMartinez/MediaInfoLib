@@ -31,6 +31,10 @@ Format_AdditionalFeatures;;;N YTY;;;Features from the format that are required t
 MultiView_BaseProfile;;;Y YTY;;;Profile of the base stream for Multiview Video Coding
 MultiView_Count;;;Y YTY;;;View count for Multiview Video Coding
 MultiView_Layout;;;Y YTY;;;How views are muxed in the container for Multiview Video Coding
+MultiView_Width;; pixel;N YIY;;;Width of one view, if several views are packed side by side or top-bottom in a frame
+MultiView_Width/String;;;Y NT;;;Width of one view, if several views are packed side by side or top-bottom in a frame, in pixels, presented in SI unit digit spacing style, with measurement (e.g. 960 pixels)
+MultiView_Height;; pixel;N YIY;;;Height of one view, if several views are packed side by side or top-bottom in a frame
+MultiView_Height/String;;;Y NT;;;Height of one view, if several views are packed side by side or top-bottom in a frame, in pixels, presented in SI unit digit spacing style, with measurement (e.g. 1 080 pixels)
 HDR_Format;;;N YTY;;;High Dynamic Range Format used
 HDR_Format/String;;;Y NT;;;HDR Format used, along with version, profile, level, layers, settings, and compatibility information
 HDR_Format_Commercial;;;N YT;;;Commercial name used by vendor for these HDR settings or HDR Format field if there is no difference

@@ -1053,6 +1053,8 @@ MSDI;MSDI
 MultipleStream;Multiple-stream
 MusicBy;Music by
 MultiView_Count;Count of views
+MultiView_Height;Height of a view
+MultiView_Width;Width of a view
 MuxingMode;Muxing mode
 MuxingMode_MoreInfo;Muxing mode, more info
 MuxingMode_PackedBitstream;Packed bitstream
