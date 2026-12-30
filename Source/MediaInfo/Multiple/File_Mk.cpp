@@ -1006,6 +1006,7 @@ void File_Mk::Streams_Finish()
             Temp->second.StreamKind=StreamKind_Last;
             Temp->second.StreamPos=StreamPos_Last;
         }
+        Variant Encoded_Library_Tag;
         float64 FrameRate_FromTags = 0.0;
         bool HasStats=false;
         size_t Track_StreamCount=1; //Several streams in the track, e.g. programs
@@ -1271,6 +1272,7 @@ void File_Mk::Streams_Finish()
                     if (Tag->first!="BPS" && (Tag->first!="Language" || Retrieve_IsEmpty(StreamKind_Last, StreamPos_Last, "Language"))) // Prioritize Tracks block over tags
                         Fill(StreamKind_Last, StreamPos_Last, Tag->first.c_str(), Tag->second);
                 }
+                Encoded_Library_Tag=Retrieve_Value(StreamKind_Last, StreamPos_Last, "Encoded_Library");
             }
         }
 
@@ -1752,9 +1754,11 @@ void File_Mk::Streams_Finish()
         if (Temp->second.FrameRate!=0 && Retrieve_IsEmpty(Stream_Video, StreamPos_Last, Video_FrameRate))
             Fill(Stream_Video, StreamPos_Last, Video_FrameRate, Temp->second.FrameRate, 3);
 
-        //Flags, for each stream of the track
+        //Flags and encoder tag, for each stream of the track
         for (size_t StreamPos=StreamPos_Last; StreamPos<StreamPos_Last+Track_StreamCount; StreamPos++)
         {
+            if (Encoded_Library_Tag!=Retrieve_Value(StreamKind_Last, StreamPos, "Encoded_Library"))
+                Fill(StreamKind_Last, StreamPos, "Encoded_Library_Tag", Encoded_Library_Tag); //The library of the stream has the priority
             Fill(StreamKind_Last, StreamPos, "Default", Temp->second.ServiceKind[Service_Default]?"Yes":"No");
             Fill(StreamKind_Last, StreamPos, "Forced", Temp->second.ServiceKind[Service_Forced]?"Yes":"No");
             if (Temp->second.ServiceKind[Service_Disabled])

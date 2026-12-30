@@ -401,6 +401,7 @@ Encoded_Date;Encoded date
 Encoded_Hardware;Writing hardware
 Encoded_Library;Writing library
 Encoded_Library_Settings;Encoding settings
+Encoded_Library_Tag;Writing library (tag)
 Encoded_OperatingSystem;Writing operating system
 Encoded_Original;Original support
 EncodedBy;Encoded by

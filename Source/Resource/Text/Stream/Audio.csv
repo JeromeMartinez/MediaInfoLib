@@ -261,6 +261,7 @@ Encoded_Library_CompanyName;;;N YTY;;;Name of the encoding software company;;Tec
 Encoded_Library_Name;;;N YTY;;;Name of the encoding software;;Technical
 Encoded_Library_Version;;;N YTY;;;Version of the encoding software;;Technical
 Encoded_Library_Date;;;N YTY;;;Release date of the encoding software, in UTC;;Technical
+Encoded_Library_Tag;;;Y YTY;;;Software used to create the file, from the container tags, if different from the one in the stream (e.g. Lavc62.11.100 libx265);;Technical
 Encoded_Library_Settings;;;Y YTY;;;Parameters used by the encoding software;;Technical
 Encoded_OperatingSystem;;;N YTY;;;Operating System of the encoding software;;Technical
 Language;;;N YTY;;;Language, formatted as 2-letter ISO 639-1 if exists, else 3-letter ISO 639-2, and with optional ISO 3166-1 country separated by a dash if available (e.g. en, en-US, en-CN)
