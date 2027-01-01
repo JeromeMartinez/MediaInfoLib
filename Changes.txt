@@ -3,6 +3,8 @@ No break in binary compatibily (no crash), but some details.
 
 26.12 --> 27.01
 ---------------
+- APE tags: ReplayGain of the album is in Album_ReplayGain_Gain and Album_ReplayGain_Peak
+- MXF: ASC CDL values have 3 decimals instead of 1
 - Dirac: VC-2 streams have "Dirac" as Format instead of "VC-2", as before 26.12
 
 26.10 --> 26.12
