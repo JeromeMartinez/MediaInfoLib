@@ -5809,8 +5809,10 @@ void File__Analyze::Streams_Finish_HumanReadable_PerStream(stream_t StreamKind, 
         Fill(StreamKind, StreamPos, "Encoded_Library/String", File__Analyze_Encoded_Library_String(CompanyName, Name, Version, Date, Encoded_Library), true);
     }
 
-    //MasteringDisplay_Luminance
-    if ((StreamKind==Stream_Video && (Parameter==Video_MasteringDisplay_Luminance || Parameter==Video_MasteringDisplay_Luminance_Original))
+    //Decimal numbers without measure in the table
+    if ((StreamKind==Stream_General && Parameter==General_Album_ReplayGain_Peak)
+     || (StreamKind==Stream_Video && (Parameter==Video_Bits__Pixel_Frame_ || Parameter==Video_MasteringDisplay_Luminance || Parameter==Video_MasteringDisplay_Luminance_Original))
+     || (StreamKind==Stream_Audio && (Parameter==Audio_Compression_Ratio || Parameter==Audio_ReplayGain_Peak))
      || (StreamKind==Stream_Image && (Parameter==Image_MasteringDisplay_Luminance || Parameter==Image_MasteringDisplay_Luminance_Original)))
     {
         Fill(StreamKind, StreamPos, Parameter+1, MediaInfoLib::Config.Language_Get_Decimal(Value), true);

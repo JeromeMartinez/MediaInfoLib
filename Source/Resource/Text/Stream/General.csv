@@ -163,7 +163,8 @@ FooterSize;;;N YIY;;;Footer field size, in bytes
 IsStreamable;;;N YTY;;;Set if this file is streamable or not (Yes, No)
 Album_ReplayGain_Gain;; dB;N YTY;;;The gain to apply to reach 89dB SPL on playback
 Album_ReplayGain_Gain/String;;;Y NT;;;The gain to apply to reach 89dB SPL on playback
-Album_ReplayGain_Peak;;;Y YTY;;;The maximum absolute peak value of the item
+Album_ReplayGain_Peak;;;N YTY;;;The maximum absolute peak value of the item
+Album_ReplayGain_Peak/String;;;Y NTN;;;The maximum absolute peak value of the item, with the decimal separator of the language
 Encryption;;;Y YT;;;Encryption
 Encryption_Format;;;N YTY;;;Encryption format
 Encryption_Length;;;N YTY;;;Encryption length (128, 192 or 256 bits)
