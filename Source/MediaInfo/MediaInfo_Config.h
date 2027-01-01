@@ -298,6 +298,7 @@ public :
           std::string Iso639_2_Get (const std::string &Value);
           std::string Iso639_Find (const std::string &Value);
           std::string Iso639_Translate (const std::string &Value, bool InLanguage=true); //In English if not InLanguage
+          std::string Language_Name_Get (const std::vector<std::string> &Code, bool InLanguage=true); //E.g. "French (CA)" from "fr" and "CA", in English if not InLanguage
 
     const std::string &Info_Get (stream_t KindOfStream, const std::string &Value, info_t KindOfInfo=Info_Text);
     const std::string &Info_Get (stream_t KindOfStream, size_t Pos, info_t KindOfInfo=Info_Text);

@@ -27,27 +27,33 @@ Video_Format_List;;;N NT;;;Video codecs found in this file, separated by forward
 Video_Format_WithHint_List;;;N NT;;;Video codecs found in this file, separated by forward slash ("/") and including common alternative codec names
 Video_Codec_List;;;N NT;;;Deprecated, do not use in new projects
 Video_Language_List;;;N NT;;;List of video stream languages in this file separated by forward slash ("/")
+Video_Language_List/String;;;N NTN;;;List of video stream languages in this file separated by forward slash ("/"), translated
 Audio_Format_List;;;N NT;;;Audio codecs found in this file, separated by forward slash ("/")
 Audio_Format_WithHint_List;;;N NT;;;Audio codecs found in this file, separated by forward slash ("/") and including common alternative codec names
 Audio_Codec_List;;;N NT;;;Deprecated, do not use in new projects
 Audio_Language_List;;;N NT;;;List of audio stream languages in this file separated by forward slash ("/")
+Audio_Language_List/String;;;N NTN;;;List of audio stream languages in this file separated by forward slash ("/"), translated
 Audio_Channels_Total;;;N NI;;;Total count of channels in all audio streams
 Text_Format_List;;;N NT;;;Text codecs found in this file, separated by forward slash ("/")
 Text_Format_WithHint_List;;;N NT;;;Text codecs found in this file, separated by forward slash ("/") and including common alternative codec names
 Text_Codec_List;;;N NT;;;Deprecated, do not use in new projects
 Text_Language_List;;;N NT;;;List of text stream languages in this file separated by forward slash ("/")
+Text_Language_List/String;;;N NTN;;;List of text stream languages in this file separated by forward slash ("/"), translated
 Other_Format_List;;;N NT;;;Other data formats found in this file, separated by forward slash ("/")
 Other_Format_WithHint_List;;;N NT;;;Other data formats found in this file, separated by forward slash ("/") and including common alternative codec names
 Other_Codec_List;;;N NT;;;Deprecated, do not use in new projects
 Other_Language_List;;;N NT;;;List of other stream languages (typically Chapters) in this file separated by forward slash ("/")
+Other_Language_List/String;;;N NTN;;;List of other stream languages (typically Chapters) in this file separated by forward slash ("/"), translated
 Image_Format_List;;;N NT;;;Image codecs found in this file, separated by forward slash ("/")
 Image_Format_WithHint_List;;;N NT;;;Image codecs found in this file, separated by forward slash ("/") and including common alternative codec names
 Image_Codec_List;;;N NT;;;Deprecated, do not use in new projects
 Image_Language_List;;;N NT;;;List of image stream languages in this file separated by forward slash ("/")
+Image_Language_List/String;;;N NTN;;;List of image stream languages in this file separated by forward slash ("/"), translated
 Menu_Format_List;;;N NT;;;Menu formats found in this file, separated by forward slash ("/")
 Menu_Format_WithHint_List;;;N NT;;;Menu formats found in this file, separated by forward slash ("/") and including common alternative codec names
 Menu_Codec_List;;;N NT;;;Deprecated, do not use in new projects
 Menu_Language_List;;;N NT;;;List of menu stream languages in this file separated by forward slash ("/")
+Menu_Language_List/String;;;N NTN;;;List of menu stream languages in this file separated by forward slash ("/"), translated
 CompleteName;;;Y YT;;;Full path for this file (Folder+Name+Extension)
 FolderName;;;N NT;;;Folder name for this file
 FileNameExtension;;;N NT;;;File name and extension

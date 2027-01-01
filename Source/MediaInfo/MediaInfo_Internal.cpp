@@ -2222,6 +2222,18 @@ String MediaInfo_Internal::Get(stream_t StreamKind, size_t StreamPos, size_t Par
 }
 
 //---------------------------------------------------------------------------
+#if MEDIAINFO_ADVANCED
+// Names in English of the languages of a stream, e.g. "French (CA) / English" from "fr-CA / en"
+static string Language_Names(const string& Languages)
+{
+    auto List=Text_Split(Languages);
+    for (auto& Item : List)
+        Item=MediaInfoLib::Config.Language_Name_Get(Text_Split(Item, '-'), false);
+    return Text_Join(List);
+}
+#endif //MEDIAINFO_ADVANCED
+
+//---------------------------------------------------------------------------
 Variant MediaInfo_Internal::Retrieve(stream_t StreamKind, size_t StreamPos, size_t Parameter, info_t KindOfInfo)
 {
     #if MEDIAINFO_ADVANCED
@@ -2308,17 +2320,25 @@ Variant MediaInfo_Internal::Retrieve(stream_t StreamKind, size_t StreamPos, size
             case General_Image_Language_List:
             case General_Other_Language_List:
             case General_Menu_Language_List:
+            case General_Video_Language_List_String:
+            case General_Audio_Language_List_String:
+            case General_Text_Language_List_String:
+            case General_Image_Language_List_String:
+            case General_Other_Language_List_String:
+            case General_Menu_Language_List_String:
                 {
                 const string ParameterName=Retrieve(Stream_General, 0, Parameter, Info_Name).To_UTF8();
-                stream_t StreamKind2=Text2StreamT(ParameterName, 14);
-                size_t Parameter2=File__Analyze::Fill_Parameter(StreamKind2, Generic_Language)+1;
+                const bool InLanguage=ParameterName.find("/String")!=string::npos;
+                stream_t StreamKind2=Text2StreamT(ParameterName, InLanguage?21:14);
+                size_t Parameter2=File__Analyze::Fill_Parameter(StreamKind2, Generic_Language);
                 string Temp;
                 size_t Count=Count_Get(StreamKind2);
                 for (size_t i=0; i<Count; i++)
                 {
                     if (i)
                         Temp+=" / ";
-                    Temp+=Retrieve(StreamKind2, i, Parameter2, Info_Text).To_UTF8();
+                    const string Language=Retrieve(StreamKind2, i, InLanguage?(Parameter2+1):Parameter2, Info_Text).To_UTF8();
+                    Temp+=InLanguage?Language:Language_Names(Language);
                 }
                 return (Temp.size()>(Count-1)*3)?Variant(Temp):Variant();
                 }

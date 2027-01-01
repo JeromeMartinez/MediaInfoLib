@@ -3521,6 +3521,48 @@ std::string MediaInfo_Config::Iso639_Translate (const std::string &Value, bool I
 }
 
 //---------------------------------------------------------------------------
+std::string MediaInfo_Config::Language_Name_Get (const std::vector<std::string> &Code, bool InLanguage)
+{
+    const auto Translate=[&](const std::string& Value)
+    {
+        const std::string Translated=InLanguage?Language_Get("Language_"+Value):Language_Get_Default("Language_"+Value);
+        return Translated.compare(0, 9, "Language_")?Translated:std::string(); //Empty if no translation found
+    };
+
+    if (Code.empty())
+        return std::string();
+    const std::string Value=Text_Join(Code, "-");
+    std::string Name;
+    if (Code.size()==2)
+        Name=Translate(Value); //Testing in case the language file has the complex form
+    if (!Name.empty())
+        return Name;
+    for (const auto C : Value)
+        if (((unsigned char)C>=0x80 || !isalnum((unsigned char)C)) && C!='-')
+            return Value; //Not a code
+    Name=Translate(Code[0]);
+    if (Name.empty())
+        Name=Code[0]; //No translation found
+    if (Code.size()==2)
+    {
+        const std::string& Country=Code[1];
+        Name+=" (";
+        if (Country.size()==2 && Country[0]>='a' && Country[0]<='z' && Country[1]>='a' && Country[1]<='z')
+            Name+=Text_UpperCase(Country); //Fix some files with countries in lowercase
+        else
+            Name+=Country;
+        Name+=')';
+    }
+    else
+        for (size_t Pos=1; Pos<Code.size(); Pos++)
+        {
+            Name+='-'; //As the original string
+            Name+=Code[Pos];
+        }
+    return Name;
+}
+
+//---------------------------------------------------------------------------
 void MediaInfo_Config::Language_Set_Internal(stream_t KindOfStream)
 {
     //Loading codec table if not yet done

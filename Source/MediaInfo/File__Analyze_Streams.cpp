@@ -4857,46 +4857,7 @@ void File__Analyze::Fill_After (stream_t StreamKind, size_t StreamPos, size_t Pa
                 {
                     if (Languages[Pos].size()>=1)
                     {
-                        string Language_Translated;
-                        if (Languages[Pos].size()==2)
-                            Language_Translated=MediaInfoLib::Config.Language_Get("Language_"+Text_Join(Languages[Pos], "-")); //Testing in case the langauge file has the complex form
-                        if (Language_Translated.find("Language_")==0)
-                            Language_Translated.clear(); //No translation found
-                        if (Language_Translated.empty())
-                        {
-                            const auto Language=Text_Join(Languages[Pos], "-");
-                            for (const auto C : Language)
-                                if (((unsigned char)C>=0x80 || !isalnum((unsigned char)C)) && C!='-')
-                                {
-                                    Language_Translated=Language;
-                                    break;
-                                }
-                        }
-                        if (Language_Translated.empty())
-                        {
-                        Language_Translated=MediaInfoLib::Config.Language_Get("Language_"+Languages[Pos][0]);
-                        if (Language_Translated.find("Language_")==0)
-                            Language_Translated=Languages[Pos][0]; //No translation found
-                        if (Languages[Pos].size()>=2)
-                        {
-                            if (Languages[Pos].size()==2)
-                            {
-                                Language_Translated+=" (";
-                                if (Languages[Pos][1].size()==2 && Languages[Pos][1][0]>='a' && Languages[Pos][1][0]<='z' && Languages[Pos][1][1]>='a' && Languages[Pos][1][1]<='z')
-                                    Language_Translated+=Text_UpperCase(Languages[Pos][1]); //Fix some files with countries in lowercase
-                                else
-                                    Language_Translated+=Languages[Pos][1];
-                                Language_Translated+=")";
-                            }
-                            else
-                                for (size_t Pos2=1; Pos2<Languages[Pos].size(); Pos2++)
-                                {
-                                    Language_Translated+='-'; //As the original string
-                                    Language_Translated+=Languages[Pos][Pos2];
-                                }
-                        }
-                        }
-                        Language1.push_back(Language_Translated);
+                        Language1.push_back(MediaInfoLib::Config.Language_Name_Get(Languages[Pos]));
                         if (Languages[Pos][0].size()==2)
                         {
                             Language2.push_back(Languages[Pos][0]);

@@ -535,6 +535,8 @@ void EnglishTexts()
     Equal("texts from the English ones", Utf8(Config.Language_Get_FromDefault("Type_", "Cover / Cover (back) / Unknown")), __T("Cover / LOCAL (back) / Unknown"));
     Equal("name of a language in the language", Utf8(Config.Iso639_Translate("fr")), __T("LOCAL (fr)"));
     Equal("name of a language in English", Utf8(Config.Iso639_Translate("fr", false)), __T("French"));
+    Equal("name of a language with its country in the language", Utf8(Config.Language_Name_Get(std::vector<std::string>{"fr", "ca"})), __T("LOCAL (fr) (CA)"));
+    Equal("name of a language with its country in English", Utf8(Config.Language_Name_Get(std::vector<std::string>{"fr", "CA"}, false)), __T("French (CA)"));
 }
 
 void OtherLanguages(const std::string& Directory)
@@ -733,6 +735,13 @@ std::vector<int8u> Wave()
     return Bytes;
 }
 
+// Subtitles in Canadian French
+std::vector<int8u> Ttml()
+{
+    const std::string Text="<tt xmlns=\"http://www.w3.org/ns/ttml\" xml:lang=\"fr-CA\"><body><div><p begin=\"00:00:01.000\" end=\"00:00:02.500\">Text</p></div></body></tt>";
+    return std::vector<int8u>(Text.begin(), Text.end());
+}
+
 void Open(MediaInfo& Info, const std::vector<int8u>& Bytes)
 {
     Info.Open_Buffer_Init(Bytes.size());
@@ -761,19 +770,22 @@ std::map<Ztring, Ztring> RawFields(const std::vector<int8u>& Bytes)
 void RawFieldsPerLanguage(const std::string& Directory)
 {
     static const char* Locales[]={"ar", "cs", "fr", "ja", "ru", "zh-CN"};
-    const std::vector<int8u> Bytes=Wave();
-    Load(__T(""));
-    const std::map<Ztring, Ztring> English=RawFields(Bytes);
-    Check("fields without /String", English.size()>50);
-    for (size_t I=0; I<sizeof(Locales)/sizeof(*Locales); ++I)
+    const std::vector<int8u> Files[]={Wave(), Ttml()};
+    for (size_t File=0; File<sizeof(Files)/sizeof(*Files); ++File)
     {
-        Load(With(Catalog(Directory, Locales[I]), __T(" star.other;{count} LOCAL")));
-        const std::map<Ztring, Ztring> Fields=RawFields(Bytes);
-        Check("same fields without /String whatever is the language", Fields.size()==English.size());
-        for (std::map<Ztring, Ztring>::const_iterator Field=Fields.begin(); Field!=Fields.end(); ++Field)
+        Load(__T(""));
+        const std::map<Ztring, Ztring> English=RawFields(Files[File]);
+        Check("fields without /String", English.size()>20);
+        for (size_t I=0; I<sizeof(Locales)/sizeof(*Locales); ++I)
         {
-            const std::map<Ztring, Ztring>::const_iterator Expected=English.find(Field->first);
-            Equal((std::string("field without /String in ")+Locales[I]+": "+Field->first.To_UTF8()).c_str(), Field->second, Expected==English.end()?Ztring():Expected->second);
+            Load(With(Catalog(Directory, Locales[I]), __T(" star.other;{count} LOCAL")));
+            const std::map<Ztring, Ztring> Fields=RawFields(Files[File]);
+            Check("same fields without /String whatever is the language", Fields.size()==English.size());
+            for (std::map<Ztring, Ztring>::const_iterator Field=Fields.begin(); Field!=Fields.end(); ++Field)
+            {
+                const std::map<Ztring, Ztring>::const_iterator Expected=English.find(Field->first);
+                Equal((std::string("field without /String in ")+Locales[I]+": "+Field->first.To_UTF8()).c_str(), Field->second, Expected==English.end()?Ztring():Expected->second);
+            }
         }
     }
     Load(__T(""));
@@ -808,6 +820,11 @@ void MediaIntegration(const Ztring& Cs)
     Info.Option(__T("Inform"), __T("XML"));
     Equal("XML is unchanged by language switch", Info.Inform(), XmlCs);
     Info.Close();
+    Load(With(Cs, __T("Language_fr;LOCAL (fr)")));
+    Open(Info, Ttml());
+    Equal("TTML raw list of languages", Info.Get(Stream_General, 0, __T("Text_Language_List")), __T("French (CA)"));
+    Equal("TTML list of languages in the language", Info.Get(Stream_General, 0, __T("Text_Language_List/String")), __T("LOCAL (fr) (CA)"));
+    Load(__T(""));
 }
 }
 

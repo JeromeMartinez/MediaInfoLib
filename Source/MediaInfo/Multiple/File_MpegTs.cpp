@@ -593,7 +593,7 @@ void File_MpegTs::Streams_Update_Programs()
                             StreamPoss+=" / ";
                             elementary_PIDs+=(Sub_Count>1?Retrieve_Value(Sub_Kind, Sub_Pos, General_ID).To_UTF8():To_Text(elementary_PID))+" / ";
                             string Language=Retrieve_Value(Sub_Kind, Sub_Pos, "Language/String").To_UTF8();
-                            Languages+=Language+" / ";
+                            Languages+=Retrieve_Value(Sub_Kind, Sub_Pos, "Language").To_UTF8()+" / ";
                             string List_String=Sub_Count>1?Retrieve_Value(Sub_Kind, Sub_Pos, General_ID_String).To_UTF8():Decimal_Hexa(elementary_PID);
                             List_String+=" (";
                             List_String+=Format;
