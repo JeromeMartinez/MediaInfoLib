@@ -5778,6 +5778,8 @@ void File__Analyze::Streams_Finish_HumanReadable_PerStream(stream_t StreamKind, 
 
         const string Translated=Text_Join(List);
         Fill(StreamKind, StreamPos, StreamKind==Stream_General?"OverallBitRate_Mode/String":"BitRate_Mode/String", Translated.compare(0, 13, "BitRate_Mode_")?Translated:Value);
+        if (StreamKind==Stream_Image)
+            Fill_SetOptions(StreamKind, StreamPos, "BitRate_Mode/String", "Y NTN"); //Not in the table
     }
 
     //Encoded_Application
