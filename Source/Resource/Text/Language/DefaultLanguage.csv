@@ -193,9 +193,9 @@ AlternateGroup;Alternate group
 AnchorTarget;Anchor target
 Archival_Location;Archival location
 Arranger;Arranger
-ArtDirector;ArtDirector
+ArtDirector;Art director
 AspectRatio;Aspect ratio
-AssistantDirector;AssistantDirector
+AssistantDirector;Assistant director
 AssociatedVideo_FrameRate;Associated video frame rate
 at;at
 At least one file;(You must at least open one file)
@@ -218,7 +218,7 @@ Author;Author
 Back4ToBack2;Four backs to two backs
 Balance_FrontBackListener;Front/back listener balance
 Balance_FrontBackOverheadFloor;Front/back overhead/floor balance
-BarCode;BarCode
+BarCode;Bar code
 BaseLayer_ColorRange;Base layer color range
 Basic;Basic
 Basic_Note;Note : for more information about this file, you must select a different view (Sheet, Tree...)
@@ -325,7 +325,7 @@ ContactTelephoneNumber;Contact Telephone Number
 Container and general information;Container and general information
 Content;Content
 Content_Type;Content type
-ContentType;ContentType
+ContentType;Content type
 CoProducer;Coproducer
 Copyright;Copyright
 CopyrightYear;Copyright Year
@@ -1122,11 +1122,11 @@ PictureRatio;Picture Ratio
 PixelAspectRatio;Pixel aspect ratio
 PixelAspectRatio_CleanAperture;Clean aperture pixel aspect ratio
 PixelAspectRatio_Original;Original pixel aspect ratio
-PlayCounter;PlayCounter
+PlayCounter;Play counter
 Played_Count;Times played
 Played_First_Date;First played
 Played_Last_Date;Last played
-PlayTime;PlayTime
+PlayTime;Play time
 PodcastCategory;Podcast category
 PortableHeadphones;Portable headphones
 PortableSpeakers;Portable speakers
@@ -1247,7 +1247,7 @@ StreamSize_Encoded;Encoded stream size
 StreamSize_Proportion;Proportion of this stream
 Subject;Subject
 Substream;Substream
-SubTrack;SubTrack
+SubTrack;Subtrack
 SubtstreamIdChannel;Substream start ID & channel index
 Summary;Summary
 Supported formats;Supported formats
