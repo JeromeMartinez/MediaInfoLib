@@ -259,7 +259,8 @@ ThanksTo;;;Y YTY;;;A very general metadata tag for everyone else that wants to b
 Publisher;;;Y YTY;;;Name of the organization publishing the media (i.e. the record label);;Entity
 Publisher/URL;;;Y YTY;;;Publisher's official webpage;;Entity
 Label;;;Y YTY;;;Brand or trademark associated with the marketing of music recordings and music videos;;Entity
-Genre;;;Y YTY;;;Main genre of the media (e.g. classical, ambient-house, synthpop, sci-fi, drama, etc.);;Classification
+Genre;;;N YTY;;;Main genre of the media (e.g. classical, ambient-house, synthpop, sci-fi, drama, etc.);;Classification
+Genre/String;;;Y NTN;;;Main genre of the media (e.g. classical, ambient-house, synthpop, sci-fi, drama, etc.), in the language;;Classification
 PodcastCategory;;;Y YTY;;;Podcast category;;Classification
 Mood;;;Y YTY;;;Intended to reflect the mood of the item with a few keywords (e.g. Romantic, Sad, Uplifting, etc.);;Classification
 ContentType;;;Y YTY;;;The type or genre of the content (e.g. Documentary, Feature Film, Cartoon, Music Video, Music, Sound FX, etc.);;Classification
@@ -347,12 +348,14 @@ Country;;;Y YTY;;;Country information of the content;;Legal
 TimeZone;;;Y YTY;;;Time zone information of the content;;Legal
 Cover;;;Y YTY;;;Is there a cover? Result will be "Yes" if present, empty if not;;Info
 Cover_Description;;;Y YTY;;;Short description of cover image file (e.g. Earth in space);;Info
-Cover_Type;;;Y YTY;;;Cover type (e.g. "Cover (front)");;Info
+Cover_Type;;;N YTY;;;Cover type (e.g. "Cover (front)");;Info
+Cover_Type/String;;;Y NTN;;;Cover type, in the language;;Info
 Cover_Mime;;;Y YTY;;;MIME type of cover file (e.g. image/png);;Info
 Cover_Data;;;N YTY;;;Cover, in binary format, encoded as Base64;;Info
 Lyrics;;;Y YTY;;;Text of a song;;Info
 Comment;;;Y YTY;;;Any comment related to the content;;Personal
-Rating;;;Y YTY;;;A numeric value defining how much a person likes the song/movie, 1 to 5 (e.g. 2, 5.0);;Personal
+Rating;;;N YTY;;;A numeric value defining how much a person likes the song/movie, 1 to 5 (e.g. 2, 5.0);;Personal
+Rating/String;;;Y NTN;;;A numeric value defining how much a person likes the song/movie, 1 to 5 (e.g. 2, 5.0), in the language;;Personal
 Added_Date;;;Y YTY;;;Date/year the item was added to the owners collection;;Personal
 Played_First_Date;;;Y YTY;;;Date the owner first played an item;;Personal
 Played_Last_Date;;;Y YTY;;;Date the owner last played an item;;Personal

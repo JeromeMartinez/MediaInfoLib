@@ -467,7 +467,7 @@ void File_VorbisCom::Data_Parse()
             else if (!Cover.second.Link.empty())
             {
                 auto Type_String = "Type_" + Cover.second.Type;
-                auto Type_String2 = MediaInfoLib::Config.Language_Get(Type_String);
+                auto Type_String2 = MediaInfoLib::Config.Language_Get_Default(Type_String);
                 if (Type_String2 == Type_String)
                     Type_String2 = Cover.second.Type;
 

@@ -6,6 +6,15 @@ Existing language rules remain as a fallback for catalogs without valid metadata
 The C++98 implementation uses no imported rule data or additional dependencies.
 Only human-readable output changes; raw fields and JSON/XML schemas are unchanged.
 
+## Fields with and without `/String`
+
+A field without `/String` does not depend on the language: a decimal number always
+has a dot, also if the language uses a comma, and a text is in English. It is the
+value of the XML, JSON, PBCore and other machine outputs. The text in the language
+is in the field with the same name followed by `/String`, used by the text output.
+In the parsers, `Fill_Measure` (number with a unit) and `Fill_Decimal` (decimal
+number without unit) fill both fields.
+
 ## Catalog rule metadata
 
 MediaInfo catalogs define rules in the metadata rows below. For example, English:
@@ -128,6 +137,8 @@ Configure `Project/CMake` with `BUILD_SHARED_LIBS=OFF` and
 Tests use actual catalogs, the public option, production numeric formatting,
 and a parsed 22-channel WAV. Direct selector regressions cover the supported
 language families, decimal notation, large counts, locale variants and invalid input.
+The fields without `/String` of small files are compared between English and
+several catalogs.
 Metadata tests cover parser validation, precedence, legacy mappings, language
 changes and actual catalogs with their language identifiers removed from the
 compatibility lookup. This ensures that metadata, rather than the fallback,

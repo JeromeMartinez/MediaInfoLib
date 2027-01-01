@@ -5725,6 +5725,28 @@ void File__Analyze::Streams_Finish_HumanReadable()
 }
 
 //---------------------------------------------------------------------------
+// Ratings with the count of stars in the language, e.g. "4,5 Sterne (4,5/5)" in German, from the English text written by Fill_Rating()
+static string Rating_String(const string& Value)
+{
+    auto List=Text_Split(Value);
+    bool IsModified=false;
+    for (auto& Item : List)
+    {
+        const size_t Unit_Pos=Item.find(' ');
+        const size_t Details_Pos=Item.find(" (");
+        if (!Unit_Pos || Details_Pos==string::npos || Item.find_first_not_of("0123456789.")!=Unit_Pos)
+            continue;
+        const string Unit=Item.substr(Unit_Pos, Details_Pos-Unit_Pos);
+        if (Unit!=" star" && Unit!=" stars")
+            continue; //Free text
+        const size_t Source_Pos=min(Item.find(", ", Details_Pos), Item.size());
+        Item=MediaInfoLib::Config.Language_Get(Item.substr(0, Unit_Pos), " star")+MediaInfoLib::Config.Language_Get_Decimal(Item.substr(Details_Pos, Source_Pos-Details_Pos))+Item.substr(Source_Pos);
+        IsModified=true;
+    }
+    return IsModified?Text_Join(List):Value;
+}
+
+//---------------------------------------------------------------------------
 void File__Analyze::Streams_Finish_HumanReadable_PerStream(stream_t StreamKind, size_t StreamPos, size_t Parameter)
 {
     const string ParameterName=Retrieve(StreamKind, StreamPos, Parameter, Info_Name).To_UTF8();
@@ -5807,6 +5829,24 @@ void File__Analyze::Streams_Finish_HumanReadable_PerStream(stream_t StreamKind, 
         string Date=Retrieve_Value(StreamKind, StreamPos, "Encoded_Library_Date").To_UTF8();
         string Encoded_Library=Retrieve_Value(StreamKind, StreamPos, "Encoded_Library").To_UTF8();
         Fill(StreamKind, StreamPos, "Encoded_Library/String", File__Analyze_Encoded_Library_String(CompanyName, Name, Version, Date, Encoded_Library), true);
+    }
+
+    //Texts in English
+    if (StreamKind==Stream_General && Parameter==General_Cover_Type)
+    {
+        Fill(Stream_General, StreamPos, General_Cover_Type_String, MediaInfoLib::Config.Language_Get_FromDefault("Type_", Value), true);
+    }
+    if (StreamKind==Stream_General && Parameter==General_Genre && Retrieve_Value(Stream_General, StreamPos, General_Genre_String).To_UTF8()!=MediaInfoLib::Config.Language_Get_FromDefault("Genre_", Value))
+    {
+        Fill(Stream_General, StreamPos, General_Genre_String, Value, true); //A text, as written in the file (only a number of the ID3v1 list is in the language)
+    }
+    if (StreamKind==Stream_Video && Parameter==Video_MuxingMode)
+    {
+        Fill(Stream_Video, StreamPos, Video_MuxingMode_String, MediaInfoLib::Config.Language_Get_FromDefault("MuxingMode_", Value), true);
+    }
+    if (ParameterName=="Rating" && (StreamKind==Stream_General || !Retrieve_IsEmpty(StreamKind, StreamPos, "Rating/String")))
+    {
+        Fill(StreamKind, StreamPos, "Rating/String", Rating_String(Value), true);
     }
 
     //Decimal numbers without measure in the table

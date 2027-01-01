@@ -677,7 +677,7 @@ void File_Mpeg4v::Streams_Fill()
     //Packed Bitstream
     if (Frame_Count_InThisBlock_Max==2)
     {
-        Fill(Stream_Video, 0, Video_MuxingMode, MediaInfoLib::Config.Language_Get("MuxingMode_PackedBitstream"));
+        Fill(Stream_Video, 0, Video_MuxingMode, MediaInfoLib::Config.Language_Get_Default("MuxingMode_PackedBitstream"));
         Fill(Stream_Video, 0, Video_Codec_Settings, "Packed Bitstream");
         Fill(Stream_Video, 0, Video_Codec_Settings_PacketBitStream, "Yes");
     }

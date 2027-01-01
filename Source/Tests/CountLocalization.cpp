@@ -8,6 +8,7 @@
 #include "MediaInfo/MediaInfo_Config.h"
 #include "MediaInfo/CountPlural.h"
 #include "ZenLib/ZtringListList.h"
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -47,6 +48,12 @@ Ztring Catalog(const std::string& Directory, const char* Locale)
     std::ifstream Input((Directory+"/"+Locale+".csv").c_str(), std::ios::binary);
     Check("catalog available", Input.good());
     return Utf8(std::string(std::istreambuf_iterator<char>(Input), std::istreambuf_iterator<char>()));
+}
+
+// Catalog with another line, which has the end of line of the catalog
+Ztring With(const Ztring& Catalog, const Ztring& Line)
+{
+    return Catalog+(Catalog.find(__T('\r'))==Ztring::npos?__T("\n"):__T("\r\n"))+Line;
 }
 
 void Load(const Ztring& Catalog)
@@ -516,6 +523,18 @@ void DecimalTexts()
     Check("empty decimal text", Config.Language_Get_Decimal(std::string()).empty());
 }
 
+void EnglishTexts()
+{
+    // The fields without "/String" have the English text whatever is the language, the text in the language is found from it
+    Load(__T("  Language_ISO639;zz\n  Config_Text_FloatSeparator;,\n channel1; LOCAL\n channel2; LOCAL\nType_Cover_Back;LOCAL (back)"));
+    Equal("English text", Utf8(Config.Language_Get_Default("Type_Cover_Back")), __T("Cover (back)"));
+    Equal("unknown English text", Utf8(Config.Language_Get_Default("Type_Unknown")), __T("Type_Unknown"));
+    Equal("English unit", Utf8(Config.Language_Get_Default("1", " channel")), __T("1 channel"));
+    Equal("English unit with decimals", Utf8(Config.Language_Get_Default("2.5", " channel")), __T("2.5 channels"));
+    Equal("text from the English one", Utf8(Config.Language_Get_FromDefault("Type_", "Cover (back)")), __T("LOCAL (back)"));
+    Equal("texts from the English ones", Utf8(Config.Language_Get_FromDefault("Type_", "Cover / Cover (back) / Unknown")), __T("Cover / LOCAL (back) / Unknown"));
+}
+
 void OtherLanguages(const std::string& Directory)
 {
     const Ztring En=Catalog(Directory, "en");
@@ -680,10 +699,22 @@ void Le(std::vector<int8u>& Bytes, size_t Offset, unsigned Value, size_t Width)
         Bytes[Offset+I]=(int8u)(Value>>(I*8));
 }
 
+// Rating of 196/255, back cover and genre number 17
+std::string Id3v2()
+{
+    static const char Rating[]="Player\0\xC4", Picture[]="\0image/png\0\x04\0\x89PNG";
+    std::string Frames;
+    Frames+=std::string("POPM\0\0\0\x08\0\0", 10)+std::string(Rating, sizeof(Rating)-1);
+    Frames+=std::string("APIC\0\0\0\x11\0\0", 10)+std::string(Picture, sizeof(Picture)-1);
+    Frames+=std::string("TCON\0\0\0\x03\0\0\0", 11)+"17";
+    return std::string("ID3\x03\0\0\0\0\0", 9)+(char)Frames.size()+Frames;
+}
+
 std::vector<int8u> Wave()
 {
-    const unsigned DataSize=22*2*100, BextSize=602, Bext=36, DataPos=Bext+8+BextSize;
-    std::vector<int8u> Bytes(DataPos+8+DataSize, 0);
+    const std::string Tags=Id3v2();
+    const unsigned DataSize=22*2*100, BextSize=602, Bext=36, DataPos=Bext+8+BextSize, TagsPos=DataPos+8+DataSize;
+    std::vector<int8u> Bytes(TagsPos+8+Tags.size()+Tags.size()%2, 0);
     const char* Riff="RIFF"; const char* Wave="WAVEfmt "; const char* Data="data"; const char* BextName="bext";
     for (size_t I=0; I<4; ++I) { Bytes[I]=Riff[I]; Bytes[Bext+I]=BextName[I]; Bytes[DataPos+I]=Data[I]; }
     for (size_t I=0; I<8; ++I) Bytes[8+I]=Wave[I];
@@ -693,22 +724,75 @@ std::vector<int8u> Wave()
     Le(Bytes, Bext+4, BextSize, 4); Le(Bytes, Bext+8+346, 2, 2); // Version
     Le(Bytes, Bext+8+412, (unsigned)-2350, 2); // Loudness value -23.50
     for (size_t I=414; I<422; I+=2) Le(Bytes, Bext+8+I, 0x7FFF, 2); // Other loudness values not set
+    const std::string TagsName="id3 ";
+    std::copy(TagsName.begin(), TagsName.end(), Bytes.begin()+TagsPos);
+    Le(Bytes, TagsPos+4, (unsigned)Tags.size(), 4);
+    std::copy(Tags.begin(), Tags.end(), Bytes.begin()+TagsPos+8);
     return Bytes;
+}
+
+void Open(MediaInfo& Info, const std::vector<int8u>& Bytes)
+{
+    Info.Open_Buffer_Init(Bytes.size());
+    Info.Open_Buffer_Continue(&Bytes[0], Bytes.size());
+    Info.Open_Buffer_Finalize();
+}
+
+// Fields without "/String"
+std::map<Ztring, Ztring> RawFields(const std::vector<int8u>& Bytes)
+{
+    MediaInfo Info;
+    Open(Info, Bytes);
+    std::map<Ztring, Ztring> Fields;
+    for (size_t Kind=0; Kind<Stream_Max; ++Kind)
+        for (size_t Pos=0; Pos<Info.Count_Get((stream_t)Kind); ++Pos)
+            for (size_t Field=0; Field<Info.Count_Get((stream_t)Kind, Pos); ++Field)
+            {
+                const Ztring Name=Info.Get((stream_t)Kind, Pos, Field, Info_Name);
+                const Ztring Value=Info.Get((stream_t)Kind, Pos, Field);
+                if (Name.find(__T("/String"))==Ztring::npos && !Value.empty())
+                    Fields[Info.Get((stream_t)Kind, Pos, __T("StreamKind"))+__T(' ')+Name]=Value;
+            }
+    return Fields;
+}
+
+void RawFieldsPerLanguage(const std::string& Directory)
+{
+    static const char* Locales[]={"ar", "cs", "fr", "ja", "ru", "zh-CN"};
+    const std::vector<int8u> Bytes=Wave();
+    Load(__T(""));
+    const std::map<Ztring, Ztring> English=RawFields(Bytes);
+    Check("fields without /String", English.size()>50);
+    for (size_t I=0; I<sizeof(Locales)/sizeof(*Locales); ++I)
+    {
+        Load(With(Catalog(Directory, Locales[I]), __T(" star.other;{count} LOCAL")));
+        const std::map<Ztring, Ztring> Fields=RawFields(Bytes);
+        Check("same fields without /String whatever is the language", Fields.size()==English.size());
+        for (std::map<Ztring, Ztring>::const_iterator Field=Fields.begin(); Field!=Fields.end(); ++Field)
+        {
+            const std::map<Ztring, Ztring>::const_iterator Expected=English.find(Field->first);
+            Equal((std::string("field without /String in ")+Locales[I]+": "+Field->first.To_UTF8()).c_str(), Field->second, Expected==English.end()?Ztring():Expected->second);
+        }
+    }
+    Load(__T(""));
 }
 
 void MediaIntegration(const Ztring& Cs)
 {
-    const std::vector<int8u> Bytes=Wave();
     MediaInfo Info;
-    Load(Cs);
-    Info.Open_Buffer_Init(Bytes.size());
-    Info.Open_Buffer_Continue(&Bytes[0], Bytes.size());
-    Info.Open_Buffer_Finalize();
+    Load(With(With(With(Cs, __T(" star.other;{count} LOCAL")), __T("Type_Cover_Back;LOCAL (back)")), __T("Genre_017;LOCAL genre")));
+    Open(Info, Wave());
     Check("WAV has one audio stream (not 22 streams)", Info.Count_Get(Stream_Audio)==1);
     Equal("WAV raw channel count", Info.Get(Stream_Audio, 0, __T("Channel(s)")), __T("22"));
     Equal("WAV production formatted channels", Info.Get(Stream_Audio, 0, __T("Channel(s)/String")), __T("22 kan\u00E1l\u016F"));
     Equal("WAV raw decimal value", Info.Get(Stream_Audio, 0, __T("LoudnessValue")), __T("-23.50"));
     Equal("WAV decimal value in the text output", Info.Get(Stream_Audio, 0, __T("LoudnessValue/String")), __T("-23,50"));
+    Equal("WAV raw rating", Info.Get(Stream_General, 0, __T("Rating")), __T("4 stars (196/255, Player)"));
+    Equal("WAV rating in the text output", Info.Get(Stream_General, 0, __T("Rating/String")), __T("4 LOCAL (196/255, Player)"));
+    Equal("WAV raw cover type", Info.Get(Stream_General, 0, __T("Cover_Type")), __T("Cover (back)"));
+    Equal("WAV cover type in the text output", Info.Get(Stream_General, 0, __T("Cover_Type/String")), __T("LOCAL (back)"));
+    Equal("WAV raw genre", Info.Get(Stream_General, 0, __T("Genre")), __T("Rock"));
+    Equal("WAV genre in the text output", Info.Get(Stream_General, 0, __T("Genre/String")), __T("LOCAL genre"));
     Info.Option(__T("Inform"), __T("JSON"));
     const Ztring JsonCs=Info.Inform();
     Check("JSON raw numeric channel field", JsonCs.find(__T("\"Channels\":\"22\""))!=Ztring::npos);
@@ -742,10 +826,12 @@ int main(int Argc, char** Argv)
     InvariantUnits();
     Fractions();
     DecimalTexts();
+    EnglishTexts();
     ShippedCatalogs(Argv[1]);
     OtherLanguages(Argv[1]);
     DecimalForms(Argv[1]);
     FallbackAndArguments(Cs);
+    RawFieldsPerLanguage(Argv[1]);
     MediaIntegration(Cs);
     std::cout << (Failures ? "FAIL: " : "PASS: ") << Checks << " assertions, " << Failures << " failures\n";
     return Failures ? 1 : 0;

@@ -1141,7 +1141,7 @@ void File_Id3v2::USLT()
 
     //Filling
     if (!Element_Values[0].empty())
-        Element_Values[1]=Element_Values[0]+MediaInfoLib::Config.Language_Get(": ")+Element_Values[1];
+        Element_Values[1]=Element_Values[0]+": "+Element_Values[1];
     Element_Values[0]="Lyrics";
 
     Fill_Name();

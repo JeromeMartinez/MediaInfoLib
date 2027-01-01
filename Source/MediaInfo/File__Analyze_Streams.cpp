@@ -644,7 +644,7 @@ void File__Analyze::Attachment(const char* MuxingMode, const std::string& Descri
     Attachments_Size += Data_Size;
     if (IsCover) {
         auto Type_String = "Type_" + ModifiedType;
-        auto Type_String2 = MediaInfoLib::Config.Language_Get(Type_String);
+        auto Type_String2 = MediaInfoLib::Config.Language_Get_Default(Type_String);
         if (Type_String2 == Type_String)
             Type_String2 = ModifiedType;
 
@@ -5572,10 +5572,17 @@ void File__Analyze::Fill_Rating(stream_t StreamKind, size_t StreamPos, float64 S
     auto Details=Value+'/'+To_Text(Scale);
     if (!Source.empty())
         Details+=", "+Source;
-    const auto Display=MediaInfoLib::Config.Language_Get(Stars_String, std::string(" star"))+" ("+Details+')';
+    const auto Display=MediaInfoLib::Config.Language_Get_Default(Stars_String, " star")+" ("+Details+')';
     if (Retrieve_Value(StreamKind, StreamPos, "Rating").To_UTF8().find(Display)!=string::npos)
         return; //Same rating in another metadata block of the file
     Fill(StreamKind, StreamPos, "Rating", Display);
+    if (StreamKind!=Stream_General)
+    {
+        //Not in the table, unlike the one of the file, the text in the language is computed with the other ones
+        Fill(StreamKind, StreamPos, "Rating/String", Display);
+        Fill_SetOptions(StreamKind, StreamPos, "Rating", "N NTY");
+        Fill_SetOptions(StreamKind, StreamPos, "Rating/String", "Y NTN");
+    }
 
     //Values
     Fill(StreamKind, StreamPos, "Rating/5Stars", Stars_String);
@@ -6758,13 +6765,13 @@ static_assert(sizeof(Tags_Format_Names)/sizeof(*Tags_Format_Names)==File__Analyz
 //---------------------------------------------------------------------------
 static string Tags_Genre(const string& Value)
 {
-    //Name of a genre given as a number of the ID3v1 list
+    //Name in English of a genre given as a number of the ID3v1 list
     if (Value.empty() || Value.size()>=4 || Value[0]<'0' || Value[0]>'9')
         return Value;
     string Name("Genre_");
     Name.append(3-Value.size(), '0');
     Name+=Value;
-    return MediaInfoLib::Config.Language_Get(Name);
+    return MediaInfoLib::Config.Language_Get_Default(Name);
 }
 
 //---------------------------------------------------------------------------
@@ -7699,7 +7706,10 @@ void File__Analyze::Tags()
     //-Genre
     const string Genre=Tags_Genre(Retrieve_Value(Stream_General, 0, General_Genre).To_UTF8());
     if (Genre!=Retrieve_Value(Stream_General, 0, General_Genre).To_UTF8())
+    {
         Fill(Stream_General, 0, General_Genre, Genre, true);
+        Fill(Stream_General, 0, General_Genre_String, MediaInfoLib::Config.Language_Get_FromDefault("Genre_", Genre), true);
+    }
 }
 
 //***************************************************************************

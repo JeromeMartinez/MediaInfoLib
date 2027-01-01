@@ -2869,6 +2869,46 @@ std::string MediaInfo_Config::Language_Get_Decimal (const std::string &Value)
     return ToReturn;
 }
 
+//---------------------------------------------------------------------------
+std::string MediaInfo_Config::Language_Get_Default (const std::string &Value)
+{
+    CriticalSectionLocker CSL(CS);
+    return Language_Find(Language_Count_Default, Value);
+}
+
+//---------------------------------------------------------------------------
+std::string MediaInfo_Config::Language_Get_Default (const std::string &Count, const std::string &Value)
+{
+    CriticalSectionLocker CSL(CS);
+    if (Count.empty() || Count.find_first_not_of("0123456789.+-/*() ")!=std::string::npos)
+        return Count;
+    return CountMessages::FormatUnit(Language_Count_Default, Language_Count_Default, Language_Count_DefaultRules, Language_Count_DefaultRules, Count, Value, false);
+}
+
+//---------------------------------------------------------------------------
+std::string MediaInfo_Config::Language_Get_FromDefault (const std::string &Par, const std::string &Value)
+{
+    //Each value of a list is translated
+    if (Value.find(" / ")!=std::string::npos)
+    {
+        auto List=Text_Split(Value);
+        for (auto& Item : List)
+            Item=Language_Get_FromDefault(Par, Item);
+        return Text_Join(List);
+    }
+
+    std::vector<std::string> Keys;
+    {
+        CriticalSectionLocker CSL(CS);
+        Keys=Language_Count_Default.Keys(Par);
+    }
+    for (const auto& Key : Keys)
+        if (Language_Get_Default(Key)==Value)
+            return Language_Get_Translate(Par, Key.substr(Par.size()));
+    return Value;
+}
+
+//---------------------------------------------------------------------------
 std::string MediaInfo_Config::Language_Format (const text_table &Request)
 {
     CriticalSectionLocker CSL(CS);

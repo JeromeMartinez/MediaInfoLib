@@ -219,6 +219,9 @@ public :
           std::string Language_Get_Translate(const char* Par, const std::string &Value) {return Language_Get_Translate(std::string(Par), Value);}
           std::string Language_Get (const std::string &Count, const std::string &Value, bool ValueIsAlwaysSame=false);
           std::string Language_Get_Decimal(const std::string &Value); //Text with the decimal separator of the language
+          std::string Language_Get_Default (const std::string &Value); //English text whatever is the language, for the fields without "/String"
+          std::string Language_Get_Default (const std::string &Count, const std::string &Value);
+          std::string Language_Get_FromDefault (const std::string &Par, const std::string &Value); //Text in the language of an English text, e.g. "Cover (back)" with "Type_"
 
           void      Inform_Set (const text_table &NewInform);
           std::string Inform_Get ();
