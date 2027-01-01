@@ -72,7 +72,7 @@ Ztring Message(const char* Name, const Ztring& Count, const char* Kind="Audio", 
 
 Ztring Unit(const Ztring& Count, const Ztring& Name=__T(" channel"), bool Invariant=false)
 {
-    return Config.Language_Get(Count, Name, Invariant);
+    return Utf8(Config.Language_Get(Count.To_UTF8(), Name.To_UTF8(), Invariant));
 }
 
 void Czech(const Ztring& Cs)
@@ -213,7 +213,6 @@ void Selector(const std::string& Directory)
         if (File.substr(0, 2)=="pt") File=File.find("-br")!=std::string::npos ? "pt-BR" : "pt";
         else if (File.substr(0, 2)=="zh") File="zh-TW";
         else File=File.substr(0, File.find('-'));
-        if (File=="el") File="gr";
         if (Catalogs.find(File)==Catalogs.end())
             Catalogs[File]=MarkedUnits(Catalog(Directory, File.c_str()));
         Load(Catalogs[File]);
@@ -241,14 +240,14 @@ void ShippedCatalogs(const std::string& Directory)
     static const Case Cases[]={
         {"ar","few"}, {"be","many"}, {"bg","other"}, {"ca","other"}, {"cs","other"},
         {"da","other"}, {"de","other"}, {"en","other"}, {"es","other"}, {"eu","other"},
-        {"fa","other"}, {"fr","other"}, {"gl","other"}, {"gr","other"}, {"hr","other"},
+        {"fa","other"}, {"fr","other"}, {"gl","other"}, {"el","other"}, {"hr","other"},
         {"hu","other"}, {"hy","other"}, {"id","other"}, {"it","other"}, {"ja","other"},
         {"ka","other"}, {"ko","other"}, {"lt","few"}, {"nl","other"}, {"pl","many"},
         {"pt-BR","other"}, {"pt","other"}, {"ro","few"}, {"ru","many"}, {"sk","other"},
         {"sq","other"}, {"sv","other"}, {"th","other"}, {"tr","other"}, {"uk","many"},
         {"zh-CN","other"}, {"zh-HK","other"}, {"zh-TW","other"}
     };
-    // Read actual catalog metadata, including historical gr and pt identifiers.
+    // Read actual catalog metadata, including the historical pt identifier.
     const unsigned Counts[]={6};
     for (size_t I=0; I<sizeof(Cases)/sizeof(*Cases); ++I)
     {
@@ -259,7 +258,6 @@ void ShippedCatalogs(const std::string& Directory)
         Categories(Text, Cases[I].Locale, Counts, Expected, 1);
         Load(MarkedUnits(Text));
         std::string Locale=Cases[I].Locale;
-        if (Locale=="gr") Locale="el";
         for (unsigned N=0; N<=125; ++N)
         {
             const Ztring Count=Ztring::ToZtring(N);
