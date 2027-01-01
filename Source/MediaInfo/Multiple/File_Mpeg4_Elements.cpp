@@ -9123,7 +9123,7 @@ void File_Mpeg4::moov_trak_mdia_minf_stbl_stsd_xxxxVideo()
         Fill(Stream_Video, StreamPos_Last, Video_Rotation, moov_trak_tkhd_Rotation, 3);
         const string Rotation_String=Text_WithoutZeros(To_Text(moov_trak_tkhd_Rotation, 3));
         if (Rotation_String!="0")
-            Fill(Stream_Video, StreamPos_Last, Video_Rotation_String, Rotation_String+"\xC2\xB0"); //degree sign
+            Fill(Stream_Video, StreamPos_Last, Video_Rotation_String, MediaInfoLib::Config.Language_Get_Decimal(Rotation_String)+"\xC2\xB0"); //degree sign
 
         //Specific cases
         if (Streams[moov_trak_tkhd_TrackID].Parsers.empty())

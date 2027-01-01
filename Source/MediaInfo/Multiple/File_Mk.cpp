@@ -1326,7 +1326,7 @@ void File_Mk::Streams_Finish()
                     string Rotation_String=To_Text(Rotation, 3);
                     Text_TrimRight(Rotation_String, '0');
                     Text_TrimRight(Rotation_String, '.');
-                    Fill(Stream_Video, StreamPos_Last, Video_Rotation_String, Rotation_String+"\xC2\xB0");
+                    Fill(Stream_Video, StreamPos_Last, Video_Rotation_String, MediaInfoLib::Config.Language_Get_Decimal(Rotation_String)+"\xC2\xB0");
                 }
             }
 
