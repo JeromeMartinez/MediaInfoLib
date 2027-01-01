@@ -1560,7 +1560,8 @@ void File_Exif::Streams_Finish()
     const auto Infos_GPS_It = Infos.find(Kind_GPS);
     const auto Infos_Interop_It = Infos.find(Kind_Interop);
 
-    auto FillMetadata = [&](string& Value, const std::pair<const int16u, values>& Item, size_t Parameter, const char* ParameterC, const string& Unit) {
+    // ParameterS is the unit of the value (with a space before it), or the text of the value in the language
+    auto FillMetadata = [&](string& Value, const std::pair<const int16u, values>& Item, size_t Parameter, const char* ParameterC, const string& ParameterS) {
         if (Value.empty()) {
             Value = Item.second.size() == 1 ? Item.second.front() : Item.second.Read();
         }
@@ -1577,10 +1578,11 @@ void File_Exif::Streams_Finish()
             if (Value.empty() || Retrieve_Value(Stream_General, 0, ParameterC) == Value) {
                 return;
             }
-            Fill(Stream_General, 0, ParameterC, Value);
-            if (!Unit.empty()) {
-                Fill_SetOptions(Stream_General, 0, ParameterC, "N NF");
-                Fill(Stream_General, 0, string(ParameterC).append("/String").c_str(), (Unit.front() == ' ' ? Value : string()) + Unit);
+            if (ParameterS.empty()) {
+                Fill(Stream_General, 0, ParameterC, Value);
+            }
+            else {
+                Fill_Localized(Stream_General, 0, ParameterC, Value, (ParameterS.front() == ' ' ? MediaInfoLib::Config.Language_Get_Decimal(Value) : string()) + ParameterS);
             }
         }
         else {
@@ -1798,7 +1800,9 @@ void File_Exif::Streams_Finish()
                     ShutterSpeed_Time = Text_WithoutZeros(To_Text(exposure_time, 6));
                 }
                 Value = Item.second.Read();
-                ParameterS = !ShutterSpeed_Time.empty() ? ShutterSpeed_Time + " s" : "";
+                if (!ShutterSpeed_Time.empty()) {
+                    ParameterS = MediaInfoLib::Config.Language_Get_Decimal(ShutterSpeed_Time) + MediaInfoLib::Config.Language_Get("s");
+                }
                 break;
             }
             case IFDExif::FNumber: {
@@ -1806,6 +1810,7 @@ void File_Exif::Streams_Finish()
                 if (FNumber) { // Else not known
                     ParameterC = "IrisFNumber";
                     Value = To_Text(FNumber, 1);
+                    ParameterS = MediaInfoLib::Config.Language_Get_Decimal(Value);
                 }
                 break;
             }
@@ -1856,6 +1861,7 @@ void File_Exif::Streams_Finish()
                     Value.assign(1, '+');
                 }
                 Value += Item.second.Read();
+                ParameterS = MediaInfoLib::Config.Language_Get_Decimal(Value);
                 break;
             }
             case IFDExif::Flash: ParameterC = "Flash"; Value = Exif_IFDExif_Flash_Name(Variant(Item.second.Read()).To_int8u()).c_str(); break;

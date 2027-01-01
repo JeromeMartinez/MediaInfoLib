@@ -323,7 +323,8 @@ void File_Tiff::Streams_Finish()
             {
                 X += ' ';
                 X += Y;
-                Fill(Stream_Image, StreamPos_Current, "Density/String", X);
+                Fill(Stream_Image, StreamPos_Current, "Density/String", MediaInfoLib::Config.Language_Get_Decimal(X));
+                Fill_SetOptions(Stream_Image, StreamPos_Current, "Density/String", "Y NTN");
             }
         }
 

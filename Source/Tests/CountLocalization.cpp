@@ -742,6 +742,39 @@ std::vector<int8u> Ttml()
     return std::vector<int8u>(Text.begin(), Text.end());
 }
 
+// Image with a density and camera settings
+std::vector<int8u> Tiff()
+{
+    struct Entry { unsigned Tag, Type, Value, Denominator; }; // 3: 16-bit, 4: 32-bit, 5: fraction, 10: signed fraction
+    static const Entry Image[]={{0x0100, 3, 16, 0}, {0x0101, 3, 16, 0}, {0x0103, 3, 1, 0}, {0x011A, 5, 145, 2}, {0x011B, 5, 145, 2}, {0x0128, 3, 2, 0}, {0x8769, 4, 0, 0}};
+    static const Entry Exif[]={{0x829A, 5, 3, 2}, {0x829D, 5, 28, 10}, {0x9204, 10, (unsigned)-33, 100}, {0x920A, 5, 605, 10}};
+    const size_t ImageSize=sizeof(Image)/sizeof(*Image), ExifSize=sizeof(Exif)/sizeof(*Exif);
+    std::vector<int8u> Bytes(8, 0);
+    Bytes[0]='I'; Bytes[1]='I'; Le(Bytes, 2, 42, 2); Le(Bytes, 4, 8, 4);
+    for (size_t Ifd=0; Ifd<2; ++Ifd)
+    {
+        const Entry* Entries=Ifd?Exif:Image;
+        const size_t Size=Ifd?ExifSize:ImageSize, Begin=Bytes.size();
+        size_t Data=Begin+2+Size*12+4;
+        for (size_t I=0; I<Size; ++I)
+            Data+=Entries[I].Denominator?8:0;
+        Bytes.resize(Data);
+        Le(Bytes, Begin, (unsigned)Size, 2);
+        for (size_t I=Size; I--;)
+        {
+            const size_t Offset=Begin+2+I*12;
+            Le(Bytes, Offset, Entries[I].Tag, 2); Le(Bytes, Offset+2, Entries[I].Type, 2); Le(Bytes, Offset+4, 1, 4);
+            Le(Bytes, Offset+8, Entries[I].Tag==0x8769?(unsigned)Bytes.size():Entries[I].Value, 4);
+            if (Entries[I].Denominator)
+            {
+                Data-=8;
+                Le(Bytes, Offset+8, (unsigned)Data, 4); Le(Bytes, Data, Entries[I].Value, 4); Le(Bytes, Data+4, Entries[I].Denominator, 4);
+            }
+        }
+    }
+    return Bytes;
+}
+
 void Open(MediaInfo& Info, const std::vector<int8u>& Bytes)
 {
     Info.Open_Buffer_Init(Bytes.size());
@@ -770,12 +803,12 @@ std::map<Ztring, Ztring> RawFields(const std::vector<int8u>& Bytes)
 void RawFieldsPerLanguage(const std::string& Directory)
 {
     static const char* Locales[]={"ar", "cs", "fr", "ja", "ru", "zh-CN"};
-    const std::vector<int8u> Files[]={Wave(), Ttml()};
+    const std::vector<int8u> Files[]={Wave(), Ttml(), Tiff()};
     for (size_t File=0; File<sizeof(Files)/sizeof(*Files); ++File)
     {
         Load(__T(""));
         const std::map<Ztring, Ztring> English=RawFields(Files[File]);
-        Check("fields without /String", English.size()>20);
+        Check("fields without /String", English.size()>30);
         for (size_t I=0; I<sizeof(Locales)/sizeof(*Locales); ++I)
         {
             Load(With(Catalog(Directory, Locales[I]), __T(" star.other;{count} LOCAL")));
@@ -789,6 +822,29 @@ void RawFieldsPerLanguage(const std::string& Directory)
         }
     }
     Load(__T(""));
+}
+
+// Raw value the same whatever is the language and in JSON, its text in the language only in the text output
+struct LocalizedField { stream_t Kind; const Char* Name; const Char* Raw; const Char* Text; };
+template<size_t Size>
+void LocalizedFields(const char* Format, const std::vector<int8u>& Bytes, const LocalizedField (&Fields)[Size])
+{
+    MediaInfo Info;
+    Open(Info, Bytes);
+    Info.Option(__T("Inform"), __T("JSON"));
+    const Ztring Json=Info.Inform();
+    Info.Option(__T("Inform"), __T(""));
+    const Ztring Text=Info.Inform();
+    for (size_t I=0; I<Size; ++I)
+    {
+        const Ztring Name=Fields[I].Name, Raw=Fields[I].Raw, InLanguage=Fields[I].Text;
+        const std::string Label=Format+(" "+Name.To_UTF8());
+        Equal((Label+" raw").c_str(), Info.Get(Fields[I].Kind, 0, Name), Raw);
+        Equal((Label+" in the language").c_str(), Info.Get(Fields[I].Kind, 0, Name+__T("/String")), InLanguage);
+        Check((Label+" raw in JSON").c_str(), Raw.empty() || Json.find(__T("\"")+Name+__T("\":\"")+Raw)!=Ztring::npos);
+        Check((Label+" in the language not in JSON").c_str(), Json.find(Name+__T("_String"))==Ztring::npos);
+        Check((Label+" in the language in the text output").c_str(), InLanguage.empty() || Text.find(__T(": ")+InLanguage)!=Ztring::npos);
+    }
 }
 
 void MediaIntegration(const Ztring& Cs)
@@ -824,6 +880,17 @@ void MediaIntegration(const Ztring& Cs)
     Open(Info, Ttml());
     Equal("TTML raw list of languages", Info.Get(Stream_General, 0, __T("Text_Language_List")), __T("French (CA)"));
     Equal("TTML list of languages in the language", Info.Get(Stream_General, 0, __T("Text_Language_List/String")), __T("LOCAL (fr) (CA)"));
+    Info.Close();
+    Load(Cs);
+    static const LocalizedField Settings[]={
+        {Stream_General, __T("ShutterSpeed_Time"), __T("1.500"), __T("1,5 s")},
+        {Stream_General, __T("IrisFNumber"), __T("2.8"), __T("2,8")},
+        {Stream_General, __T("ExposureBiasValue"), __T("-0.33"), __T("-0,33")},
+        {Stream_General, __T("LensZoomActualFocalLength"), __T("60.5"), __T("60,5 mm")},
+        {Stream_Image, __T("Density_X"), __T("72.500"), __T("")},
+        {Stream_Image, __T("Density"), __T(""), __T("72,500 dpi")}
+    };
+    LocalizedFields("TIFF", Tiff(), Settings);
     Load(__T(""));
 }
 }

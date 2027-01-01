@@ -3871,7 +3871,7 @@ void File_Avc::sei_message_user_data_unregistered_bluray_MDPM(int32u payloadSize
                 Fill(Stream_General, 0, General_Encoded_Application, Model+Model0+Model1+Model2);
                 Fill(Stream_General, 0, General_Encoded_Application_Name, Model0+Model1+Model2);
             }
-            Fill(Stream_Video, 0, "IrisFNumber", IrisFNumber);
+            Fill_Decimal(Stream_Video, 0, "IrisFNumber", IrisFNumber);
         }
     FILLING_END();
 }
