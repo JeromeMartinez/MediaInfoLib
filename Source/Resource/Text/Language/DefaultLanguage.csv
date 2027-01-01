@@ -53,7 +53,7 @@
  GBps; GB/s
  GHz; GHz
  GiB; GiB
- GibiByte1; GibiBytes
+ GibiByte1; GibiByte
  GibiByte2; GibiBytes
  GibiByte3; GibiBytes
  GiBps; GiB/s
@@ -92,7 +92,7 @@
  MB; MB
  Mb; Mb
  Mbps; Mb/s
- MBps; MebiBytes
+ MBps; MB/s
  MebiBit1; MebiBit
  MebiBit2; MebiBits
  MebiBit3; MebiBits
@@ -241,7 +241,7 @@ Bits-(Pixel*Frame);Bits/(Pixel*Frame)
 BufferSize;Buffer size
 Cancel;Cancel
 CaptionServiceName;Caption service name
-CatalogNumber;Catalog number 
+CatalogNumber;Catalog number
 Channel(s);Channel(s)
 ChannelCoded;Channel coded
 ChannelConfiguration;Channel configuration
@@ -779,7 +779,7 @@ Language_cmn;Mandarin
 Language_co;Corsican
 Language_cr;Cree
 Language_cs;Czech
-Language_cu;Slave
+Language_cu;Church Slavic
 Language_cv;Chuvash
 Language_cy;Welsh
 Language_da;Danish
@@ -820,7 +820,7 @@ Language_hu;Hungarian
 Language_hy;Armenian
 Language_hy-az;Armenian (Azerbaijani)
 Language_hz;Herero
-Language_ia;Auxiliary Language Association
+Language_ia;Interlingua (International Auxiliary Language Association)
 Language_id;Indonesian
 Language_ie;Interlingue
 Language_ig;Igbo
@@ -1116,7 +1116,7 @@ PartTotal;Part Total
 Performer;Performer
 Period;Period
 Phase90FilterInfo;Phase 90 filter info
-Phase90FilterInfo2ch;Phase 90 Filer Info 2-ch
+Phase90FilterInfo2ch;Phase 90 Filter Info 2-ch
 Phone;Phone
 PictureRatio;Picture Ratio
 PixelAspectRatio;Pixel aspect ratio
@@ -1291,7 +1291,7 @@ TimeStamp;Time stamp
 TimeZone;Timezone
 Title;Title
 Title_More;Title, more info
-Top4ToTop2;Four fronts to two fronts
+Top4ToTop2;Four tops to two tops
 TopBackToFront;Top backs to front
 TopBackToSide;Top backs to side
 TopFrontToBack;Top fronts to back
@@ -1370,7 +1370,7 @@ Web;Web
 WebSite_Audio;Go to the web site of this audio codec
 WebSite_Audio_More;Go to the web site (%Url%) to find this audio codec
 WebSite_General;Go to the web site of a player for this file
-WebSite_General_More;Go to the web site of a player for this file
+WebSite_General_More;Go to the web site (%Url%) to find a player for this file
 WebSite_Text;Go to the web site of this text codec
 WebSite_Text_More;Go to the web site (%Url%) to find this text codec
 WebSite_Url;http://MediaArea.net/MediaInfo
