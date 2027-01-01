@@ -2466,7 +2466,7 @@ void File_Mxf::Streams_Fill()
 // Minimal JSON reader, flattening to "Parent_Child" / "Parent_0_Child" names
 namespace Arri
 {
-    typedef std::vector<std::pair<std::string, string> > fields;
+    typedef std::vector<std::pair<std::string, Variant> > fields; //The value is a number only if it is not a text in the file, e.g. a version is not a number
 
     static void Json_Skip(const char*& p, const char* End)
     {
@@ -2610,7 +2610,7 @@ namespace Arri
                 //{"key": "a.b.Name", "value": x} pairs become Name=x
                 if (Items.size()==2 && Items[0].first==Name+"_Key" && Items[1].first==Name+"_Value")
                 {
-                    std::string Key=Items[0].second;
+                    std::string Key=Items[0].second.To_UTF8();
                     Out.push_back(std::make_pair(Json_Name(std::string(), Key.substr(Key.rfind('.')+1)), Items[1].second));
                 }
                 else
@@ -2662,7 +2662,7 @@ namespace Arri
                 else if (Value=="false")
                     Out.push_back(std::make_pair(Name, string("No")));
                 else if (Value!="null")
-                    Out.push_back(std::make_pair(Name, File__Analyze::Text_FromUTF8(Value)));
+                    Out.push_back(std::make_pair(Name, Variant::From_Text(File__Analyze::Text_FromUTF8(Value))));
                 return !Value.empty();
             }
         }
@@ -3103,7 +3103,8 @@ void File_Mxf::Streams_Finish()
                         string ElementName_FirstFrame(ElementName+"_FirstFrame");
                         string ElementName_Values(ElementName+"_Values");
                         string ElementName_FrameCounts(ElementName+"_FrameCounts");
-                        Fill(Stream_Other, 0, ElementName_FirstFrame.c_str(), (*AcquisitionMetadata_Sony_E201_Lists[i])[0].Value);
+                        const string& Value=(*AcquisitionMetadata_Sony_E201_Lists[i])[0].Value;
+                        const string Value_Decimal=MediaInfoLib::Config.Language_Get_Decimal(Value);
                         switch (i)
                         {
                             case  0 : //FocusDistance
@@ -3111,19 +3112,25 @@ void File_Mxf::Streams_Finish()
                             case  5 : //NearFocusDistance
                             case  6 : //FarFocusDistance
                             case  8 : //EntrancePupilPosition
-                                Fill_SetOptions(Stream_Other, 0, ElementName_FirstFrame.c_str(), "N NT");
                                 if (AcquisitionMetadataLists[0xE203] && !AcquisitionMetadataLists[0xE203]->empty()) //Calibration Type
-                                    Fill(Stream_Other, 0, (ElementName_FirstFrame+"/String").c_str(), (*AcquisitionMetadata_Sony_E201_Lists[i])[0].Value+' '+(*AcquisitionMetadataLists[0xE203])[0].Value);
+                                    Fill_Localized(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value, Value_Decimal+' '+(*AcquisitionMetadataLists[0xE203])[0].Value);
+                                else
+                                {
+                                    Fill(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value);
+                                    Fill_SetOptions(Stream_Other, 0, ElementName_FirstFrame.c_str(), "N NT");
+                                }
                                 break;
                             case  3 : //EffectiveFocaleLength
-                                Fill_SetOptions(Stream_Other, 0, ElementName_FirstFrame.c_str(), "N NT");
-                                Fill(Stream_Other, 0, (ElementName_FirstFrame+"/String").c_str(), (*AcquisitionMetadata_Sony_E201_Lists[i])[0].Value+" mm");
+                                Fill_Localized(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value, Value_Decimal+" mm");
                                 break;
                             case  7 : //HorizontalFieldOfView
-                                Fill_SetOptions(Stream_Other, 0, ElementName_FirstFrame.c_str(), "N NT");
-                                Fill(Stream_Other, 0, (ElementName_FirstFrame+"/String").c_str(), (*AcquisitionMetadata_Sony_E201_Lists[i])[0].Value+"\xc2\xB0");
+                                Fill_Localized(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value, Value_Decimal+"\xc2\xB0");
                                 break;
-                            default : ;
+                            case 10 : //LensSerialNumber
+                                Fill(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value);
+                                break;
+                            default : //ApertureValue, ApertureScale, NormalizedZoomValue
+                                Fill_Localized(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value, Value_Decimal);
                         }
                         for (size_t List_Pos=0; List_Pos<AcquisitionMetadata_Sony_E201_Lists[i]->size(); List_Pos++)
                         {
@@ -3140,18 +3147,25 @@ void File_Mxf::Streams_Finish()
                 string ElementName_FirstFrame(ElementName+"_FirstFrame");
                 string ElementName_Values(ElementName+"_Values");
                 string ElementName_FrameCounts(ElementName+"_FrameCounts");
-                Fill(Stream_Other, 0, ElementName_FirstFrame.c_str(), (*AcquisitionMetadataLists[Pos])[0].Value);
+                const string& Value=(*AcquisitionMetadataLists[Pos])[0].Value;
+                const string Value_Decimal=MediaInfoLib::Config.Language_Get_Decimal(Value);
                 switch (Pos)
                 {
+                    case 0x8000 : //IrisFNumber
+                    case 0x8008 : //IrisTNumber
+                    case 0x8111 : //CameraKneeSlope
+                    case 0x8117 : //ASC_CDL_V12
+                    case 0x8118 : //ColorMatrix
+                    case 0x811F : //TintCorrection
+                        Fill_Localized(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value, Value_Decimal);
+                        break;
                     case 0x8001 : //FocusPosition_ImagePlane
                     case 0x8002 : //FocusPosition_FrontLensVertex
-                        Fill_SetOptions(Stream_Other, 0, ElementName_FirstFrame.c_str(), "N NT");
-                        Fill(Stream_Other, 0, (ElementName_FirstFrame+"/String").c_str(), (*AcquisitionMetadataLists[Pos])[0].Value+" m");
+                        Fill_Localized(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value, Value_Decimal+" m");
                         break;
                     case 0x8004 : //LensZoom35mmStillCameraEquivalent
                     case 0x8005 : //LensZoomActualFocalLength
-                        Fill_SetOptions(Stream_Other, 0, ElementName_FirstFrame.c_str(), "N NT");
-                        Fill(Stream_Other, 0, (ElementName_FirstFrame+"/String").c_str(), (*AcquisitionMetadataLists[Pos])[0].Value+" mm");
+                        Fill_Localized(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value, Value_Decimal+" mm");
                         break;
                     case 0x8006 : //OpticalExtenderMagnification
                     case 0x8009 : //IrisRingPosition
@@ -3161,40 +3175,33 @@ void File_Mxf::Streams_Finish()
                     case 0x810F : //CameraMasterBlackLevel
                     case 0x8110 : //CameraKneePoint
                     case 0x8112 : //CameraLuminanceDynamicRange
-                        Fill_SetOptions(Stream_Other, 0, ElementName_FirstFrame.c_str(), "N NT");
-                        Fill(Stream_Other, 0, (ElementName_FirstFrame+"/String").c_str(), (*AcquisitionMetadataLists[Pos])[0].Value+"%");
+                        Fill_Localized(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value, Value_Decimal+"%");
                         break;
                     case 0x8104 : //ImagerDimension_EffectiveWidth
                     case 0x8105 : //ImagerDimension_EffectiveHeight
-                        Fill_SetOptions(Stream_Other, 0, ElementName_FirstFrame.c_str(), "N NT");
-                        Fill(Stream_Other, 0, (ElementName_FirstFrame+"/String").c_str(), (*AcquisitionMetadataLists[Pos])[0].Value+" mm");
+                        Fill_Localized(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value, Value_Decimal+" mm");
                         break;
                     case 0x8106 : //CaptureFrameRate
-                        Fill_SetOptions(Stream_Other, 0, ElementName_FirstFrame.c_str(), "N NT");
-                        Fill(Stream_Other, 0, (ElementName_FirstFrame+"/String").c_str(), (*AcquisitionMetadataLists[Pos])[0].Value+" fps");
+                        Fill_Measure(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value, " fps");
                         break;
                     case 0x8108 : //ShutterSpeed_Angle
-                        Fill_SetOptions(Stream_Other, 0, ElementName_FirstFrame.c_str(), "N NT");
-                        Fill(Stream_Other, 0, (ElementName_FirstFrame+"/String").c_str(), (*AcquisitionMetadataLists[Pos])[0].Value+"\xc2\xB0");
+                        Fill_Localized(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value, Value_Decimal+"\xc2\xB0");
                         break;
                     case 0x8109 : //ShutterSpeed_Time
-                        Fill_SetOptions(Stream_Other, 0, ElementName_FirstFrame.c_str(), "N NT");
-                        Fill(Stream_Other, 0, (ElementName_FirstFrame+"/String").c_str(), (*AcquisitionMetadataLists[Pos])[0].Value+" s");
+                        Fill_Localized(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value, Value_Decimal+MediaInfoLib::Config.Language_Get("s"));
                         break;
                     case 0x810A : //CameraMasterGainAdjustment
-                        Fill_SetOptions(Stream_Other, 0, ElementName_FirstFrame.c_str(), "N NT");
-                        Fill(Stream_Other, 0, (ElementName_FirstFrame+"/String").c_str(), (*AcquisitionMetadataLists[Pos])[0].Value+" dB");
+                        Fill_Measure(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value, " dB");
                         break;
                     case 0x810E : //WhiteBalance
-                        Fill_SetOptions(Stream_Other, 0, ElementName_FirstFrame.c_str(), "N NT");
-                        Fill(Stream_Other, 0, (ElementName_FirstFrame+"/String").c_str(), (*AcquisitionMetadataLists[Pos])[0].Value+" K");
+                        Fill_Localized(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value, Value_Decimal+" K");
                         break;
                     case 0x8414 : //CameraTiltAngle
                     case 0x8415 : //CameraRollAngle
-                        Fill_SetOptions(Stream_Other, 0, ElementName_FirstFrame.c_str(), "N NT");
-                        Fill(Stream_Other, 0, (ElementName_FirstFrame+"/String").c_str(), (*AcquisitionMetadataLists[Pos])[0].Value+"\xc2\xB0");
+                        Fill_Localized(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value, Value_Decimal+"\xc2\xB0");
                         break;
-                    default : ;
+                    default :
+                        Fill(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value);
                 }
                 if (UserDefinedAcquisitionMetadata_UdamSetIdentifier_IsSony && Pos==0xE203) // Calibration Type, not for display
                     Fill_SetOptions(Stream_Other, 0, ElementName_FirstFrame.c_str(), "N NT");
@@ -11270,10 +11277,11 @@ void File_Mxf::Streams_Finish_Arri ()
                     Set_Fields[i].first+='_'+to_string(Occurrence);
                 if (Set_Fields[i].first=="LensSqueezeFactor") //"2/1", same form as the binary pack
                 {
-                    size_t Slash=Set_Fields[i].second.find('/');
-                    float64 Den=Slash==string::npos?0:Variant(Set_Fields[i].second.substr(Slash+1)).To_float64();
+                    const string Ratio=Set_Fields[i].second.To_UTF8();
+                    size_t Slash=Ratio.find('/');
+                    float64 Den=Slash==string::npos?0:Variant(Ratio.substr(Slash+1)).To_float64();
                     if (Den)
-                        Set_Fields[i].second=To_Text(Variant(Set_Fields[i].second.substr(0, Slash)).To_float64()/Den, 2);
+                        Set_Fields[i].second=Variant(Variant(Ratio.substr(0, Slash)).To_float64()/Den, 2);
                 }
                 Fields.push_back(Set_Fields[i]);
             }
@@ -11304,7 +11312,7 @@ void File_Mxf::Streams_Finish_Arri ()
     {
         std::map<std::string, Variant>::iterator Field=ArriClipFields.find(Arri::ClipOrder[i]);
         if (Field!=ArriClipFields.end())
-            Fields.push_back(std::make_pair(Field->first, Field->second.To_UTF8()));
+            Fields.push_back(*Field);
     }
     std::vector<Arri::fields> Luts;
     for (std::map<int8u, Arri::fields>::iterator Look=ArriClipLooks.begin(); Look!=ArriClipLooks.end(); ++Look)
@@ -11318,7 +11326,7 @@ void File_Mxf::Streams_Finish_Arri ()
         Arri::fields Lut_Fields;
         for (size_t i=0; i<sizeof(Lut_Order)/sizeof(Lut_Order[0]); i++)
             if (Lut.count(Lut_Order[i]))
-                Lut_Fields.push_back(std::make_pair(std::string(Lut_Order[i]), Lut[Lut_Order[i]].To_UTF8()));
+                Lut_Fields.push_back(std::make_pair(std::string(Lut_Order[i]), Lut[Lut_Order[i]]));
         for (size_t i=0; i<sizeof(Spaces)/sizeof(Spaces[0]); i++)
         {
             std::map<std::string, int128u>& Refs=ArriClipObjectRefs[ArriClipLuts_Refs[Pos]];
@@ -11327,7 +11335,7 @@ void File_Mxf::Streams_Finish_Arri ()
             std::map<std::string, Variant>& Space=ArriClipObjects[Refs[Spaces[i]]];
             for (size_t j=0; j<sizeof(Space_Order)/sizeof(Space_Order[0]); j++)
                 if (Space.count(Space_Order[j]))
-                    Lut_Fields.push_back(std::make_pair(Spaces[i]+std::string("_")+Space_Order[j], Space[Space_Order[j]].To_UTF8()));
+                    Lut_Fields.push_back(std::make_pair(Spaces[i]+std::string("_")+Space_Order[j], Space[Space_Order[j]]));
         }
         Luts.push_back(Lut_Fields);
     }
@@ -11346,7 +11354,13 @@ void File_Mxf::Streams_Finish_Arri ()
     std::set<std::string> Done;
     for (size_t Pos=0; Pos<Fields.size(); Pos++)
         if (Done.insert(Fields[Pos].first).second)
-            Fill(Stream_Other, StreamPos_Last, Fields[Pos].first.c_str(), Fields[Pos].second);
+        {
+            const Variant& Value=Fields[Pos].second;
+            if (Value.IsNumber() && Value.Decimals())
+                Fill_Decimal(Stream_Other, StreamPos_Last, Fields[Pos].first.c_str(), Value.To_UTF8());
+            else
+                Fill(Stream_Other, StreamPos_Last, Fields[Pos].first.c_str(), Value.To_UTF8());
+        }
 }
 
 //---------------------------------------------------------------------------
@@ -19662,7 +19676,7 @@ void File_Mxf::Arri_ClipSet()
                 Get_BF4(Data,                                   "Value");
                 FILLING_BEGIN();
                     if (i<3)
-                        ArriClipFields.insert(std::make_pair(Item->Name+std::string(Components[i]), To_Text(Data, Item->Precision)));
+                        ArriClipFields.insert(std::make_pair(Item->Name+std::string(Components[i]), Variant(Data, Item->Precision)));
                 FILLING_END();
             }
             return;
@@ -19756,10 +19770,11 @@ void File_Mxf::Arri_ClipSet()
         }
         else if (!Value.empty())
         {
+            const Variant Field=Item->Type==Arri::Clip_UTF16?Variant(Value):Variant::From_Text(Value);
             if (Code.lo==0x0E17010208000000LL || Code.lo==0x0E17010209000000LL) //Color space, LUT
-                ArriClipObjects[InstanceUID].insert(std::make_pair(std::string(Item->Name), Value));
+                ArriClipObjects[InstanceUID].insert(std::make_pair(std::string(Item->Name), Field));
             else
-                ArriClipFields.insert(std::make_pair(std::string(Item->Name), Value));
+                ArriClipFields.insert(std::make_pair(std::string(Item->Name), Field));
         }
     FILLING_END();
 }
@@ -19906,8 +19921,8 @@ void File_Mxf::Arri_BinaryPack()
                 if (Index<sizeof(Arri::LookIDs)/sizeof(Arri::LookIDs[0]))
                     Look.push_back(std::make_pair(std::string("ID"), Text_FromUTF8(Arri::LookIDs[Index])));
                 Look.push_back(std::make_pair(std::string("ScalingFactor"), To_Text(ScalingFactor)));
-                Look.push_back(std::make_pair(std::string("Normalization_Gain"), To_Text(Gain, 8)));
-                Look.push_back(std::make_pair(std::string("Normalization_Offset"), To_Text(Offset, 8)));
+                Look.push_back(std::make_pair(std::string("Normalization_Gain"), Variant(Gain, 8)));
+                Look.push_back(std::make_pair(std::string("Normalization_Offset"), Variant(Offset, 8)));
             }
         FILLING_END();
     }
@@ -20136,10 +20151,14 @@ void File_Mxf::Arri_BinaryPack_Header()
                     ArriBinaryFields.push_back(std::make_pair(Item.substr(0, Colon), Item.substr(Colon+1)));
             }
         }
-        else if (Arri::IsClip(Name.c_str()))
-            ArriClipFields.insert(std::make_pair(Name, Value));
         else
-            ArriBinaryFields.push_back(std::make_pair(Name, Value));
+        {
+            const Variant Value_Typed=Field.Type==Arri::Bin_String?Variant(Value):Variant::From_Text(Value);
+            if (Arri::IsClip(Name.c_str()))
+                ArriClipFields.insert(std::make_pair(Name, Value_Typed));
+            else
+                ArriBinaryFields.push_back(std::make_pair(Name, Value_Typed));
+        }
     }
     if (Element_Offset<Element_Size)
         Skip_XX(Element_Size-Element_Offset,                    "Unknown");
@@ -20160,7 +20179,7 @@ void File_Mxf::Arri_BinaryPack_VideoParameters()
     {
         float32 Value;
         Get_BF4(Value,                                          Arri::BinVideoParameters[i]);
-        ArriBinaryFields.push_back(std::make_pair(std::string(Arri::BinVideoParameters[i]), To_Text(Value, 3)));
+        ArriBinaryFields.push_back(std::make_pair(std::string(Arri::BinVideoParameters[i]), Variant(Value, 3)));
     }
     if (Element_Offset+2>Element_Size)
         return;

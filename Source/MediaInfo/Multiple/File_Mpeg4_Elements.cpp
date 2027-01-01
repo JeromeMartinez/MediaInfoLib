@@ -6057,6 +6057,8 @@ void File_Mpeg4::moov_meta_ilst_xxxx_data()
                         if (Value!=Retrieve_Value(Stream_General, 0, General_Encoded_Application_Name).To_UTF8())
                             Fill(Stream_General, 0, General_Encoded_Application_Name, Value);
                     }
+                    else if (!Parameter.empty() && (Kind==0x17 || Kind==0x18)) //Float
+                        Fill_Decimal(Stream_General, 0, Parameter.c_str(), Value, true);
                     else if (!Parameter.empty())
                         Fill(Stream_General, 0, Parameter.c_str(), Value, true);
                 FILLING_END();
@@ -6105,7 +6107,7 @@ void File_Mpeg4::moov_meta_ilst_xxxx_data_arri()
         //Filling
         FILLING_BEGIN();
             for (size_t i=0; i<10; i++)
-                Fill(Stream_General, 0, (Key+'.'+Names[i]).c_str(), Variant(Values[i], 6), true);
+                Fill_Decimal(Stream_General, 0, (Key+'.'+Names[i]).c_str(), Variant(Values[i], 6), true);
         FILLING_END();
         return;
     }
@@ -6149,8 +6151,8 @@ void File_Mpeg4::moov_meta_ilst_xxxx_data_arri()
             if (MeshPoints)
                 Fill(Stream_General, 0, (Key+".MeshPoints").c_str(), MeshPoints, 10, true);
             Fill(Stream_General, 0, (Key+".ScalingFactor").c_str(), ScalingFactor, 10, true);
-            Fill(Stream_General, 0, (Key+".Normalization_Gain").c_str(), Variant(Gain, 8), true);
-            Fill(Stream_General, 0, (Key+".Normalization_Offset").c_str(), Variant(Offset, 8), true);
+            Fill_Decimal(Stream_General, 0, (Key+".Normalization_Gain").c_str(), Variant(Gain, 8), true);
+            Fill_Decimal(Stream_General, 0, (Key+".Normalization_Offset").c_str(), Variant(Offset, 8), true);
             if (!TargetColorSpace.empty())
                 Fill(Stream_General, 0, (Key+".TargetColorSpace").c_str(), TargetColorSpace, true, true);
         FILLING_END();
@@ -6243,7 +6245,7 @@ void File_Mpeg4::moov_meta_ilst_xxxx_data_arri()
         //Filling
         FILLING_BEGIN();
             for (size_t i=0; i<Count; i++)
-                Fill(Stream_General, 0, (Key+'.'+Names[i]).c_str(), Variant(Values[i], 3), true);
+                Fill_Decimal(Stream_General, 0, (Key+'.'+Names[i]).c_str(), Variant(Values[i], 3), true);
         FILLING_END();
         return;
     }

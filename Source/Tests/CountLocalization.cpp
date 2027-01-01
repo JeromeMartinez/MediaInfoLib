@@ -775,6 +775,31 @@ std::vector<int8u> Tiff()
     return Bytes;
 }
 
+// Big endian number
+std::string Be(int64u Value, size_t Size)
+{
+    std::string Bytes;
+    while (Size--)
+        Bytes+=(char)(Value>>(8*Size));
+    return Bytes;
+}
+
+// Camera metadata (SMPTE RDD 18)
+std::vector<int8u> Mxf()
+{
+    const auto Set=[](int64u Begin, int64u End, const std::string& Value) { return Be(Begin, 8)+Be(End, 8)+Be(0x83, 1)+Be(Value.size(), 3)+Value; };
+    const auto Item=[](unsigned Tag, const std::string& Value) { return Be(Tag, 2)+Be(Value.size(), 2)+Value; };
+    const std::string Partition=Be(1, 2)+Be(3, 2)+Be(1, 4)+std::string(56, 0)+Be(0x060E2B3404010101, 8)+Be(0x0D01020101010900, 8)+Be(0, 4)+Be(16, 4); // Version 1.3
+    const std::string Camera=Item(0x8106, Be(24000, 4)+Be(1001, 4))
+                            +Item(0x8109, Be(1, 4)+Be(50, 4))
+                            +Item(0x810A, Be(1250, 2))
+                            +Item(0x8110, Be(905, 2))
+                            +Item(0x8111, Be(5, 4)+Be(4, 4))
+                            +Item(0x8114, "Camera 1.10");
+    const std::string File=Set(0x060E2B3402050101, 0x0D01020101020400, Partition)+Set(0x060E2B3402530101, 0x0C02010102010000, Camera);
+    return std::vector<int8u>(File.begin(), File.end());
+}
+
 void Open(MediaInfo& Info, const std::vector<int8u>& Bytes)
 {
     Info.Open_Buffer_Init(Bytes.size());
@@ -803,7 +828,7 @@ std::map<Ztring, Ztring> RawFields(const std::vector<int8u>& Bytes)
 void RawFieldsPerLanguage(const std::string& Directory)
 {
     static const char* Locales[]={"ar", "cs", "fr", "ja", "ru", "zh-CN"};
-    const std::vector<int8u> Files[]={Wave(), Ttml(), Tiff()};
+    const std::vector<int8u> Files[]={Wave(), Ttml(), Tiff(), Mxf()};
     for (size_t File=0; File<sizeof(Files)/sizeof(*Files); ++File)
     {
         Load(__T(""));
@@ -891,6 +916,15 @@ void MediaIntegration(const Ztring& Cs)
         {Stream_Image, __T("Density"), __T(""), __T("72,500 dpi")}
     };
     LocalizedFields("TIFF", Tiff(), Settings);
+    static const LocalizedField Camera[]={
+        {Stream_Other, __T("CaptureFrameRate_FirstFrame"), __T("23.976"), __T("23,976 FPS")},
+        {Stream_Other, __T("ShutterSpeed_Time_FirstFrame"), __T("1/50"), __T("1/50 s")},
+        {Stream_Other, __T("CameraMasterGainAdjustment_FirstFrame"), __T("12.50"), __T("12,50 dB")},
+        {Stream_Other, __T("CameraKneePoint_FirstFrame"), __T("90.5"), __T("90,5%")},
+        {Stream_Other, __T("CameraKneeSlope_FirstFrame"), __T("1.250"), __T("1,250")},
+        {Stream_Other, __T("CameraAttributes_FirstFrame"), __T("Camera 1.10"), __T("")}
+    };
+    LocalizedFields("MXF", Mxf(), Camera);
     Load(__T(""));
 }
 }

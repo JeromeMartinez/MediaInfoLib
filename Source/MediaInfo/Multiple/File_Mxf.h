@@ -1531,7 +1531,7 @@ protected :
     arri_dmsets ArriDmSets;
     std::vector<int128u> ArriDmSets_Order; //InstanceUIDs in file order
     std::set<int128u> ArriDmFrameworks; //InstanceUIDs
-    std::vector<std::pair<std::string, std::string> > ArriBinaryFields;
+    std::vector<std::pair<std::string, Variant> > ArriBinaryFields;
     std::map<std::string, Variant> ArriClipFields;
     std::map<int128u, std::pair<std::string, std::string> > ArriClipParams; //Key: InstanceUID of set, value: name and version
     std::vector<int128u> ArriClipParams_Order; //InstanceUIDs in file order
@@ -1539,7 +1539,7 @@ protected :
     std::map<int128u, std::map<std::string, Variant> > ArriClipObjects; //Key: InstanceUID of LUT or color space set
     std::map<int128u, std::map<std::string, int128u> > ArriClipObjectRefs; //Key: InstanceUID of LUT set
     std::vector<int128u> ArriClipLuts_Refs; //InstanceUIDs in referenced order
-    std::map<int8u, std::vector<std::pair<std::string, std::string> > > ArriClipLooks; //Key: look index (Mini)
+    std::map<int8u, std::vector<std::pair<std::string, Variant> > > ArriClipLooks; //Key: look index (Mini)
 
     //Descriptive Metadata - Omneon
     struct dmomneonlink
