@@ -34,6 +34,32 @@ using namespace std;
 //---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
+#if defined(MEDIAINFO_DVDV_YES) || defined(MEDIAINFO_MPEG7_YES)
+//---------------------------------------------------------------------------
+
+namespace MediaInfoLib
+{
+
+//***************************************************************************
+// Infos
+//***************************************************************************
+
+const char* FieldsToOffset[] =
+{
+    "Audio",
+    "Subtitles 4/3",
+    "Subtitles Wide",
+    "Subtitles Letterbox",
+    "Subtitles Pan&Scan",
+};
+
+} //NameSpace
+
+//---------------------------------------------------------------------------
+#endif
+//---------------------------------------------------------------------------
+
+//---------------------------------------------------------------------------
 #if defined(MEDIAINFO_DVDV_YES)
 //---------------------------------------------------------------------------
 
@@ -277,7 +303,7 @@ extern const char*  AC3_ChannelPositions2[];
 
 //---------------------------------------------------------------------------
 File_Dvdv::File_Dvdv()
-:File__Analyze()
+:File__Disc()
 {
     //Temp
     VTS_Attributes_AreHere=false;
@@ -424,6 +450,155 @@ void File_Dvdv::Streams_Finish()
     //Purge what is not needed anymore
     if (!File_Name.empty()) //Only if this is not a buffer, with buffer we can have more data
         Sectors.clear();
+}
+
+//***************************************************************************
+// Disc
+//***************************************************************************
+
+//---------------------------------------------------------------------------
+static bool Disc_IsIfo(const string& Name)
+{
+    return Name.size()>=4 && !Name.compare(Name.size()-4, 4, ".IFO");
+}
+
+//---------------------------------------------------------------------------
+static string Disc_VobName(const string& Name) //First VOB file of the title set of this IFO file, empty if this is not a title set
+{
+    if (Name.size()<5 || Name.compare(Name.size()-5, 5, "0.IFO"))
+        return string();
+    return Name.substr(0, Name.size()-5)+"1.VOB";
+}
+
+//---------------------------------------------------------------------------
+bool File_Dvdv::Disc_IsNeeded(const string& Name)
+{
+    return !Name.compare(0, 9, "VIDEO_TS/") && (Name.size()==9 || Name.back()!='/');
+}
+
+//---------------------------------------------------------------------------
+bool File_Dvdv::Disc_Begin()
+{
+    for (const auto& Name : Disc_Names)
+        if (!Name.compare(0, 9, "VIDEO_TS/") && Disc_IsIfo(Name))
+            Disc_Request(Name);
+
+    return !Disc_Requests.empty();
+}
+
+//---------------------------------------------------------------------------
+MediaInfo_Internal* File_Dvdv::Disc_File_Begin(const string& Name)
+{
+    auto MI=File__Disc::Disc_File_Begin(Name);
+    MI->Option("File_KeepInfo", "1"); // For the merge
+    if (!Disc_IsIfo(Name) && Config->ParseSpeed<1)
+        MI->Option("File_StopAfterFilled", "1");
+    return MI;
+}
+
+//---------------------------------------------------------------------------
+void File_Dvdv::Disc_Continue()
+{
+    if (Disc_IsSelected || !Disc_Select())
+        return; // Nothing else to do
+
+    for (const auto& File : Disc_Files)
+    {
+        const auto Name=Disc_VobName(File.first);
+        if (Disc_Names.count(Name))
+            Disc_Request(Name, true);
+    }
+}
+
+//---------------------------------------------------------------------------
+bool File_Dvdv::Disc_Select() // Removes the title sets with a short duration, returns false if there is no title set
+{
+    Disc_IsSelected=true;
+    if (Disc_Files.size()<=1)
+        return true;
+
+    #if MEDIAINFO_ADVANCED
+        auto Trigger=MediaInfoLib::Config.Collection_Trigger_Get();
+    #else
+        auto const Trigger=-2;
+    #endif
+    int64u MaxDuration;
+    if (Trigger>=0)
+        MaxDuration=(int64u)Trigger;
+    else
+    {
+        MaxDuration=0;
+        for (const auto& File : Disc_Files)
+        {
+            int64u Duration=File.second->Retrieve(Stream_General, 0, General_Duration).To_int64u();
+            if (MaxDuration<Duration)
+                MaxDuration=Duration;
+        }
+        if (!MaxDuration)
+            return false;
+        MaxDuration/=(int64u)(-Trigger);
+    }
+
+    for (auto File=Disc_Files.begin(); File!=Disc_Files.end();)
+    {
+        int64u Duration=File->second->Retrieve(Stream_General, 0, General_Duration).To_int64u();
+        if (Duration && Duration>=MaxDuration)
+            ++File;
+        else
+            File=Disc_Files.erase(File);
+    }
+    return true;
+}
+
+//---------------------------------------------------------------------------
+void File_Dvdv::Disc_Finish()
+{
+    if (!Disc_IsSelected)
+        Disc_Select();
+
+    bool IsFirst=true;
+    for (const auto& File : Disc_Files)
+    {
+        if (!Disc_IsIfo(File.first))
+            continue;
+
+        //IFO file
+        auto& MI=*File.second;
+        if (IsFirst)
+            Merge(*MI.Info, Stream_General, 0, 0);
+        IsFirst=false;
+        size_t Offsets[Stream_Max];
+        for (size_t StreamKind=Stream_General+1; StreamKind<Stream_Max; StreamKind++)
+            Offsets[StreamKind]=Count_Get((stream_t)StreamKind);
+        Merge(*MI.Info);
+        for (size_t StreamKind=Stream_General+1; StreamKind<Stream_Max; StreamKind++)
+            for (size_t Pos=Offsets[StreamKind]; Pos<Count_Get((stream_t)StreamKind); Pos++)
+                Fill((stream_t)StreamKind, Pos, "Source", File.first); //Name in the disc
+        for (size_t Pos=Offsets[Stream_Menu]; Pos<Count_Get(Stream_Menu); Pos++)
+            for (auto& Field : FieldsToOffset)
+            {
+                auto FielFullName=string("List (")+Field+')';
+                auto List=Text_Split(Retrieve_Value(Stream_Menu, Pos, FielFullName.c_str()).To_UTF8());
+                for (auto& Item : List)
+                {
+                    auto Value=Variant(Item).To_int64u();
+                    auto Kind=Field[0]=='A'?Stream_Audio:Stream_Text;
+                    if (Value<MI.Count_Get(Kind))
+                        Item=To_Text(Value+Offsets[Kind]);
+                    else
+                        Item.clear();
+                }
+                Fill(Stream_Menu, Pos, FielFullName.c_str(), Text_Join(List), true);
+            }
+
+        //VOB file
+        const auto Vob=Disc_Files.find(Disc_VobName(File.first));
+        if (Vob==Disc_Files.end())
+            continue;
+        for (size_t StreamKind=Stream_General+1; StreamKind<Stream_Max; StreamKind++)
+            for (size_t Pos=Offsets[StreamKind]; Pos<Count_Get((stream_t)StreamKind); Pos++)
+                Merge(*Vob->second->Info, (stream_t)StreamKind, Pos-Offsets[StreamKind], Pos);
+    }
 }
 
 //***************************************************************************

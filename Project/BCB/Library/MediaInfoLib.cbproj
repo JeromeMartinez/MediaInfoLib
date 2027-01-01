@@ -388,6 +388,9 @@
         <CppCompile Include="..\..\..\Source\MediaInfo\File__Base.cpp">
             <BuildOrder>46</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\..\..\Source\MediaInfo\File__Disc.cpp">
+            <BuildOrder>253</BuildOrder>
+        </CppCompile>
         <CppCompile Include="..\..\..\Source\MediaInfo\File__Duplicate.cpp">
             <DependentOn>..\..\..\Source\MediaInfo\File__Duplicate.h</DependentOn>
             <BuildOrder>47</BuildOrder>

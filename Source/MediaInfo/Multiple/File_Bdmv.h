@@ -16,7 +16,7 @@
 //---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
-#include "MediaInfo/File__Analyze.h"
+#include "MediaInfo/File__Disc.h"
 #include <set>
 //---------------------------------------------------------------------------
 
@@ -27,10 +27,18 @@ namespace MediaInfoLib
 // Class File_Bdmv
 //***************************************************************************
 
-class File_Bdmv : public File__Analyze
+class File_Bdmv : public File__Disc
 {
 public :
     void BDMV(); //The BDMV directory
+
+    //Disc
+    bool Disc_IsNeeded(const std::string& Name);
+    bool Disc_Begin();
+    MediaInfo_Internal* Disc_File_Begin(const std::string& Name);
+    void Disc_File_End(const std::string& Name);
+    void Disc_Continue();
+    void Disc_Finish();
 
 private :
     //Streams management
@@ -72,6 +80,26 @@ private :
     void StreamCodingInfo_Video();
     void StreamCodingInfo_Audio();
     void StreamCodingInfo_Text();
+
+    //Related files
+    bool IsPlayListFile() const;
+    bool Clip_Open(MediaInfo_Internal& MI, const std::string& Clip);
+
+    //Disc
+    std::string Disc_Name_Get(const char* Folder, const std::string& File) const;
+    bool Disc_Open(MediaInfo_Internal& MI, const std::string& Name, const std::string& Clip=std::string());
+    std::map<std::string, std::string> Disc_Files_Names; //Names in the disc, key is the folder + the name without extension (e.g. "STREAM/00001")
+    std::map<std::string, std::string> Disc_Files_Content; //Files which are parsed again when the other files are available, key is the name in the disc
+    std::set<std::string> Disc_Clips; //Used by the longest playlist
+    std::string Disc_PlayList; //The longest one
+    int64u Disc_PlayList_Duration=0;
+    File_Bdmv* Disc_Parser=nullptr; //Parser of the current file, except streams
+
+    //Disc, for the parsers of the files
+    File_Bdmv* Disc=nullptr; //The parser of the disc, when the other files are available
+    std::string Disc_Clip; //Name of the clip, for a clip information file
+    std::string Disc_Content; //Content of the file
+    bool Disc_Content_IsNeeded=false;
 
     //Temp
     std::map<int32u, size_t> Types; //Key is the start address

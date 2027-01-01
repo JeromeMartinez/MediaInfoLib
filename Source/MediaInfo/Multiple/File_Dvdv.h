@@ -17,7 +17,7 @@
 //---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
-#include "MediaInfo/File__Analyze.h"
+#include "MediaInfo/File__Disc.h"
 #include "ThirdParty/TimeCode/TimeCode.h"
 //---------------------------------------------------------------------------
 
@@ -28,7 +28,7 @@ namespace MediaInfoLib
 // Class File_Dvdv
 //***************************************************************************
 
-class File_Dvdv : public File__Analyze
+class File_Dvdv : public File__Disc
 {
 protected :
     //Streams management
@@ -36,6 +36,13 @@ protected :
 
 public :
     File_Dvdv();
+
+    //Disc
+    bool Disc_IsNeeded(const std::string& Name);
+    bool Disc_Begin();
+    MediaInfo_Internal* Disc_File_Begin(const std::string& Name);
+    void Disc_Continue();
+    void Disc_Finish();
 
 private :
     //Buffer
@@ -101,6 +108,10 @@ private :
     };
     std::map<int32u, sector>            Sectors; // Key is the first sector of the table
     int64u                              Sectors_End; // Sector after the last one of the IFO
+
+    //Disc
+    bool Disc_Select();
+    bool Disc_IsSelected=false;
 
     //Helpers
     std::string Time_ADT(int32u Value);

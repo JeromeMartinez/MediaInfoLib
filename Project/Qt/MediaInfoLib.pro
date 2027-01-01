@@ -125,6 +125,7 @@ HEADERS += \
         ../../Source/MediaInfo/File__Analyze_Element.h \
         ../../Source/MediaInfo/File__Analyze_MinimizeSize.h \
         ../../Source/MediaInfo/File__Base.h \
+        ../../Source/MediaInfo/File__Disc.h \
         ../../Source/MediaInfo/File__Duplicate.h \
         ../../Source/MediaInfo/File__MultipleParsing.h \
         ../../Source/MediaInfo/File_Dummy.h \
@@ -386,6 +387,7 @@ SOURCES += \
         ../../Source/MediaInfo/File__Analyze_Streams.cpp \
         ../../Source/MediaInfo/File__Analyze_Streams_Finish.cpp \
         ../../Source/MediaInfo/File__Base.cpp \
+        ../../Source/MediaInfo/File__Disc.cpp \
         ../../Source/MediaInfo/File__Duplicate.cpp \
         ../../Source/MediaInfo/File__MultipleParsing.cpp \
         ../../Source/MediaInfo/File_Dummy.cpp \

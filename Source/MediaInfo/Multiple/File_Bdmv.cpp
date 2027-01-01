@@ -22,6 +22,9 @@
 
 //---------------------------------------------------------------------------
 #include "MediaInfo/Multiple/File_Bdmv.h"
+#if defined(MEDIAINFO_BDAV_YES)
+    #include "MediaInfo/Multiple/File_MpegTs.h"
+#endif
 #include "MediaInfo/MediaInfo.h"
 #include "MediaInfo/MediaInfo_Internal.h"
 #if defined(MEDIAINFO_DIRECTORY_YES)
@@ -489,6 +492,254 @@ static bool Bdmv_IsDirectory(const Ztring& File_Name)
 }
 
 //***************************************************************************
+// Related files
+//***************************************************************************
+
+//---------------------------------------------------------------------------
+bool File_Bdmv::IsPlayListFile() const //From its name and not from its content, else a clip information file with the content of a playlist may be parsed endlessly
+{
+    if (Disc_Content_IsNeeded)
+        return false; //It is parsed again when the clips are available
+    return Disc?Disc_Clip.empty():Bdmv_IsInFolder(File_Name, __T("PLAYLIST"));
+}
+
+//---------------------------------------------------------------------------
+// Parses the clip information file of a clip, from a playlist
+bool File_Bdmv::Clip_Open(MediaInfo_Internal& MI, const string& Clip)
+{
+    MI.Option("File_Bdmv_ParseTargetedFile", Config->File_Bdmv_ParseTargetedFile_Get()?"1":"0");
+    MI.Option("File_IsReferenced", "1");
+    MI.Option("File_DisplayCaptions", Config->Option("File_DisplayCaptions_Get"));
+
+    if (Disc)
+        return Disc->Disc_Open(MI, Disc->Disc_Name_Get("CLIPINF/", Clip), Clip);
+
+    string CLPI_File="CLIPINF";
+    CLPI_File+=PathSeparator;
+    CLPI_File+=Clip;
+    CLPI_File+=".clpi";
+    return MI.Open(FileName::FromFolder_Get(File_Name, Variant::To_Ztring(CLPI_File), 1))!=0;
+}
+
+//***************************************************************************
+// Disc
+//***************************************************************************
+
+//---------------------------------------------------------------------------
+struct bdmv_file
+{
+    const char* Folder; //In the BDMV folder
+    const char* Extension;
+};
+static const bdmv_file Bdmv_Files[]=
+{
+    {"CLIPINF/",    ".CLPI"},
+    {"CLIPINF/",    ".CLP"}, //Cut by ISO 9660
+    {"CLIPINF/",    ".CPI"}, //AVCHD
+    {"PLAYLIST/",   ".MPLS"},
+    {"PLAYLIST/",   ".MPL"}, //AVCHD, or cut by ISO 9660
+    {"STREAM/",     ".M2TS"},
+    {"STREAM/",     ".M2T"}, //Cut by ISO 9660
+    {"STREAM/",     ".MTS"}, //AVCHD
+};
+
+//---------------------------------------------------------------------------
+static string Bdmv_FileKey(const string& Name) //Folder + the name without extension in upper case (e.g. "STREAM/00001"), empty if this file is not used here
+{
+    const auto Name_Upper=Text_UpperCase(Name);
+    const auto Extension_Begin=Name_Upper.rfind('.');
+    if (Name_Upper.compare(0, 5, "BDMV/") || Extension_Begin==string::npos)
+        return string();
+    for (const auto& File : Bdmv_Files)
+    {
+        const auto Folder_Size=strlen(File.Folder);
+        if (!Name_Upper.compare(5, Folder_Size, File.Folder) && !Name_Upper.compare(Extension_Begin, string::npos, File.Extension) && Extension_Begin>5+Folder_Size)
+            return Name_Upper.substr(5, Extension_Begin-5);
+    }
+    return string();
+}
+
+//---------------------------------------------------------------------------
+// The streams have this format from their first byte, so the other formats are not tested and the search stops earlier when it is not found (encrypted content)
+#if defined(MEDIAINFO_BDAV_YES)
+class File_Bdmv_Stream : public File_MpegTs
+{
+public :
+    File_Bdmv_Stream()
+    {
+        BDAV_Size=4;
+        Buffer_TotalBytes_FirstSynched_Max=1024*1024;
+    }
+};
+#endif
+
+//---------------------------------------------------------------------------
+bool File_Bdmv::Disc_IsNeeded(const string& Name)
+{
+    const auto Name_Upper=Text_UpperCase(Name);
+    if (Name_Upper=="BDMV/" || Name_Upper=="BDMV/BDJO/")
+        return true;
+    for (const auto& File : Bdmv_Files)
+        if (Name_Upper==string("BDMV/")+File.Folder)
+            return true;
+    return !Bdmv_FileKey(Name).empty();
+}
+
+//---------------------------------------------------------------------------
+bool File_Bdmv::Disc_Begin()
+{
+    Disc_IsUdf=true;
+
+    bool IsFound=false;
+    for (const auto& Name : Disc_Names)
+    {
+        const auto Key=Bdmv_FileKey(Name);
+        if (!Key.empty())
+            Disc_Files_Names.insert(std::make_pair(Key, Name));
+        const auto Name_Upper=Text_UpperCase(Name);
+        if (!Key.compare(0, 9, "PLAYLIST/") || Name_Upper=="BDMV/INDEX.BDMV" || Name_Upper=="BDMV/INDEX.BDM")
+            IsFound=true;
+    }
+
+    //Searching the longest playlist, the clips are parsed when it is known if it is possible to go back
+    const bool IsSeekable=!IsSub && Config->File_IsSeekable_Get();
+    if (Config->File_Bdmv_ParseTargetedFile_Get())
+        for (const auto& Name : Disc_Files_Names)
+            if (!Name.first.compare(0, 9, "PLAYLIST/") || (!IsSeekable && !Name.first.compare(0, 8, "CLIPINF/")))
+                Disc_Request(Name.second);
+
+    return IsFound;
+}
+
+//---------------------------------------------------------------------------
+MediaInfo_Internal* File_Bdmv::Disc_File_Begin(const string& Name)
+{
+    auto MI=File__Disc::Disc_File_Begin(Name);
+    MI->Option("File_Bdmv_ParseTargetedFile", "0");
+    if (Text_UpperCase(Name).compare(5, 7, "STREAM/"))
+    {
+        Disc_Parser=new File_Bdmv;
+        Disc_Parser->Disc_Content_IsNeeded=true;
+        MI->Info=Disc_Parser;
+        MI->Option("File_KeepInfo", "1");
+    }
+    #if defined(MEDIAINFO_BDAV_YES)
+        else
+            MI->Info=new File_Bdmv_Stream;
+    #endif
+    return MI;
+}
+
+//---------------------------------------------------------------------------
+void File_Bdmv::Disc_File_End(const string& Name)
+{
+    if (!Disc_Parser)
+        return; //Stream, it is merged when the clip information file is parsed again
+    const auto File=Disc_Files.find(Name);
+    bool IsUseful=true;
+    if (!Text_UpperCase(Name).compare(5, 9, "PLAYLIST/"))
+    {
+        const auto Duration=File->second->Retrieve(Stream_General, 0, General_Duration).To_int64u();
+        IsUseful=Duration && (Duration>Disc_PlayList_Duration || (Duration==Disc_PlayList_Duration && Name<Disc_PlayList));
+        if (IsUseful)
+        {
+            Disc_Files_Content.erase(Disc_PlayList);
+            Disc_PlayList=Name;
+            Disc_PlayList_Duration=Duration;
+            Disc_Clips=std::move(Disc_Parser->Clip_Information_file_names);
+        }
+    }
+    if (IsUseful)
+        Disc_Files_Content[Name]=std::move(Disc_Parser->Disc_Content);
+    Disc_Parser=nullptr;
+    Disc_Files.erase(File);
+}
+
+//---------------------------------------------------------------------------
+void File_Bdmv::Disc_Continue()
+{
+    //Clips of the longest playlist
+    for (const auto& Clip : Disc_Clips)
+    {
+        const auto Name=Disc_Name_Get("CLIPINF/", Clip);
+        const auto Stream_Name=Disc_Name_Get("STREAM/", Clip);
+        if (Name.empty())
+            continue; //The stream is merged by the parser of this file
+        if (!Disc_Files_Content.count(Name))
+            Disc_Request(Name);
+        if (!Stream_Name.empty())
+            Disc_Request(Stream_Name, true);
+    }
+    Disc_Clips.clear();
+}
+
+//---------------------------------------------------------------------------
+void File_Bdmv::Disc_Finish()
+{
+    if (!Disc_PlayList.empty())
+    {
+        //Merging
+        MediaInfo_Internal MI;
+        MI.Option("File_IsReferenced", "1");
+        MI.Option("File_DisplayCaptions", Config->Option("File_DisplayCaptions_Get"));
+        Disc_Open(MI, Disc_PlayList); //Parse it again for having the M2TS part
+        for (size_t StreamKind=Stream_General+1; StreamKind<Stream_Max; StreamKind++)
+            for (size_t StreamPos=0; StreamPos<MI.Count_Get((stream_t)StreamKind); StreamPos++)
+            {
+                Stream_Prepare((stream_t)StreamKind);
+                Merge(MI, (stream_t)StreamKind, StreamPos, StreamPos_Last);
+            }
+        Fill(Stream_General, 0, General_Duration, MI.Retrieve(Stream_General, 0, General_Duration), true);
+        Clear(Stream_Video,   0, Video_ScanType_String);
+        Clear(Stream_Video,   0, Video_Bits__Pixel_Frame_);
+    }
+
+    //Detecting some directories
+    bool IsBdPlus=false, IsBdJava=false;
+    for (const auto& Name : Disc_Names)
+    {
+        auto Name_Upper=Text_UpperCase(Name);
+        if (!Name_Upper.compare(0, 10, "BDMV/BDJO/") && Name_Upper.size()>10)
+            IsBdJava=true;
+        if (!Name_Upper.compare(0, 5, "BDMV/"))
+            Name_Upper.erase(0, 5); //Usually in the root directory of the disc, also accepted in the BDMV directory
+        if (Name_Upper=="BDSVM/" || Name_Upper=="SLYVM/" || Name_Upper=="ANYVM/")
+            IsBdPlus=true;
+    }
+    if (IsBdPlus)
+        Fill(Stream_General, 0, General_Format_Profile, "BD+");
+    if (IsBdJava)
+        Fill(Stream_General, 0, General_Format_Profile, "BD-Java");
+
+    //Filling
+    Fill(Stream_General, 0, General_Format, "Blu-ray movie", Unlimited, true, true);
+}
+
+//---------------------------------------------------------------------------
+string File_Bdmv::Disc_Name_Get(const char* Folder, const string& File) const //Empty if this file does not exist
+{
+    const auto Name=Disc_Files_Names.find(Text_UpperCase(Folder+File));
+    return Name==Disc_Files_Names.end()?string():Name->second;
+}
+
+//---------------------------------------------------------------------------
+bool File_Bdmv::Disc_Open(MediaInfo_Internal& MI, const string& Name, const string& Clip)
+{
+    const auto Content=Disc_Files_Content.find(Name);
+    if (Content==Disc_Files_Content.end())
+        return false;
+
+    auto Parser=new File_Bdmv;
+    Parser->Disc=this;
+    Parser->Disc_Clip=Clip;
+    MI.Info=Parser;
+    MI.Open_Buffer_Init(Content->second.size());
+    MI.Open_Buffer_Continue((const int8u*)Content->second.data(), Content->second.size());
+    MI.Open_Buffer_Finalize();
+    return true;
+}
+
+//***************************************************************************
 // Streams management
 //***************************************************************************
 
@@ -556,6 +807,8 @@ void File_Bdmv::Read_Buffer_Continue()
         return; //Wait for more data
     }
     FrameIsAlwaysComplete=true; //The whole file is there, the data missing in a cut file is not waited for
+    if (Disc_Content_IsNeeded)
+        Disc_Content.assign((const char*)Buffer, Buffer_Size);
 
     //Parsing
     int16u version_numberH;
@@ -791,7 +1044,18 @@ void File_Bdmv::Clpi_ProgramInfo()
     std::map<int16u, size_t> PIDs_StreamPos;
     if (Config->File_Bdmv_ParseTargetedFile_Get())
     {
-        if (Bdmv_IsInFolder(File_Name, __T("CLIPINF")))
+        if (Disc)
+        {
+            const auto File=Disc->Disc_Files.find(Disc->Disc_Name_Get("STREAM/", Disc_Clip));
+            if (File!=Disc->Disc_Files.end())
+            {
+                Merge(*File->second);
+                for (size_t StreamKind=Stream_General+1; StreamKind<Stream_Max; StreamKind++)
+                    for (size_t StreamPos=0; StreamPos<Count_Get((stream_t)StreamKind); StreamPos++)
+                        Fill((stream_t)StreamKind, StreamPos, "Source", File->first);
+            }
+        }
+        else if (Bdmv_IsInFolder(File_Name, __T("CLIPINF")))
         {
             const string file=Variant::From_String(File_Name.substr(File_Name.size()-10, 5));
             string M2TS_File="STREAM";
@@ -1334,18 +1598,11 @@ void File_Bdmv::Mpls_PlayList_PlayItem()
 
     Mpls_PlayList_PlayItem_STN_table();
 
-    if (Clip_Information_file_names.find(Clip_Information_file_name)==Clip_Information_file_names.end() && Bdmv_IsInFolder(File_Name, __T("PLAYLIST")))
+    const auto Clip_IsNew=Clip_Information_file_names.insert(Clip_Information_file_name).second;
+    if (Clip_IsNew && IsPlayListFile())
     {
-        string CLPI_File="CLIPINF";
-        CLPI_File+=PathSeparator;
-        CLPI_File+=Clip_Information_file_name;
-        CLPI_File+=".clpi";
-
         MediaInfo_Internal MI;
-        MI.Option("File_Bdmv_ParseTargetedFile", Config->File_Bdmv_ParseTargetedFile_Get()?"1":"0");
-        MI.Option("File_IsReferenced", "1");
-        MI.Option("File_DisplayCaptions", Config->Option("File_DisplayCaptions_Get"));
-        if (MI.Open(FileName::FromFolder_Get(File_Name, Variant::To_Ztring(CLPI_File), 1)))
+        if (Clip_Open(MI, Clip_Information_file_name))
         {
             for (size_t StreamKind=Stream_General+1; StreamKind<Stream_Max; StreamKind++)
                 for (size_t StreamPos=0; StreamPos<MI.Count_Get((stream_t)StreamKind); StreamPos++)
@@ -1355,8 +1612,6 @@ void File_Bdmv::Mpls_PlayList_PlayItem()
                     Merge(MI, (stream_t)StreamKind, StreamPos, StreamCount_Before[StreamKind]+StreamPos);
                 }
         }
-
-        Clip_Information_file_names.insert(Clip_Information_file_name);
     }
 
     if (End>Element_Offset)
@@ -1543,17 +1798,11 @@ void File_Bdmv::Mpls_PlayList_SubPlayItem(int8u SubPath_type, int16u Pos)
     FILLING_BEGIN();
         if (SubPath_type==8 && Pos!=(int16u)-1) //MVC
         {
-            if (Bdmv_IsInFolder(File_Name, __T("PLAYLIST")))
+            Clip_Information_file_names.insert(Clip_Information_file_name);
+            if (IsPlayListFile())
             {
-                string CLPI_File="CLIPINF";
-                CLPI_File+=PathSeparator;
-                CLPI_File+=Clip_Information_file_name;
-                CLPI_File+=".clpi";
-
                 MediaInfo_Internal MI;
-                MI.Option("File_Bdmv_ParseTargetedFile", Config->File_Bdmv_ParseTargetedFile_Get()?"1":"0");
-                MI.Option("File_IsReferenced", "1");
-                if (MI.Open(FileName::FromFolder_Get(File_Name, Variant::To_Ztring(CLPI_File), 1)))
+                if (Clip_Open(MI, Clip_Information_file_name))
                 {
                     if (MI.Count_Get(Stream_Video))
                     {
@@ -1569,7 +1818,7 @@ void File_Bdmv::Mpls_PlayList_SubPlayItem(int8u SubPath_type, int16u Pos)
                         if (!BitRate.empty())
                             Fill(Stream_Video, Pos, Video_BitRate, To_Text(Variant(BitRate).To_int32u()+MI.Retrieve(Stream_Video, 0, Video_BitRate).To_int32u())+" / "+BitRate, true);
                         if (!Source.empty())
-                            Fill(Stream_Video, Pos, "Source", "../STREAM/"+Clip_Information_file_name+".m2ts / "+Source, true);
+                            Fill(Stream_Video, Pos, "Source", (Disc?Disc->Disc_Name_Get("STREAM/", Clip_Information_file_name):("../STREAM/"+Clip_Information_file_name+".m2ts"))+" / "+Source, true);
                     }
                 }
             }

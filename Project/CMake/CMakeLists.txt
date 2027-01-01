@@ -159,6 +159,7 @@ set(MediaInfoLib_SRCS
   ${MediaInfoLib_SOURCES_PATH}/MediaInfo/File__Analyze_Streams.cpp
   ${MediaInfoLib_SOURCES_PATH}/MediaInfo/File__Analyze_Streams_Finish.cpp
   ${MediaInfoLib_SOURCES_PATH}/MediaInfo/File__Base.cpp
+  ${MediaInfoLib_SOURCES_PATH}/MediaInfo/File__Disc.cpp
   ${MediaInfoLib_SOURCES_PATH}/MediaInfo/File__MultipleParsing.cpp
   ${MediaInfoLib_SOURCES_PATH}/MediaInfo/File__Duplicate.cpp
   ${MediaInfoLib_SOURCES_PATH}/MediaInfo/File__HasReferences.cpp
