@@ -44,6 +44,12 @@ Without this mapping, only named messages and invariant units use the catalog
 rules. Named messages may also express fractional categories. Existing
 exact-zero messages remain supported.
 
+A catalog needs only the numbered forms of its mapping, for example ` channel1`
+and ` channel2` with `one=1,other=2`. A unit with the same text in all of them is
+invariant, and so is a unit without suffix (` Hz`): its text is also used after
+an expression such as `29.97 (30000/1001)`. Form `4` is optional. A catalog
+without a mapping needs forms `1`, `2` and `3`.
+
 Valid metadata takes precedence over the language identifier, allowing new
 languages without a C++ rule change. Unsupported versions, malformed expressions
 or invalid legacy settings discard the entire metadata policy and use the

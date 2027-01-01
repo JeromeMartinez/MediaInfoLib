@@ -454,6 +454,35 @@ void CatalogRules()
     Equal("missing unit uses English selection", Unit(__T("6")), __T("6 channels"));
 }
 
+void InvariantUnits()
+{
+    // Only an invariant unit is used after an expression, the legacy mapping gives the count of its forms.
+    const Ztring Rate=__T("29.970 (30000/1001)");
+    const Ztring Rules=__T("  Language_ISO639;zz\n  Config_Text_PluralRules;1\n  Config_Text_PluralRule.one;v == 0 && i == 1\n fps1; LOCAL\n fps2; LOCAL");
+    const Ztring Two=Rules+__T("\n  Config_Text_PluralLegacy;one=1,other=2");
+    Load(Two);
+    Equal("2 forms with the same text", Unit(Rate, __T(" fps")), Rate+__T(" LOCAL"));
+    Load(Two+__T("\n fps2; LOCALS"));
+    Equal("2 forms with different texts", Unit(Rate, __T(" fps")), Rate+__T(" FPS"));
+    const Ztring Three=Rules+__T("\n  Config_Text_PluralRule.few;v == 0 && i == 2\n  Config_Text_PluralLegacy;one=1,few=2,other=3");
+    Load(Three);
+    Equal("third form missing", Unit(Rate, __T(" fps")), Rate+__T(" FPS"));
+    Load(Three+__T("\n fps3; LOCAL"));
+    Equal("3 forms with the same text", Unit(Rate, __T(" fps")), Rate+__T(" LOCAL"));
+    const Ztring Four=Rules+__T("\n  Config_Text_PluralRule.few;v == 0 && i == 2\n  Config_Text_PluralRule.many;v != 0\n  Config_Text_PluralLegacy;one=1,few=2,many=4,other=3\n fps3; LOCAL");
+    Load(Four);
+    Equal("form of decimal numbers missing", Unit(Rate, __T(" fps")), Rate+__T(" LOCAL"));
+    Load(Four+__T("\n fps4; LOCAL"));
+    Equal("4 forms with the same text", Unit(Rate, __T(" fps")), Rate+__T(" LOCAL"));
+    Load(Four+__T("\n fps4; DECIMAL"));
+    Equal("form of decimal numbers with a different text", Unit(Rate, __T(" fps")), Rate+__T(" FPS"));
+    Equal("decimal number with the same text for the integers", Unit(__T("1.5"), __T(" fps")), __T("1.5 DECIMAL"));
+    Load(Rules);
+    Equal("3 forms without a mapping", Unit(Rate, __T(" fps")), Rate+__T(" FPS"));
+    Load(Rules+__T("\n fps3; LOCAL"));
+    Equal("3 forms with the same text without a mapping", Unit(Rate, __T(" fps")), Rate+__T(" LOCAL"));
+}
+
 void OtherLanguages(const std::string& Directory)
 {
     const Ztring En=Catalog(Directory, "en");
@@ -464,6 +493,7 @@ void OtherLanguages(const std::string& Directory)
     Load(Catalog(Directory, "fr"));
     Equal("French legacy summary punctuation", Message("StreamSummary", __T("6")), __T("6 flux audio : AAC"));
     Equal("French legacy Sheet punctuation", Message("StreamSummaryMore", __T("6")), __T("6 flux audio, Voir ci-dessous"));
+    Equal("French frame rate expression", Unit(__T("29.970 (30000/1001)"), __T(" fps")), __T("29.970 (30000/1001) im/s"));
     const Ztring Pl=Catalog(Directory, "pl");
     Load(Pl);
     Equal("Polish 12", Unit(__T("12")), __T("12 kana\u0142\u00F3w"));
@@ -665,6 +695,7 @@ int main(int Argc, char** Argv)
     Selector(Argv[1]);
     RuleExpressions();
     CatalogRules();
+    InvariantUnits();
     ShippedCatalogs(Argv[1]);
     OtherLanguages(Argv[1]);
     DecimalForms(Argv[1]);

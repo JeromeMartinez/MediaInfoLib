@@ -43,8 +43,9 @@ struct CatalogRules
     CountPlural::Rules Plurals;
     bool HasRules;
     int Legacy[6];
+    int Forms; // Count of numbered forms, 3 if the plural configuration does not provide one for each category
 
-    CatalogRules() : HasRules(false)
+    CatalogRules() : HasRules(false), Forms(3)
     {
         for (size_t Pos=0; Pos<6; ++Pos) Legacy[Pos]=0;
     }
@@ -86,8 +87,14 @@ struct CatalogRules
                 Start=End+1;
             }
             if (!(Seen&(1U<<CountPlural::Other))) return;
+            int First=4, Last=0;
             for (size_t Pos=0; Pos<6; ++Pos)
+            {
                 if (!(Seen&(1U<<Pos))) Legacy[Pos]=Legacy[CountPlural::Other];
+                if (First>Legacy[Pos]) First=Legacy[Pos];
+                if (Last<Legacy[Pos]) Last=Legacy[Pos];
+            }
+            if (First) Forms=Last;
         }
         HasRules=true;
     }
@@ -152,14 +159,19 @@ inline std::string Number(const std::string& Count, const Translation& Catalog)
     return Result;
 }
 
-inline std::string Invariant(const Translation& Catalog, const std::string& Unit)
+// Same text for all the counts: a text without suffix, or the same text in each numbered form of the catalog.
+inline std::string Invariant(const Translation& Catalog, const CatalogRules& Rules, const std::string& Unit)
 {
     std::string Text=Lookup(Catalog, Unit);
     if (!Text.empty()) return Text;
     Text=Lookup(Catalog, Unit+'1');
-    if (!Text.empty() && Text==Lookup(Catalog, Unit+'2') && Text==Lookup(Catalog, Unit+'3'))
-        return Text;
-    return std::string();
+    for (int Form=2; Form<=Rules.Forms && !Text.empty(); ++Form)
+    {
+        const std::string Value=Lookup(Catalog, Unit+char('0'+Form));
+        if (Value!=Text && (Form!=4 || !Value.empty())) // The form of decimal numbers is optional.
+            Text.clear();
+    }
+    return Text;
 }
 
 inline int LegacyForm(const std::string& Locale, CountPlural::Category Category)
@@ -201,7 +213,7 @@ inline bool Unit(const Translation& Catalog, const CatalogRules& Rules, const st
 {
     const Translation& NumberCatalog=Numbers?*Numbers:Catalog;
     CountPlural::Result Plural=Rules.Select(Locale, Count);
-    std::string Same=Invariant(Catalog, Name);
+    std::string Same=Invariant(Catalog, Rules, Name);
     if (!Plural.Valid)
     {
         // Legacy frame-rate expressions are labels, not numbers to evaluate.
