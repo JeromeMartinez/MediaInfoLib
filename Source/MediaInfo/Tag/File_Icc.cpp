@@ -545,7 +545,7 @@ void File_Icc::Streams_Finish()
             Fill(StreamKind, 0, "transfer_characteristics", Mpegv_transfer_characteristics(Code));
         }
         else if (Gamma>0)
-            Fill(StreamKind, 0, "Gamma", 1/Gamma); // As PNG gAMA, the encoding gamma
+            Fill_Decimal(StreamKind, 0, "Gamma", 1/Gamma); // As PNG gAMA, the encoding gamma
     }
 
     //Profile description, if the same as the color primaries

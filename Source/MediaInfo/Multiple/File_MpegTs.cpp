@@ -474,7 +474,10 @@ void File_MpegTs::Streams_Update_Programs()
     {
         //TS info
         for (std::map<std::string, Variant>::iterator Info=Transport_Stream->second.Infos.begin(); Info!=Transport_Stream->second.Infos.end(); ++Info)
-            Fill(Stream_General, 0, Info->first.c_str(), Info->second, true);
+            if (Info->first=="OrbitalPosition")
+                Fill_Decimal(Stream_General, 0, Info->first.c_str(), Info->second, true);
+            else
+                Fill(Stream_General, 0, Info->first.c_str(), Info->second, true);
         Transport_Stream->second.Infos.clear();
 
         //Per source (ATSC)

@@ -800,7 +800,7 @@ std::vector<int8u> Mxf()
     return std::vector<int8u>(File.begin(), File.end());
 }
 
-// Mastering display with unusual primaries, SMPTE ST 2094-50 and gain map metadata
+// Gamma, mastering display with unusual primaries, SMPTE ST 2094-50 and gain map metadata
 std::vector<int8u> Png()
 {
     const auto Chunk=[](const char* Name, const std::string& Value) { return Be(Value.size(), 4)+Name+Value+Be(0, 4); }; // CRC is not checked
@@ -810,7 +810,7 @@ std::vector<int8u> Png()
     for (size_t I=0; I<7; ++I) // Headrooms, minimum, maximum, gamma, offsets
         GainMap+=Be(I==1 || I==3?23:0, 4)+Be(10, 4);
     const std::string File=Be(0x89504E470D0A1A0A, 8)+Chunk("IHDR", Be(16, 4)+Be(9, 4)+Be(16, 1)+Be(2, 1)+Be(0, 3))
-                          +Chunk("mDCV", Display)+Chunk("haTM", ToneMap)+Chunk("gmAP", GainMap)+Chunk("IDAT", std::string(8, 0))+Chunk("IEND", std::string());
+                          +Chunk("gAMA", Be(45455, 4))+Chunk("mDCV", Display)+Chunk("haTM", ToneMap)+Chunk("gmAP", GainMap)+Chunk("IDAT", std::string(8, 0))+Chunk("IEND", std::string());
     return std::vector<int8u>(File.begin(), File.end());
 }
 
@@ -953,6 +953,7 @@ void MediaIntegration(const Ztring& Cs)
     };
     LocalizedFields("MXF", Mxf(), Camera);
     static const LocalizedField Hdr[]={
+        {Stream_Image, __T("Gamma"), __T("0.455"), __T("0,455")},
         {Stream_Image, __T("MasteringDisplay_ColorPrimaries"), __T("R: x=0.670000 y=0.322000, G: x=0.265000 y=0.690000, B: x=0.150000 y=0.060000, White point: x=0.312700 y=0.329000"), __T("R: x=0,670000 y=0,322000, G: x=0,265000 y=0,690000, B: x=0,150000 y=0,060000, White point: x=0,312700 y=0,329000")},
         {Stream_Image, __T("MasteringDisplay_Luminance"), __T("min: 0.0050 cd/m2, max: 1000 cd/m2"), __T("min: 0,0050 cd/m2, max: 1000 cd/m2")},
         {Stream_Image, __T("HdrReferenceWhite"), __T("203.4 cd/m2"), __T("203,4 cd/m2")},

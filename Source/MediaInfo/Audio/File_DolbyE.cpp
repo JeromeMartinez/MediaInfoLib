@@ -1069,14 +1069,14 @@ void File_DolbyE::Streams_Fill_PerProgram(size_t program)
             float GuardBand_Before_Initial_Duration=GuardBand_Before_Initial*8/BitRate;
             Fill(Stream_Audio, program, "GuardBand_Before", GuardBand_Before_Initial_Duration, 9);
             Fill(Stream_Audio, program, "GuardBand_Before/String", To_Text(GuardBand_Before_Initial_Duration*1000000, 0)+Text_FromUTF8(" \xC2\xB5s")); //0xC2 0xB5 = micro sign
-            Fill_SetOptions(Stream_Audio, program, "GuardBand_Before", "N NT");
-            Fill_SetOptions(Stream_Audio, program, "GuardBand_Before/String", "Y NT");
+            Fill_SetOptions(Stream_Audio, program, "GuardBand_Before", "N NTY");
+            Fill_SetOptions(Stream_Audio, program, "GuardBand_Before/String", "Y NTN");
 
             float GuardBand_After_Initial_Duration=GuardBand_After_Initial*8/BitRate;
             Fill(Stream_Audio, program, "GuardBand_After", GuardBand_After_Initial_Duration, 9);
             Fill(Stream_Audio, program, "GuardBand_After/String", To_Text(GuardBand_After_Initial_Duration*1000000, 0)+Text_FromUTF8(" \xC2\xB5s")); //0xC2 0xB5 = micro sign
-            Fill_SetOptions(Stream_Audio, program, "GuardBand_After", "N NT");
-            Fill_SetOptions(Stream_Audio, program, "GuardBand_After/String", "Y NT");
+            Fill_SetOptions(Stream_Audio, program, "GuardBand_After", "N NTY");
+            Fill_SetOptions(Stream_Audio, program, "GuardBand_After/String", "Y NTN");
         }
     }
 
@@ -1400,8 +1400,7 @@ void File_DolbyE::Streams_Fill_ED2()
             }
             if (!Position_Cartesian.empty())
             {
-                Fill(Stream_Audio, 0, (A+" Position_Cartesian").c_str(), Position_Cartesian);
-                Fill_SetOptions(Stream_Audio, 0, (A+" Position_Cartesian").c_str(), "Y NTY");
+                Fill_Decimal(Stream_Audio, 0, (A+" Position_Cartesian").c_str(), Position_Cartesian);
             }
             if (DynObject_Current.obj_gain_db!=INT8_MAX)
             {
@@ -1463,8 +1462,7 @@ void File_DolbyE::Streams_Fill_ED2()
             }
             if (!Position_Cartesian.empty())
             {
-                Fill(Stream_Audio, 0, (A+" Position_Cartesian").c_str(), Position_Cartesian);
-                Fill_SetOptions(Stream_Audio, 0, (A+" Position_Cartesian").c_str(), "Y NTY");
+                Fill_Decimal(Stream_Audio, 0, (A+" Position_Cartesian").c_str(), Position_Cartesian);
             }
             if (DynObject_Current.obj_gain_db!=INT8_MAX)
             {

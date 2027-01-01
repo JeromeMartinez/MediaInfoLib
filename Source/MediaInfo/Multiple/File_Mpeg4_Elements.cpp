@@ -10925,7 +10925,7 @@ void File_Mpeg4::moov_trak_mdia_minf_stbl_stsd_xxxx_gama()
 
     FILLING_BEGIN();
         if (Data)
-            Fill(Stream_Video, StreamPos_Last, "Gamma", Data);
+            Fill_Decimal(Stream_Video, StreamPos_Last, "Gamma", Data);
     FILLING_END();
 }
 

@@ -1542,7 +1542,7 @@ void File_JpegXL::FileHeader_Parse()
                 Fill(StreamKind, 0, "transfer_characteristics", transfer_characteristics);
         }
         if (have_gamma)
-            Fill(StreamKind, 0, "Gamma", gamma / 10000000.0);
+            Fill_Decimal(StreamKind, 0, "Gamma", gamma / 10000000.0);
     }
     #if MEDIAINFO_ADVANCED && defined(MEDIAINFO_ICC_YES)
     if (!ICC.empty()) {

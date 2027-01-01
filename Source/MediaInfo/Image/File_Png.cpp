@@ -779,7 +779,7 @@ void File_Png::gAMA()
     Get_B4 (Gamma,                                              "Gamma");
 
     FILLING_BEGIN()
-        Fill(StreamKind_Last, 0, "Gamma", Gamma/100000.0);
+        Fill_Decimal(StreamKind_Last, 0, "Gamma", Gamma/100000.0);
     FILLING_END()
 
     Data_Common();

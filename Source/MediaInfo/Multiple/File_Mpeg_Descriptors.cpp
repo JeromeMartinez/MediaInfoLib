@@ -4452,9 +4452,16 @@ void File_Mpeg_Descriptors::Descriptor_E9()
         Element_End0();
 
         FILLING_BEGIN();
-            Complete_Stream->Streams[elementary_PID]->Infos["EBP_Mode"]=EBP_data_explicit_flag?"Explicit":"Implicit";
+            auto& Stream=*Complete_Stream->Streams[elementary_PID];
+            Stream.Infos["EBP_Mode"]=EBP_data_explicit_flag?"Explicit":"Implicit";
             if (EBP_distance!=(int64u)-1)
-                Complete_Stream->Streams[elementary_PID]->Infos["EBP_Distance"]=ticks_per_second==1?To_Text(EBP_distance):To_Text(((float64)EBP_distance)/ticks_per_second, 3);
+            {
+                const string Distance=ticks_per_second==1?To_Text(EBP_distance):To_Text(((float64)EBP_distance)/ticks_per_second, 3);
+                Stream.Infos["EBP_Distance"]=Distance;
+                Stream.Infos_Option["EBP_Distance"]="N NTY";
+                Stream.Infos["EBP_Distance/String"]=MediaInfoLib::Config.Language_Get_Decimal(Distance);
+                Stream.Infos_Option["EBP_Distance/String"]="Y NTN";
+            }
         FILLING_END();
     }
 }
