@@ -2346,7 +2346,7 @@ bool File_Ac3::Synchronize()
          && (Buffer[Buffer_Offset-0x10+0x07]>>4 )<0x6   //Second byte of SS? First  4 bits must be <0x6
          && (Buffer[Buffer_Offset-0x10+0x07]&0xF)<0xA   //Second byte of SS? Second 4 bits must be <0xA
          &&  Buffer[Buffer_Offset-0x10+0x08]==0x00      //First  byte of FF? Always 0x00
-         && (Buffer[Buffer_Offset-0x10+0x09]>>4 )<0x4   //Second byte of FF? First  4 bits must be <0x4
+         && (Buffer[Buffer_Offset-0x10+0x09]>>4 )<0x8   //Second byte of FF? First  4 bits must be <0x8, 0x4 is for drop frame
          && (Buffer[Buffer_Offset-0x10+0x09]&0xF)<0xA   //Second byte of FF? Second 4 bits must be <0xA
          && !(Buffer[Buffer_Offset-0x10+0x00]==0x00     //We want at least a byte not zero, in order to differentiate TimeStamp from padding
            && Buffer[Buffer_Offset-0x10+0x01]==0x00
@@ -2409,7 +2409,7 @@ bool File_Ac3::Synched_Test()
            && (Buffer[Buffer_Offset+0x07]>>4 )<0x6      //Second byte of SS? First  4 bits must be <0x6
            && (Buffer[Buffer_Offset+0x07]&0xF)<0xA      //Second byte of SS? Second 4 bits must be <0xA
            &&  Buffer[Buffer_Offset+0x08]==0x00         //First  byte of FF? Always 0x00
-           && (Buffer[Buffer_Offset+0x09]>>4 )<0x4      //Second byte of FF? First  4 bits must be <0x4
+           && (Buffer[Buffer_Offset+0x09]>>4 )<0x8      //Second byte of FF? First  4 bits must be <0x8, 0x4 is for drop frame
            && (Buffer[Buffer_Offset+0x09]&0xF)<0xA))    //Second byte of FF? Second 4 bits must be <0xA
             TimeStamp_IsPresent=false;
     }
