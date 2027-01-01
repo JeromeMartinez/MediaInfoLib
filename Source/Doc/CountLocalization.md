@@ -47,8 +47,8 @@ exact-zero messages remain supported.
 A catalog needs only the numbered forms of its mapping, for example ` channel1`
 and ` channel2` with `one=1,other=2`. A unit with the same text in all of them is
 invariant, and so is a unit without suffix (` Hz`): its text is also used after
-an expression such as `29.97 (30000/1001)`. Form `4` is optional. A catalog
-without a mapping needs forms `1`, `2` and `3`.
+an expression such as `2 / 3`. Form `4` is optional. A catalog without a mapping
+needs forms `1`, `2` and `3`.
 
 Valid metadata takes precedence over the language identifier, allowing new
 languages without a C++ rule change. Unsupported versions, malformed expressions
@@ -110,9 +110,12 @@ Named unit messages (` channel.<category>`) support fractional categories
 and require a ` channel.other` fallback. A catalog without the form mapped to
 decimal numbers (e.g. an older catalog without form 4) uses the form of the
 integer part, as before.
-Expressions such as `29.97 (30000/1001)` remain literal and may only receive an
-invariant unit. Other invalid inputs are returned unchanged. Number grouping is
-outside this change and retains its existing presentation policy.
+A number may be followed by a fraction in parentheses, such as the frame rate
+`29.970 (30000/1001)`: the number has the separators and the plural form of a
+number alone, the fraction remains literal. Other expressions such as `2 / 3`
+remain literal and may only receive an invariant unit. Other invalid inputs are
+returned unchanged. Number grouping is outside this change and retains its
+existing presentation policy.
 Literal measurement symbols absent from catalogs (such as TiB and cd/m2) retain
 the existing numeric-unit fallback; this does not apply to GUI message keys.
 

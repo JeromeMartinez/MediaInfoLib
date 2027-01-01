@@ -138,9 +138,16 @@ inline bool Expand(const std::string& Pattern, const std::string& Count, const s
     return (Counts==1 || (CountOptional && !Counts)) && FormatLists==(WithFormats?1U:0U);
 }
 
+// Frame rate with its fraction, e.g. "29.970 (30000/1001)": only the number before the fraction is localized and selects the plural form.
+inline std::string WithoutFraction(const std::string& Count)
+{
+    return Count.substr(0, Count.find(" ("));
+}
+
 inline std::string Number(const std::string& Count, const Translation& Catalog)
 {
-    std::string Result=Count;
+    std::string Result=WithoutFraction(Count);
+    const std::string Fraction=Count.substr(Result.size());
     size_t Dot=Result.find('.');
     if (Dot==std::string::npos) Dot=Result.size();
     else
@@ -156,7 +163,7 @@ inline std::string Number(const std::string& Count, const Translation& Catalog)
         Catalog.Get("  Config_Text_ThousandsSeparator", Separator);
         Result.insert(Dot-3, Separator);
     }
-    return Result;
+    return Result+Fraction;
 }
 
 // Same text for all the counts: a text without suffix, or the same text in each numbered form of the catalog.
@@ -212,11 +219,12 @@ inline bool Unit(const Translation& Catalog, const CatalogRules& Rules, const st
                  const std::string& Name, bool AlwaysSame, std::string& Result, const Translation* Numbers=NULL)
 {
     const Translation& NumberCatalog=Numbers?*Numbers:Catalog;
-    CountPlural::Result Plural=Rules.Select(Locale, Count);
+    const std::string Value=WithoutFraction(Count);
+    CountPlural::Result Plural=Rules.Select(Locale, Value);
     std::string Same=Invariant(Catalog, Rules, Name);
     if (!Plural.Valid)
     {
-        // Legacy frame-rate expressions are labels, not numbers to evaluate.
+        // Other expressions are labels, not numbers to evaluate.
         if (Count.empty() || Count.find_first_not_of("0123456789.+-/*() ")!=std::string::npos || Same.empty())
             return false;
         Result=Count+Same;
@@ -245,11 +253,11 @@ inline bool Unit(const Translation& Catalog, const CatalogRules& Rules, const st
     if (!Plural.KnownLocale) return false;
     int Form=Rules.HasRules?Rules.Legacy[Plural.Value]:LegacyForm(Locale, Plural.Value);
     std::string Text=Form?Lookup(Catalog, Name+char('0'+Form)):std::string();
-    const size_t Dot=Count.find('.');
+    const size_t Dot=Value.find('.');
     if (Text.empty() && Dot!=std::string::npos)
     {
         // Catalog without the form of decimal numbers: form of the integer part, as before.
-        const CountPlural::Result Integer=Rules.Select(Locale, std::string(Count.substr(0, Dot)));
+        const CountPlural::Result Integer=Rules.Select(Locale, Value.substr(0, Dot));
         Form=Rules.HasRules?Rules.Legacy[Integer.Value]:LegacyForm(Locale, Integer.Value);
         if (Form) Text=Lookup(Catalog, Name+char('0'+Form));
     }
@@ -267,7 +275,7 @@ inline std::string FormatUnit(const Translation& Selected, const Translation& En
         return Result;
     // Measures may be literal symbols absent from catalogs (e.g. TiB or cd/m2).
     if (AlwaysSame || (Lookup(Selected, Name+'1').empty() && Lookup(English, Name+'1').empty()))
-        return (CountPlural::Select("en", Count).Valid?Number(Count, Selected):Count)+Name;
+        return (CountPlural::Select("en", WithoutFraction(Count)).Valid?Number(Count, Selected):Count)+Name;
     return Count;
 }
 

@@ -104,7 +104,7 @@ void Czech(const Ztring& Cs)
     Equal("invariant expression is literal", Unit(__T("2 / 3"), __T(" dB")), __T("2 / 3 dB"));
     Equal("explicit zero message", Unit(__T("0"), __T(" dB")), __T("0 dB"));
     Equal("whole zero message", Unit(__T("0"), __T(" warppoint")), __T("\u017D\u00E1dn\u00E9 body deformace"));
-    Equal("frame rate expression", Unit(__T("29.97 (30000/1001)"), __T(" fps")), __T("29.97 (30000/1001) FPS"));
+    Equal("frame rate with its fraction", Unit(__T("29.97 (30000/1001)"), __T(" fps")), __T("29,97 (30000/1001) FPS"));
     Equal("legacy literal unit", Unit(__T("6"), __T(" unknown-unit")), __T("6 unknown-unit"));
     Equal("uncatalogued invariant TiB", Unit(__T("6"), __T(" TiB"), true), __T("6 TiB"));
     Equal("uncatalogued luminance unit", Unit(__T("6"), __T(" cd/m2")), __T("6 cd/m2"));
@@ -457,30 +457,50 @@ void CatalogRules()
 void InvariantUnits()
 {
     // Only an invariant unit is used after an expression, the legacy mapping gives the count of its forms.
-    const Ztring Rate=__T("29.970 (30000/1001)");
+    const Ztring Expression=__T("2 / 3");
     const Ztring Rules=__T("  Language_ISO639;zz\n  Config_Text_PluralRules;1\n  Config_Text_PluralRule.one;v == 0 && i == 1\n fps1; LOCAL\n fps2; LOCAL");
     const Ztring Two=Rules+__T("\n  Config_Text_PluralLegacy;one=1,other=2");
     Load(Two);
-    Equal("2 forms with the same text", Unit(Rate, __T(" fps")), Rate+__T(" LOCAL"));
+    Equal("2 forms with the same text", Unit(Expression, __T(" fps")), Expression+__T(" LOCAL"));
     Load(Two+__T("\n fps2; LOCALS"));
-    Equal("2 forms with different texts", Unit(Rate, __T(" fps")), Rate+__T(" FPS"));
+    Equal("2 forms with different texts", Unit(Expression, __T(" fps")), Expression+__T(" FPS"));
     const Ztring Three=Rules+__T("\n  Config_Text_PluralRule.few;v == 0 && i == 2\n  Config_Text_PluralLegacy;one=1,few=2,other=3");
     Load(Three);
-    Equal("third form missing", Unit(Rate, __T(" fps")), Rate+__T(" FPS"));
+    Equal("third form missing", Unit(Expression, __T(" fps")), Expression+__T(" FPS"));
     Load(Three+__T("\n fps3; LOCAL"));
-    Equal("3 forms with the same text", Unit(Rate, __T(" fps")), Rate+__T(" LOCAL"));
+    Equal("3 forms with the same text", Unit(Expression, __T(" fps")), Expression+__T(" LOCAL"));
     const Ztring Four=Rules+__T("\n  Config_Text_PluralRule.few;v == 0 && i == 2\n  Config_Text_PluralRule.many;v != 0\n  Config_Text_PluralLegacy;one=1,few=2,many=4,other=3\n fps3; LOCAL");
     Load(Four);
-    Equal("form of decimal numbers missing", Unit(Rate, __T(" fps")), Rate+__T(" LOCAL"));
+    Equal("form of decimal numbers missing", Unit(Expression, __T(" fps")), Expression+__T(" LOCAL"));
     Load(Four+__T("\n fps4; LOCAL"));
-    Equal("4 forms with the same text", Unit(Rate, __T(" fps")), Rate+__T(" LOCAL"));
+    Equal("4 forms with the same text", Unit(Expression, __T(" fps")), Expression+__T(" LOCAL"));
     Load(Four+__T("\n fps4; DECIMAL"));
-    Equal("form of decimal numbers with a different text", Unit(Rate, __T(" fps")), Rate+__T(" FPS"));
+    Equal("form of decimal numbers with a different text", Unit(Expression, __T(" fps")), Expression+__T(" FPS"));
     Equal("decimal number with the same text for the integers", Unit(__T("1.5"), __T(" fps")), __T("1.5 DECIMAL"));
     Load(Rules);
-    Equal("3 forms without a mapping", Unit(Rate, __T(" fps")), Rate+__T(" FPS"));
+    Equal("3 forms without a mapping", Unit(Expression, __T(" fps")), Expression+__T(" FPS"));
     Load(Rules+__T("\n fps3; LOCAL"));
-    Equal("3 forms with the same text without a mapping", Unit(Rate, __T(" fps")), Rate+__T(" LOCAL"));
+    Equal("3 forms with the same text without a mapping", Unit(Expression, __T(" fps")), Expression+__T(" LOCAL"));
+}
+
+void Fractions()
+{
+    // The number before the fraction has the separators and the plural form of a number alone.
+    const Ztring Text=__T("  Language_ISO639;cs\n  Config_Text_FloatSeparator;,\n  Config_Text_ThousandsSeparator; \n fps1; one\n fps2; few\n fps3; other");
+    Load(Text);
+    Equal("decimal number with its fraction without its form", Unit(__T("2.5 (5/2)"), __T(" fps")), __T("2,5 (5/2) few"));
+    Load(Text+__T("\n fps4; decimal"));
+    Equal("decimal number with its fraction", Unit(__T("29.970 (30000/1001)"), __T(" fps")), __T("29,970 (30000/1001) decimal"));
+    Equal("one with its fraction", Unit(__T("1 (24/24)"), __T(" fps")), __T("1 (24/24) one"));
+    Equal("few with its fraction", Unit(__T("2 (48/24)"), __T(" fps")), __T("2 (48/24) few"));
+    Equal("other with its fraction", Unit(__T("120 (24/30)"), __T(" fps")), __T("120 (24/30) other"));
+    Equal("thousands with its fraction", Unit(__T("1198.801 (1200000/1001)"), __T(" fps")), __T("1 198,801 (1200000/1001) decimal"));
+    Equal("thousands without decimals with its fraction", Unit(__T("1200 (1200000/1000)"), __T(" fps")), __T("1 200 (1200000/1000) other"));
+    Equal("literal unit after a fraction", Unit(__T("29.970 (30000/1001)"), __T(" unknown-unit")), __T("29,970 (30000/1001) unknown-unit"));
+    Load(Text+__T("\n fps.other;{count} NAMED"));
+    Equal("named message with a fraction", Unit(__T("29.970 (30000/1001)"), __T(" fps")), __T("29,970 (30000/1001) NAMED"));
+    Load(__T("  Language_ISO639;cs\n  Config_Text_FloatSeparator;,"));
+    Equal("English unit after a fraction", Unit(__T("29.970 (30000/1001)"), __T(" fps")), __T("29,970 (30000/1001) FPS"));
 }
 
 void OtherLanguages(const std::string& Directory)
@@ -493,7 +513,6 @@ void OtherLanguages(const std::string& Directory)
     Load(Catalog(Directory, "fr"));
     Equal("French legacy summary punctuation", Message("StreamSummary", __T("6")), __T("6 flux audio : AAC"));
     Equal("French legacy Sheet punctuation", Message("StreamSummaryMore", __T("6")), __T("6 flux audio, Voir ci-dessous"));
-    Equal("French frame rate expression", Unit(__T("29.970 (30000/1001)"), __T(" fps")), __T("29.970 (30000/1001) im/s"));
     const Ztring Pl=Catalog(Directory, "pl");
     Load(Pl);
     Equal("Polish 12", Unit(__T("12")), __T("12 kana\u0142\u00F3w"));
@@ -626,7 +645,11 @@ void DecimalForms(const std::string& Directory)
         {"uk", "25.000", " fps", __T("25,000 \u043A\u0430\u0434\u0440\u0443/\u0441\u0435\u043A")},
         {"be", "29.970", " fps", __T("29,970 \u043A\u0430\u0434\u0440\u0430/\u0441\u0435\u043A")},
         {"be", "25.000", " fps", __T("25,000 \u043A\u0430\u0434\u0440\u0430\u045E/\u0441\u0435\u043A")}, // CLDR n operand: whole value
-        {"pl", "70.0", " Byte", __T("70,0 bajta")}
+        {"pl", "70.0", " Byte", __T("70,0 bajta")},
+        {"en", "29.970 (30000/1001)", " fps", __T("29.970 (30000/1001) FPS")},
+        {"fr", "29.970 (30000/1001)", " fps", __T("29,970 (30000/1001) im/s")},
+        {"ru", "29.970 (30000/1001)", " fps", __T("29,970 (30000/1001) \u043A\u0430\u0434\u0440\u0430/\u0441\u0435\u043A")},
+        {"uk", "29.970 (30000/1001)", " fps", __T("29,970 (30000/1001) \u043A\u0430\u0434\u0440\u0443/\u0441\u0435\u043A")}
     };
     for (size_t I=0; I<sizeof(Cases)/sizeof(*Cases); ++I)
     {
@@ -698,6 +721,7 @@ int main(int Argc, char** Argv)
     RuleExpressions();
     CatalogRules();
     InvariantUnits();
+    Fractions();
     ShippedCatalogs(Argv[1]);
     OtherLanguages(Argv[1]);
     DecimalForms(Argv[1]);
