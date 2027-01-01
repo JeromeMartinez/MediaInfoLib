@@ -14677,9 +14677,7 @@ void File_Mxf::Fill_PreChargeRollOut(stream_t StreamKind, size_t StreamPos, int6
     {
         if (!Item.second)
             continue;
-        Fill(StreamKind, StreamPos, Item.first, Item.second, 10, true);
-        Fill_SetOptions(StreamKind, StreamPos, Item.first, "N NT");
-        Fill(StreamKind, StreamPos, (string(Item.first)+"/String").c_str(), To_Text(Item.second)+(Item.second==1?" frame":" frames"), true);
+        Fill_Measure(StreamKind, StreamPos, Item.first, To_Text(Item.second), " frame", true);
     }
 }
 

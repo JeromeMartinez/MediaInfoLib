@@ -1189,7 +1189,7 @@ void File_Ac4::Streams_Fill()
         Fill(Stream_Audio, 0, Audio_FrameRate, Ac4_frame_rate[fs_index][frame_rate_index]);
     }
     if (!IFrames_Value.empty())
-        Fill_Measure(Stream_Audio, 0, "IFrameInterval", IFrames_Value, " frames");
+        Fill_Measure(Stream_Audio, 0, "IFrameInterval", IFrames_Value, " frame");
 
     //If no frame, use dac4 content
     if (Presentations.empty() && Groups.empty() && AudioSubstreams.empty())
