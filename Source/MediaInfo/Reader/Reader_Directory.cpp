@@ -26,6 +26,9 @@
     #include "MediaInfo/Reader/Reader_File.h"
 #endif //defined(MEDIAINFO_FILE_YES)
 #include "MediaInfo/File__Analyse_Automatic.h"
+#if defined(MEDIAINFO_BDMV_YES)
+    #include "MediaInfo/File__Disc.h"
+#endif //defined(MEDIAINFO_BDMV_YES)
 #include "ZenLib/Dir.h"
 #include "ZenLib/FileName.h"
 #include <algorithm>
@@ -125,6 +128,68 @@ int Reader_Directory::Clips_Format_Test(MediaInfo_Internal* MI, const std::vecto
 #endif //defined(MEDIAINFO_P2_YES) || defined(MEDIAINFO_XDCAM_YES)
 
 //***************************************************************************
+// Discs
+//***************************************************************************
+
+//---------------------------------------------------------------------------
+// Gives the files of a disc to the parser of its content, as File_Iso9660 does with the files of a disc image
+// Name is the one in the disc of the directory given by the user (e.g. "BDMV/")
+#ifdef MEDIAINFO_BDMV_YES
+void Reader_Directory::Disc_Parse(MediaInfo_Internal* MI, const String &File_Name, const std::string &Name)
+{
+    File__Disc* Parser=static_cast<File__Disc*>(MI->Info);
+
+    //Listing, the root directory of the disc is not mandatory (it may be not readable)
+    std::map<std::string, String> Files; //Key is the name in the disc
+    std::vector<std::pair<std::string, String> > Directories;
+    Directories.push_back(std::make_pair(Name, File_Name));
+    Directories.push_back(std::make_pair(std::string(), String(FileName::FolderPath_Get(File_Name+PathSeparator, 1))));
+    Parser->Disc_Names.insert(Name);
+    ZtringList Lists;
+    for (size_t Pos=0; Pos<Directories.size(); Pos++)
+        for (int IsDirectory=0; IsDirectory<2; IsDirectory++)
+        {
+            const ZtringList List=Dir::GetAllFileNames(Directories[Pos].second, (Dir::dirlist_t)((IsDirectory?Dir::Include_Dirs:Dir::Include_Files)|Dir::Include_Hidden));
+            Lists+=List;
+            for (const auto& Item : List)
+            {
+                const std::string Item_Name=Directories[Pos].first+Variant(FileName::FullName_Get(Item)).To_UTF8()+(IsDirectory?"/":"");
+                if (!Parser->Disc_Names.insert(Item_Name).second)
+                    continue; //The directory given by the user
+                if (!IsDirectory)
+                    Files[Item_Name]=Item;
+                else if (Parser->Disc_IsNeeded(Item_Name))
+                    Directories.push_back(std::make_pair(Item_Name, String(Item)));
+            }
+        }
+
+    //Parsing
+    Parser->Disc_Begin();
+    #if defined(MEDIAINFO_FILE_YES)
+        do
+        {
+            while (!Parser->Disc_Requests.empty())
+            {
+                std::vector<File__Disc::disc_request> Requests;
+                Requests.swap(Parser->Disc_Requests);
+                for (const auto& Request : Requests)
+                {
+                    const auto File=Files.find(Request.Name);
+                    if (File==Files.end() || MI->IsTerminating() || MI->Config.RequestTerminate)
+                        continue;
+                    Reader_File().Format_Test_PerParser(Parser->Disc_File_Begin(Request.Name), File->second);
+                    Parser->Disc_File_End(Request.Name);
+                }
+            }
+            Parser->Disc_Continue();
+        }
+        while (!Parser->Disc_Requests.empty());
+    #endif //defined(MEDIAINFO_FILE_YES)
+    Dir::ReleaseFileNames(Lists);
+}
+#endif //MEDIAINFO_BDMV_YES
+
+//***************************************************************************
 // Blu-ray stuff
 //***************************************************************************
 
@@ -136,6 +201,8 @@ int Reader_Directory::Bdmv_Format_Test(MediaInfo_Internal* MI, const String &Fil
         return 0;
 
     MI->Open_Buffer_Init(0, File_Name);
+
+    Disc_Parse(MI, File_Name, "BDMV/");
 
     MI->Open_Buffer_Continue(NULL, 0);
 

@@ -27,9 +27,6 @@
 #endif
 #include "MediaInfo/MediaInfo.h"
 #include "MediaInfo/MediaInfo_Internal.h"
-#if defined(MEDIAINFO_DIRECTORY_YES)
-#include "ZenLib/Dir.h"
-#endif //defined(MEDIAINFO_DIRECTORY_YES)
 #include "ZenLib/FileName.h"
 using namespace ZenLib;
 //---------------------------------------------------------------------------
@@ -943,94 +940,17 @@ void File_Bdmv::BDMV()
 {
     Accept("BDMV");
 
-    //Searching the longest playlist
-    #if defined(MEDIAINFO_DIRECTORY_YES)
-    ZtringList List=Dir::GetAllFileNames(File_Name+PathSeparator+__T("PLAYLIST")+PathSeparator+__T("*.mpls"), Dir::Include_Files);
-    std::vector<MediaInfo_Internal*> MIs;
-    MIs.resize(List.size());
-    size_t MaxDuration_Pos=(size_t)-1;
-    int64u MaxDuration=0;
-    if (Config->File_Bdmv_ParseTargetedFile_Get())
-    {
-        for (size_t Pos=0; Pos<MIs.size(); Pos++)
-        {
-            MIs[Pos]=new MediaInfo_Internal();
-            MIs[Pos]->Option("File_Bdmv_ParseTargetedFile", "0");
-            MIs[Pos]->Option("File_IsReferenced", "1");
-            MIs[Pos]->Open(List[Pos]);
-            int64u Duration=MIs[Pos]->Retrieve(Stream_General, 0, General_Duration).To_int64u();
-            if (Duration>MaxDuration)
-            {
-                MaxDuration=Duration;
-                MaxDuration_Pos=Pos;
-            }
-        }
-    }
-
-    if (MaxDuration_Pos!=(size_t)-1)
-    {
-        //Merging
-        MediaInfo_Internal MI;
-        MI.Option("File_IsReferenced", "1");
-        MI.Option("File_DisplayCaptions", Config->Option("File_DisplayCaptions_Get"));
-        MI.Open(List[MaxDuration_Pos]); //Open it again for having the M2TS part
-        Merge(MI);
-
-        //Names of the streams from the disc folder, the playlist gives them from the PLAYLIST folder (e.g. "../STREAM/00000.m2ts")
-        for (size_t StreamKind=Stream_General+1; StreamKind<Stream_Max; StreamKind++)
-            for (size_t StreamPos=0; StreamPos<Count_Get((stream_t)StreamKind); StreamPos++)
-            {
-                auto Sources=Retrieve_Value((stream_t)StreamKind, StreamPos, "Source").To_UTF8();
-                if (Sources.empty())
-                    continue;
-                for (size_t Sources_Pos=0; Sources_Pos!=string::npos; )
-                {
-                    if (!Sources.compare(Sources_Pos, 3, "../"))
-                        Sources.replace(Sources_Pos, 2, "BDMV");
-                    Sources_Pos=Sources.find(" / ", Sources_Pos);
-                    if (Sources_Pos!=string::npos)
-                        Sources_Pos+=3;
-                }
-                Fill((stream_t)StreamKind, StreamPos, "Source", Sources, true);
-            }
-
-        Clear(Stream_General, 0, General_Format);
-        Clear(Stream_General, 0, General_Format_String);
-        Clear(Stream_General, 0, General_Format_Extensions);
-        Clear(Stream_General, 0, General_Format_Info);
-        Clear(Stream_General, 0, General_Codec);
-        Clear(Stream_General, 0, General_Codec_String);
-        Clear(Stream_General, 0, General_Codec_Extensions);
-        Clear(Stream_General, 0, General_FileSize);
-        Clear(Stream_Video,   0, Video_ScanType_String);
-        Clear(Stream_Video,   0, Video_Bits__Pixel_Frame_);
-    }
-
-    for (size_t Pos=0; Pos<MIs.size(); Pos++)
-        delete MIs[Pos]; //MIs[Pos]=NULL;
-    MIs.clear();
-
-    //Detecting some directories
-    if (Dir::Exists(File_Name+PathSeparator+__T("BDSVM"))
-     || Dir::Exists(File_Name+PathSeparator+__T("SLYVM"))
-     || Dir::Exists(File_Name+PathSeparator+__T("ANYVM")))
-        Fill(Stream_General, 0, General_Format_Profile, "BD+");
-    if (Dir::Exists(File_Name+PathSeparator+__T("BDJO")))
-    {
-        ZtringList BDJO_Files=Dir::GetAllFileNames(File_Name+PathSeparator+__T("BDJO"));
-        Dir::ReleaseFileNames(BDJO_Files); //Only their count is used
-        if (!BDJO_Files.empty())
-            Fill(Stream_General, 0, General_Format_Profile, "BD-Java");
-    }
-    #endif //defined(MEDIAINFO_DIRECTORY_YES)
+    //Streams, from the files of the disc which are already parsed (see Reader_Directory)
+    Disc_Finish();
 
     //Filling
     Ztring Disc_Name=FileName::FolderName_Get(File_Name+PathSeparator, 1); //Also for "." or ".."
     File_Name=FileName::FolderPath_Get(File_Name+PathSeparator, 1); //Removing "BDMV", ".." for "."
-    Fill(Stream_General, 0, General_Format, "Blu-ray movie", Unlimited, true, true);
     Fill(Stream_General, 0, General_CompleteName, Variant(File_Name), true);
     Fill(Stream_General, 0, General_FolderName, Variant(FileName::Path_Get(File_Name)), true);
     Fill(Stream_General, 0, General_FileName, Variant(Disc_Name), true);
+    Fill(Stream_General, 0, General_FileNameExtension, Variant(Disc_Name), true);
+    Clear(Stream_General, 0, General_FileSize);
     File_Name.clear();
 
     ForceFinish("BDMV"); //The folder is parsed (Finish() would continue the parsing with ParseSpeed>=1)

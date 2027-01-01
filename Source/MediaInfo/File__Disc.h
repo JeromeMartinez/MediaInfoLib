@@ -8,8 +8,9 @@
 //
 // Base of the parsers of the content of a disc (DVD Video, Blu-ray...)
 //
-// The parser of the file system of a disc image (see File_Iso9660) gives the
-// files, the parser of the content says which files it needs and merges them
+// The parser of the file system of a disc image (see File_Iso9660) or the
+// reader of a directory (see Reader_Directory) gives the files, the parser of
+// the content says which files it needs and merges them
 //
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
