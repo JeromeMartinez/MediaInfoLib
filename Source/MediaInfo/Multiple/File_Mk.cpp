@@ -4696,7 +4696,7 @@ void File_Mk::Segment_Tracks_TrackEntry_Video_Projection_ProjectionPoseYaw()
         if (Segment_Info_Count>1)
             return; //First element has the priority
         Stream[TrackNumber].Projection.Yaw=Value;
-        Fill(StreamKind_Last, StreamPos_Last, "Spatial PoseYaw", Value);
+        Fill_Decimal(StreamKind_Last, StreamPos_Last, "Spatial PoseYaw", Value);
     FILLING_END();
 }
 
@@ -4710,7 +4710,7 @@ void File_Mk::Segment_Tracks_TrackEntry_Video_Projection_ProjectionPosePitch()
         if (Segment_Info_Count>1)
             return; //First element has the priority
         Stream[TrackNumber].Projection.Pitch=Value;
-        Fill(StreamKind_Last, StreamPos_Last, "Spatial PosePitch", Value);
+        Fill_Decimal(StreamKind_Last, StreamPos_Last, "Spatial PosePitch", Value);
     FILLING_END();
 }
 
@@ -4724,7 +4724,7 @@ void File_Mk::Segment_Tracks_TrackEntry_Video_Projection_ProjectionPoseRoll()
         if (Segment_Info_Count>1)
             return; //First element has the priority
         Stream[TrackNumber].Projection.Roll=Value;
-        Fill(StreamKind_Last, StreamPos_Last, "Spatial PoseRoll", Value);
+        Fill_Decimal(StreamKind_Last, StreamPos_Last, "Spatial PoseRoll", Value);
     FILLING_END();
 }
 

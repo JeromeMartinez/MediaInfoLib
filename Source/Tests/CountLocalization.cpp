@@ -814,12 +814,13 @@ std::vector<int8u> Png()
     return std::vector<int8u>(File.begin(), File.end());
 }
 
-// Ambient viewing environment
+// Ambient viewing environment, orientation of a spherical video
 std::vector<int8u> Mp4()
 {
     const auto Atom=[](const char* Name, const std::string& Value) { return Be(8+Value.size(), 4)+Name+Value; };
     const std::string Ambient=Atom("amve", Be(3141234, 4)+Be(15000, 2)+Be(16000, 2));
-    const std::string Entry=Atom("hvc1", std::string(7, 0)+Be(1, 1)+std::string(16, 0)+Be(16, 2)+Be(9, 2)+std::string(50, 0)+Ambient);
+    const std::string Spherical=Atom("sv3d", Atom("proj", Atom("prhd", Be(0, 4)+Be(0x000C8000, 4)+Be(0, 8))+Atom("equi", std::string(20, 0))));
+    const std::string Entry=Atom("hvc1", std::string(7, 0)+Be(1, 1)+std::string(16, 0)+Be(16, 2)+Be(9, 2)+std::string(50, 0)+Ambient+Spherical);
     const std::string Track=Atom("trak", Atom("mdia", Atom("hdlr", std::string(8, 0)+"vide"+std::string(13, 0))+Atom("minf", Atom("stbl", Atom("stsd", Be(0, 4)+Be(1, 4)+Entry)))));
     const std::string File=Atom("ftyp", "isom"+Be(0, 4)+"isom")+Atom("moov", Track);
     return std::vector<int8u>(File.begin(), File.end());
@@ -962,7 +963,9 @@ void MediaIntegration(const Ztring& Cs)
     LocalizedFields("PNG", Png(), Hdr);
     static const LocalizedField Ambient[]={
         {Stream_Video, __T("AmbientViewingEnvironment_Illuminance"), __T("314.123"), __T("314,1234 lux")},
-        {Stream_Video, __T("AmbientViewingEnvironment_Chromaticity"), __T("x=0.30000, y=0.32000"), __T("x=0,30000, y=0,32000")}
+        {Stream_Video, __T("AmbientViewingEnvironment_Chromaticity"), __T("x=0.30000, y=0.32000"), __T("x=0,30000, y=0,32000")},
+        {Stream_Video, __T("Spatial ProjectionType"), __T("Equirectangular"), __T("")},
+        {Stream_Video, __T("Spatial PoseYaw"), __T("12.500"), __T("12,500")}
     };
     LocalizedFields("MP4", Mp4(), Ambient);
     Load(__T(""));

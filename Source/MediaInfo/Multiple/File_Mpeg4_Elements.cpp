@@ -11443,9 +11443,9 @@ void File_Mpeg4::moov_trak_mdia_minf_stbl_stsd_xxxx_sv3d_proj_prhd()
     Get_BFP4(16, pose_roll_degrees,                             "pose_roll_degrees");
 
     FILLING_BEGIN()
-        Fill(StreamKind_Last, StreamPos_Last, "Spatial PoseYaw", pose_yaw_degrees);
-        Fill(StreamKind_Last, StreamPos_Last, "Spatial PosePitch", pose_pitch_degrees);
-        Fill(StreamKind_Last, StreamPos_Last, "Spatial PoseRoll", pose_roll_degrees);
+        Fill_Decimal(StreamKind_Last, StreamPos_Last, "Spatial PoseYaw", pose_yaw_degrees);
+        Fill_Decimal(StreamKind_Last, StreamPos_Last, "Spatial PosePitch", pose_pitch_degrees);
+        Fill_Decimal(StreamKind_Last, StreamPos_Last, "Spatial PoseRoll", pose_roll_degrees);
     FILLING_END()
 }
 
@@ -11484,10 +11484,10 @@ void File_Mpeg4::moov_trak_mdia_minf_stbl_stsd_xxxx_sv3d_proj_equi()
         Fill(StreamKind_Last, StreamPos_Last, "Spatial", "Yes", Unlimited, true, true);
         Fill(StreamKind_Last, StreamPos_Last, "Spatial ProjectionType", File_Mpeg4_sv3d_ProjectionType(1));
         Fill(StreamKind_Last, StreamPos_Last, "Spatial Equirectangular", "Yes", Unlimited, true, true);
-        Fill(StreamKind_Last, StreamPos_Last, "Spatial Equirectangular bounds_top", projection_bounds_top);
-        Fill(StreamKind_Last, StreamPos_Last, "Spatial Equirectangular bounds_bottom", projection_bounds_bottom);
-        Fill(StreamKind_Last, StreamPos_Last, "Spatial Equirectangular bounds_left", projection_bounds_left);
-        Fill(StreamKind_Last, StreamPos_Last, "Spatial Equirectangular bounds_right", projection_bounds_right);
+        Fill_Decimal(StreamKind_Last, StreamPos_Last, "Spatial Equirectangular bounds_top", projection_bounds_top);
+        Fill_Decimal(StreamKind_Last, StreamPos_Last, "Spatial Equirectangular bounds_bottom", projection_bounds_bottom);
+        Fill_Decimal(StreamKind_Last, StreamPos_Last, "Spatial Equirectangular bounds_left", projection_bounds_left);
+        Fill_Decimal(StreamKind_Last, StreamPos_Last, "Spatial Equirectangular bounds_right", projection_bounds_right);
     FILLING_END()
 }
 

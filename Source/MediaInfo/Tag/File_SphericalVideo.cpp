@@ -133,7 +133,11 @@ bool File_SphericalVideo::FileHeader_Begin()
                             c = '_';
                         }
                     }
-                    Fill(Stream_Video, 0, ("Spatial " + FieldName).c_str(), Value);
+                    const auto Name = "Spatial " + FieldName;
+                    if (FieldName.find("Degrees") != string::npos) // InitialViewHeadingDegrees, InitialViewPitchDegrees, InitialViewRollDegrees
+                        Fill_Decimal(Stream_Video, 0, Name.c_str(), Value);
+                    else
+                        Fill(Stream_Video, 0, Name.c_str(), Value);
                 }
             }
         XML_ELEM_END
