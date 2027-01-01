@@ -3113,7 +3113,7 @@ void File_Mxf::Streams_Finish()
                             case  6 : //FarFocusDistance
                             case  8 : //EntrancePupilPosition
                                 if (AcquisitionMetadataLists[0xE203] && !AcquisitionMetadataLists[0xE203]->empty()) //Calibration Type
-                                    Fill_Localized(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value, Value_Decimal+' '+(*AcquisitionMetadataLists[0xE203])[0].Value);
+                                    Fill_Localized(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value, Value=="Infinite"?Value:(Value_Decimal+' '+(*AcquisitionMetadataLists[0xE203])[0].Value));
                                 else
                                 {
                                     Fill(Stream_Other, 0, ElementName_FirstFrame.c_str(), Value);
