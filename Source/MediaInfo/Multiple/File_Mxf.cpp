@@ -26087,7 +26087,9 @@ void File_Mxf::UserDefinedAcquisitionMetadata_Sony_E201()
         Mark_0();
         Mark_1();
         Get_S1 (6, B2,                                          "2");
-        int32u Value=(B1<<6)|B2;
+        int32s Value=(B1<<6)|B2;
+        if (Minus)
+            Value=-Value;
         switch (AcquisitionMetadata_Sony_CalibrationType)
         {
             case 1 : EntrancePupilPosition=To_Text(((float)Value)/10, 1); break;
