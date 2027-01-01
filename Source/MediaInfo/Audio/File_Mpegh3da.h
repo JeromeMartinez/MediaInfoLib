@@ -262,7 +262,8 @@ private :
 
     //Helpers
     size_t num_objects_Get();
-    void Streams_Fill_ChannelLayout(const string& Prefix, const speaker_layout& Layout, int8u speakerLayoutType=0);
+    string Streams_Fill_ChannelLayout(const string& Prefix, const speaker_layout& Layout, int8u speakerLayoutType=0);
+    void Fill_Title(const string& Group, const string& Language, const string& Title);
 };
 
 } //NameSpace

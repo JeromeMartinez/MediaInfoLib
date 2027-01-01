@@ -12,8 +12,8 @@ A field without `/String` does not depend on the language: a decimal number alwa
 has a dot, also if the language uses a comma, and a text is in English. It is the
 value of the XML, JSON, PBCore and other machine outputs. The text in the language
 is in the field with the same name followed by `/String`, used by the text output.
-In the parsers, `Fill_Measure` (number with a unit) and `Fill_Decimal` (decimal
-number without unit) fill both fields.
+In the parsers, `Fill_Measure` (number with a unit), `Fill_Decimal` (decimal number
+without unit) and `Fill_Localized` (other texts) fill both fields.
 
 ## Catalog rule metadata
 

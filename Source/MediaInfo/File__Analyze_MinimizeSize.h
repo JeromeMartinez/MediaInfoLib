@@ -1362,6 +1362,7 @@ public :
     void Fill_Measure (stream_t StreamKind, size_t StreamPos, const char* Parameter, const std::string& Value, const char* Measure, bool Replace=false); //A field without "/String" is the same whatever the language, with a dot; only "/String" is in the language
     inline void Fill_Measure(stream_t StreamKind, size_t StreamPos, const char* Parameter, int            Value, const char* Measure, int8u Radix=10, bool Replace=false) {Fill_Measure(StreamKind, StreamPos, Parameter, To_Text(Value, Radix), Measure, Replace);}
     inline void Fill_Measure(stream_t StreamKind, size_t StreamPos, const char* Parameter, float64        Value, const char* Measure, int8u AfterComma=3, bool Replace=false) {Fill_Measure(StreamKind, StreamPos, Parameter, To_Text(Value, AfterComma), Measure, Replace);}
+    void Fill_Localized (stream_t StreamKind, size_t StreamPos, const char* Parameter, const std::string& Value, const std::string& Value_String, bool Replace=false); //Value_String is the text in the language
     template<typename... T>
     inline void Fill_Decimal(stream_t StreamKind, size_t StreamPos, const char* Parameter, const T&... Value) {Fill(StreamKind, StreamPos, Parameter, Value...); Fill_Decimal_String(StreamKind, StreamPos, Parameter);} //Same as Fill(), with the decimal separator of the language in the text output
     void Fill_Decimal_String (stream_t StreamKind, size_t StreamPos, const char* Parameter);

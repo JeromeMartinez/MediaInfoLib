@@ -66,7 +66,9 @@ string Element2Html(MediaInfo_Internal &MI, stream_t StreamKind, size_t StreamPo
     ToReturn+="<td colspan='2' bgcolor='"+HBG+"'>";
     ToReturn+="<font color='"+HFG+"'>";
     ToReturn+="<b>"+XML_Encode(MI.Retrieve(StreamKind, StreamPos, Element, Info_Name_Text).To_UTF8())+"</b>";
-    string Sub=XML_Encode(MI.Retrieve(StreamKind, StreamPos, Element, Info_Text).To_UTF8());
+    string Sub=XML_Encode(MI.Retrieve(StreamKind, StreamPos, Element+"/String", Info_Text).To_UTF8()); //In the language
+    if (Sub.empty())
+        Sub=XML_Encode(MI.Retrieve(StreamKind, StreamPos, Element, Info_Text).To_UTF8());
     if (!HasNestedObjects || Sub!="Yes")
     {
         ToReturn+="<br/>";

@@ -2811,18 +2811,18 @@ std::string MediaInfo_Config::Language_Get ()
     return std::string(); //TODO =Language.Read();
 }
 
-std::string MediaInfo_Config::Language_Get_Translate(const std::string &Par, const std::string &Value)
+std::string MediaInfo_Config::Language_Get_Translate(const std::string &Par, const std::string &Value, bool InLanguage)
 {
     //Each value of a list is translated, e.g. "VFR / CFR"
     if (Value.find(" / ")!=string::npos)
     {
         auto List=Text_Split(Value);
         for (auto& Item : List)
-            Item=Language_Get_Translate(Par, Item);
+            Item=Language_Get_Translate(Par, Item, InLanguage);
         return Text_Join(List);
     }
 
-    const std::string Translated=Language_Get(Par+Value);
+    const std::string Translated=InLanguage?Language_Get(Par+Value):Language_Get_Default(Par+Value);
     return Translated.compare(0, Par.size(), Par)?Translated:Value;
 }
 
@@ -3505,7 +3505,7 @@ std::string MediaInfo_Config::Iso639_Find (const std::string &Value)
 }
 
 //---------------------------------------------------------------------------
-std::string MediaInfo_Config::Iso639_Translate (const std::string &Value)
+std::string MediaInfo_Config::Iso639_Translate (const std::string &Value, bool InLanguage)
 {
     std::string Code(Value);
     if (Code.size()==3 && !MediaInfoLib::Config.Iso639_1_Get(Code).empty())
@@ -3514,7 +3514,7 @@ std::string MediaInfo_Config::Iso639_Translate (const std::string &Value)
         Code=MediaInfoLib::Config.Iso639_Find(Code);
     if (Code.size()>3)
         return Value;
-    std::string Language_Translated=MediaInfoLib::Config.Language_Get("Language_"+Code);
+    std::string Language_Translated=InLanguage?Language_Get("Language_"+Code):Language_Get_Default("Language_"+Code);
     if (Language_Translated.find("Language_")==0)
         return Value; //No translation found
     return Language_Translated;

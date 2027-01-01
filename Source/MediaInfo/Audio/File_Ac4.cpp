@@ -185,11 +185,11 @@ static const sized_array_string Ac4_content_classifier=
     "Associate", //Generic "Associate"
 };
 
-static string Ac4_Language(const string& language_tag_bytes) {
+static string Ac4_Language(const string& language_tag_bytes, bool InLanguage = true) {
     if (language_tag_bytes == "qaa") {
         return "Original version";
     }
-    return MediaInfoLib::Config.Iso639_Translate(language_tag_bytes);
+    return MediaInfoLib::Config.Iso639_Translate(language_tag_bytes, InLanguage);
 }
 
 static const char* Ac4_content_classifier_ext(const string& language_tag_bytes)
@@ -1302,12 +1302,9 @@ void File_Ac4::Streams_Fill()
         Summary+=Presentation_Current.presentation_config==(int8u)-1?string("Main"):Value(Ac4_presentation_config, Presentation_Current.presentation_config);
 
         //Summary language
+        string Summary_String=Summary;
         if (!Presentation_Current.Language.empty())
         {
-            string LanguageString;
-            LanguageString+=" (";
-            LanguageString+=Ac4_Language(Presentation_Current.Language);
-            LanguageString+=')';
             auto MainPos=Summary.find("Main");
             auto DialoguePos=Summary.find("Dialogue");
             auto AssociatePos=Summary.find("Associate");
@@ -1318,24 +1315,25 @@ void File_Ac4::Streams_Fill()
                 InsertPoint=DialoguePos+8;
             else
                 InsertPoint=Summary.size();
-            Summary.insert(InsertPoint, LanguageString);
+            Summary.insert(InsertPoint, " ("+Ac4_Language(Presentation_Current.Language, false)+')');
+            Summary_String.insert(InsertPoint, " ("+Ac4_Language(Presentation_Current.Language)+')');
             if (AssociatePos!=string::npos && !Presentation_Current.substream_group_info_specifiers.empty())
             {
                 const group& Group=Groups[Presentation_Current.substream_group_info_specifiers.back()];
                 auto ClassifierExt=Ac4_content_classifier_ext(Group.ContentInfo.language_tag_bytes);
                 if (ClassifierExt)
                 {
-                    Summary+=" (";
-                    Summary+=ClassifierExt;
-                    Summary+=')';
+                    const string Classifier=string(" (")+ClassifierExt+')';
+                    Summary+=Classifier;
+                    Summary_String+=Classifier;
                 }
             }
         }
         if (Summary.empty())
-            Summary='?';
+            Summary=Summary_String='?';
 
         string P=("Presentation"+To_Text(p));
-        Fill(Stream_Audio, 0, P.c_str(), Summary);
+        Fill_Localized(Stream_Audio, 0, P.c_str(), Summary, Summary_String);
         Fill(Stream_Audio, 0, (P+" Pos").c_str(), p);
         Fill_SetOptions(Stream_Audio, 0, (P+" Pos").c_str(), "N NIY");
         if (Presentation_Current.substream_index!=(int8u)-1)
@@ -1553,20 +1551,15 @@ void File_Ac4::Streams_Fill()
                 Summary+=" / ";
             Summary+=*PresentationConfig;
         }
+        string Summary_String = Summary;
         bool SkipLanguage = false;
         if (!Group.ContentInfo.language_tag_bytes.empty()) {
             auto ClassifierExt = Ac4_content_classifier_ext(Group.ContentInfo.language_tag_bytes);
-            Summary += " (";
-            if (ClassifierExt) {
-                Summary += ClassifierExt;
-                SkipLanguage = true;
-            }
-            else {
-                Summary += Ac4_Language(Group.ContentInfo.language_tag_bytes);
-            }
-            Summary += ')';
+            SkipLanguage = ClassifierExt != nullptr;
+            Summary += " (" + (ClassifierExt ? string(ClassifierExt) : Ac4_Language(Group.ContentInfo.language_tag_bytes, false)) + ')';
+            Summary_String += " (" + (ClassifierExt ? string(ClassifierExt) : Ac4_Language(Group.ContentInfo.language_tag_bytes)) + ')';
         }
-        Fill(Stream_Audio, 0, G.c_str(), Summary);
+        Fill_Localized(Stream_Audio, 0, G.c_str(), Summary, Summary_String);
         Fill(Stream_Audio, 0, (G+" Pos").c_str(), g);
         Fill_SetOptions(Stream_Audio, 0, (G+" Pos").c_str(), "N NIY");
         if (Group.ContentInfo.content_classifier!=(int8u)-1)

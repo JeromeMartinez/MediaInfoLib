@@ -526,13 +526,15 @@ void DecimalTexts()
 void EnglishTexts()
 {
     // The fields without "/String" have the English text whatever is the language, the text in the language is found from it
-    Load(__T("  Language_ISO639;zz\n  Config_Text_FloatSeparator;,\n channel1; LOCAL\n channel2; LOCAL\nType_Cover_Back;LOCAL (back)"));
+    Load(__T("  Language_ISO639;zz\n  Config_Text_FloatSeparator;,\n channel1; LOCAL\n channel2; LOCAL\nType_Cover_Back;LOCAL (back)\nLanguage_fr;LOCAL (fr)"));
     Equal("English text", Utf8(Config.Language_Get_Default("Type_Cover_Back")), __T("Cover (back)"));
     Equal("unknown English text", Utf8(Config.Language_Get_Default("Type_Unknown")), __T("Type_Unknown"));
     Equal("English unit", Utf8(Config.Language_Get_Default("1", " channel")), __T("1 channel"));
     Equal("English unit with decimals", Utf8(Config.Language_Get_Default("2.5", " channel")), __T("2.5 channels"));
     Equal("text from the English one", Utf8(Config.Language_Get_FromDefault("Type_", "Cover (back)")), __T("LOCAL (back)"));
     Equal("texts from the English ones", Utf8(Config.Language_Get_FromDefault("Type_", "Cover / Cover (back) / Unknown")), __T("Cover / LOCAL (back) / Unknown"));
+    Equal("name of a language in the language", Utf8(Config.Iso639_Translate("fr")), __T("LOCAL (fr)"));
+    Equal("name of a language in English", Utf8(Config.Iso639_Translate("fr", false)), __T("French"));
 }
 
 void OtherLanguages(const std::string& Directory)

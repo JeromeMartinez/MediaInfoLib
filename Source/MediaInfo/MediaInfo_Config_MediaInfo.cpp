@@ -1864,6 +1864,13 @@ static bool File_ExpandSubs_Level(Variant& Lines_, std::vector<std::string>& Nam
 }
 
 //---------------------------------------------------------------------------
+// Size of the name of a field without "/String", the text of a group in the language is between its value and its fields
+static size_t Name_Size_WithoutString(const std::string& Name)
+{
+    return Name.size()>7 && !Name.compare(Name.size()-7, 7, "/String")?(Name.size()-7):Name.size();
+}
+
+//---------------------------------------------------------------------------
 void MediaInfo_Config_MediaInfo::File_ExpandSubs_Update(void** Source)
 {
     CriticalSectionLocker CSL(CS);
@@ -1952,19 +1959,23 @@ void MediaInfo_Config_MediaInfo::File_ExpandSubs_Update(void** Source)
                             PosPrevious--;
                         while (PosPrevious && Track_Names[PosPrevious][0]==' ') // avoid injected lines
                             PosPrevious--;
-                        if (!Nested && Pos && i>j && Name[i-j]==' ' && Track_Names[PosPrevious].size()>= i-j && (Track_Names[PosPrevious].size()==i-j || Track_Names[PosPrevious][i-j]==' ') && Name.substr(0, i-j) == Track_Names[PosPrevious].substr(0, i-j))
+                        if (!Nested && Pos && i>j && Name[i-j]==' ' && Track_Names[PosPrevious].size()>= i-j && (Name_Size_WithoutString(Track_Names[PosPrevious])==i-j || Track_Names[PosPrevious][i-j]==' ') && Name.substr(0, i-j) == Track_Names[PosPrevious].substr(0, i-j))
                             Nested=true;
                         if (Nested)
                             Name.erase(0, i);
                         std::vector<std::string> Names;
                         vector<size_t> Numbers;
-                        if (!Name.empty() && Pos+1<Track_Size)
+                        const std::string Group=Name.substr(0, Name_Size_WithoutString(Name));
+                        size_t Pos1=Pos+1;
+                        if (Group.size()==Name.size() && Pos1<Track_Size && Track_Names[Pos1]==Track_Names[Pos]+"/String")
+                            Pos1++;
+                        if (!Group.empty() && Pos1<Track_Size)
                         {
-                            const std::string& Name1=Track_Names[Pos+1];
-                            size_t Name1_SpacePos=i+Name.size();
-                            if (Name1_SpacePos<Name1.size() && Name1[Name1_SpacePos]==' ' && Name==Name1.substr(i, Name.size()))
+                            const std::string& Name1=Track_Names[Pos1];
+                            size_t Name1_SpacePos=i+Group.size();
+                            if (Name1_SpacePos<Name1.size() && Name1[Name1_SpacePos]==' ' && Group==Name1.substr(i, Group.size()))
                             {
-                                const auto List=Text_Split_Quotes(Name, "-");
+                                const auto List=Text_Split_Quotes(Group, "-");
                                 for (size_t i=0; i<List.size(); i++)
                                 {
                                     size_t Text_End=List[i].find_last_not_of("0123456789")+1;

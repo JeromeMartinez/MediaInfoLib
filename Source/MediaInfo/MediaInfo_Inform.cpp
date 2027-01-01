@@ -1072,8 +1072,12 @@ string MediaInfo_Internal::Inform_Stream (stream_t StreamKind, size_t StreamPos)
             bool IsXmlAttributeConformance=false;
             if (XML || JSON)
             {
-                const string NextName=Retrieve(StreamKind, StreamPos, Champ_Pos+1, Info_Name).To_UTF8();
+                string NextName=Retrieve(StreamKind, StreamPos, Champ_Pos+1, Info_Name).To_UTF8();
+                if (NextName==Nom+"/String")
+                    NextName=Retrieve(StreamKind, StreamPos, Champ_Pos+2, Info_Name).To_UTF8(); //The text of a group in the language is between its value and its fields
                 size_t Nom_ToErase=0;
+                if (!Nested.empty() && Nom==Nested.back().Name+"/String")
+                    continue; //Same as the value of the group, not shown
 
                 if (!Nested.empty())
                 {

@@ -5087,6 +5087,18 @@ void File__Analyze::Fill_Measure(stream_t StreamKind, size_t StreamPos, const ch
 }
 
 //---------------------------------------------------------------------------
+// The value is the same whatever is the language and is in the XML/JSON output, its text in the language is in the text output
+void File__Analyze::Fill_Localized(stream_t StreamKind, size_t StreamPos, const char* Parameter, const std::string& Value, const std::string& Value_String, bool Replace)
+{
+    string Parameter_String(Parameter);
+    Parameter_String+="/String";
+    Fill(StreamKind, StreamPos, Parameter, Value, Replace);
+    Fill_SetOptions(StreamKind, StreamPos, Parameter, "N NTY");
+    Fill(StreamKind, StreamPos, Parameter_String.c_str(), Value_String, Replace);
+    Fill_SetOptions(StreamKind, StreamPos, Parameter_String.c_str(), "Y NTN");
+}
+
+//---------------------------------------------------------------------------
 // The value is as is in the XML/JSON output, its text with the decimal separator of the language is in the text output
 void File__Analyze::Fill_Decimal_String(stream_t StreamKind, size_t StreamPos, const char* Parameter)
 {
@@ -5120,6 +5132,15 @@ static bool Stream_More_Name_HasPrefix(const Variant& Name, const char* Prefix, 
     size_t Name_Size;
     const char* Name_Bytes=Name.Data(Name_Size);
     return Name_Size>=Prefix_Size && (!Prefix_Size || !memcmp(Name_Bytes, Prefix, Prefix_Size)) && (Name_Size==Prefix_Size || Name_Bytes[Prefix_Size]==' ');
+}
+
+//---------------------------------------------------------------------------
+// The name of an extra parameter is this name followed by "/String"
+static bool Stream_More_Name_IsString(const Variant& Name, const char* ToCompare, size_t ToCompare_Size)
+{
+    size_t Name_Size;
+    const char* Name_Bytes=Name.Data(Name_Size);
+    return Name_Size==ToCompare_Size+7 && !memcmp(Name_Bytes, ToCompare, ToCompare_Size) && !memcmp(Name_Bytes+ToCompare_Size, "/String", 7);
 }
 
 //---------------------------------------------------------------------------
@@ -5242,10 +5263,13 @@ void File__Analyze::Fill_More (stream_t StreamKind, size_t StreamPos, const char
     }
     else if (Target==(size_t)-1)
     {
-        // After the last line of the same group ("A B" for "A B C") if there is one, else at the end
+        // After the last line of the same group ("A B" then "A B/String" for "A B C") if there is one, else at the end
         const char* Space=strrchr(Name, ' ');
         const auto Group=Space?Stream_More_Index_Find(StreamKind, StreamPos, Name, Space-Name):nullptr;
-        const size_t Pos=Group?(size_t)Group->Last+1:(*Stream_More)[StreamKind][StreamPos].size();
+        const Variant& List=(*Stream_More)[StreamKind][StreamPos];
+        size_t Pos=Group?(size_t)Group->Last+1:List.size();
+        if (Group && Pos<List.size() && Stream_More_Name_IsString(List[Pos][Info_Name], Name, Space-Name))
+            Pos++;
         Stream_More_Insert(StreamKind, StreamPos, Pos, Stream_More_Line(Name, Value.Stored(), MediaInfoLib::Config.Language_Get(Name)));
         if (Group)
             return;

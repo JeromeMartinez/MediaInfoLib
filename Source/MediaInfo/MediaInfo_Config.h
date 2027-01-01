@@ -215,8 +215,8 @@ public :
           std::string Language_Format (const text_table &Request);
           std::string Language_Get (const std::string &Value);
           std::string Language_Get (const char* Value) {return Language_Get(std::string(Value));}
-          std::string Language_Get_Translate(const std::string &Par, const std::string &Value);
-          std::string Language_Get_Translate(const char* Par, const std::string &Value) {return Language_Get_Translate(std::string(Par), Value);}
+          std::string Language_Get_Translate(const std::string &Par, const std::string &Value, bool InLanguage=true); //In English if not InLanguage
+          std::string Language_Get_Translate(const char* Par, const std::string &Value, bool InLanguage=true) {return Language_Get_Translate(std::string(Par), Value, InLanguage);}
           std::string Language_Get (const std::string &Count, const std::string &Value, bool ValueIsAlwaysSame=false);
           std::string Language_Get_Decimal(const std::string &Value); //Text with the decimal separator of the language
           std::string Language_Get_Default (const std::string &Value); //English text whatever is the language, for the fields without "/String"
@@ -297,7 +297,7 @@ public :
           std::string Iso639_1_Get (const std::string &Value);
           std::string Iso639_2_Get (const std::string &Value);
           std::string Iso639_Find (const std::string &Value);
-          std::string Iso639_Translate (const std::string &Value);
+          std::string Iso639_Translate (const std::string &Value, bool InLanguage=true); //In English if not InLanguage
 
     const std::string &Info_Get (stream_t KindOfStream, const std::string &Value, info_t KindOfInfo=Info_Text);
     const std::string &Info_Get (stream_t KindOfStream, size_t Pos, info_t KindOfInfo=Info_Text);
