@@ -3618,7 +3618,7 @@ void File_DolbyE::ac3_metadata_subsegment(bool xbsi)
         Get_S1 (3, meta[ac3_bsmod],                         "ac3_bsmod"); Param_Info1(AC3_Mode_String[meta[ac3_bsmod]]);
         Get_S1 (3, meta[ac3_acmod],                         "ac3_acmod"); Param_Info1(AC3_ChannelLayout_lfeoff[meta[ac3_acmod]]);
         Get_S1 (2, meta[ac3_cmixlev],                       "ac3_cmixlev"); Param_Info2C(meta[ac3_cmixlev]<=2, To_Text(-3 - ((float)meta[ac3_cmixlev]) * 1.5, 1), " dB");
-        Get_S1 (2, meta[ac3_surmixlev],                     "ac3_surmixlev"); Param_Info2C(meta[ac3_surmixlev]<=2, meta[ac3_surmixlev]==2?string("-inf"):to_string(-3 - (int)meta[ac3_cmixlev] * 3), " dB");
+        Get_S1 (2, meta[ac3_surmixlev],                     "ac3_surmixlev"); Param_Info2C(meta[ac3_surmixlev]<=2, meta[ac3_surmixlev]==2?string("-inf"):to_string(-3 - (int)meta[ac3_surmixlev] * 3), " dB");
         Get_S1 (2, meta[ac3_dsurmod],                       "ac3_dsurmod"); Param_Info1C(meta[ac3_dsurmod], "Dolby Surround");
         Get_S1 (1, meta[ac3_lfeon],                         "ac3_lfeon"); Param_Info1C(meta[ac3_lfeon], "LFE");
         Get_S1 (5, meta[ac3_dialnorm],                      "ac3_dialnorm"); Param_Info2C(Trace_Activated, To_Text(meta[ac3_dialnorm]==0?-31:-(int)meta[ac3_dialnorm]), " dB");
@@ -3762,7 +3762,7 @@ void File_DolbyE::ac3_metadata_subsegment(bool xbsi)
                 }
                 if (meta[ac3_surmixlev]<=2)
                 {
-                    string Value = (meta[ac3_surmixlev]==2?string("-inf"):to_string(-3 - (int)meta[ac3_cmixlev] * 3));
+                    string Value = (meta[ac3_surmixlev]==2?string("-inf"):to_string(-3 - (int)meta[ac3_surmixlev] * 3));
                     Fill(Stream_Audio, program, "AC3_Metadata surmixlev", Value + " dB");
                     Fill_SetOptions(Stream_Audio, program, "AC3_Metadata surmixlev", "N NT");
                     Fill(Stream_Audio, program, "AC3_Metadata surmixlev/String", Value + " dB");
