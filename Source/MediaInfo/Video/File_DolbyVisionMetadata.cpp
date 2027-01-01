@@ -490,9 +490,9 @@ bool File_DolbyVisionMetadata::FileHeader_Begin()
             if (Is(TargetDisplay_Item, "ID"))
                 ID = Text;
             if (Is(TargetDisplay_Item, "PeakBrightness"))
-                Display.Luminance_Max = atof(Text);
+                Display.Luminance_Max = Variant(Text).To_float64();
             if (Is(TargetDisplay_Item, "MinimumBrightness"))
-                Display.Luminance_Min = atof(Text);
+                Display.Luminance_Min = Variant(Text).To_float64();
         }
         Display.ID = ID ? Variant(ID).To_int32u() : TargetDisplay_WithoutID--;
         for (const auto& Item : DV.TargetDisplays)
@@ -956,10 +956,10 @@ bool File_DolbyVisionMetadata::FileHeader_Begin()
                         std::pair<float64, float64> CreativeEnvironment(-1, -1); // Surround luminance PQ, step out of black PQ
                         if (XMLElement* SurroundLuminancePQ = Child(Item, "SurroundLuminancePQ"))
                             if (const char* Value = SurroundLuminancePQ->GetText())
-                                CreativeEnvironment.first = atof(Value);
+                                CreativeEnvironment.first = Variant(Value).To_float64();
                         if (XMLElement* StepOutOfBlackPQ = Child(Item, "StepOutOfBlackPQ"))
                             if (const char* Value = StepOutOfBlackPQ->GetText())
-                                CreativeEnvironment.second = atof(Value);
+                                CreativeEnvironment.second = Variant(Value).To_float64();
                         if ((CreativeEnvironment.first >= 0 || CreativeEnvironment.second >= 0) && find(DV.CreativeEnvironments.begin(), DV.CreativeEnvironments.end(), CreativeEnvironment) == DV.CreativeEnvironments.end())
                             DV.CreativeEnvironments.push_back(CreativeEnvironment);
                     }

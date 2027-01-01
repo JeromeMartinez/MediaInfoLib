@@ -70,6 +70,42 @@ namespace MediaInfoLib
 
 #define IncoherencyMessage "Incoherency between enums and message strings"
 
+//---------------------------------------------------------------------------
+// As strtod(), but the decimal separator is always ".", not the one of the system
+static float64 Text_strtod(const char* Text, char** End)
+{
+    const auto Digits_Skip = [](const char*& Pos) {
+        const auto Size = strspn(Pos, "0123456789");
+        Pos += Size;
+        return Size;
+    };
+    auto Pos = Text + strspn(Text, " \t\n\v\f\r");
+    if (*Pos == '-' || *Pos == '+') {
+        Pos++;
+    }
+    if ((*Pos | 0x20) == 'i' || (*Pos | 0x20) == 'n') {
+        return strtod(Text, End); // Infinity, not a number
+    }
+    auto Digits_Count = Digits_Skip(Pos);
+    if (*Pos == '.') {
+        Digits_Count += Digits_Skip(++Pos);
+    }
+    if (!Digits_Count) {
+        Pos = Text;
+    }
+    else if (*Pos == 'e' || *Pos == 'E') {
+        auto Exponent = Pos + 1;
+        if (*Exponent == '-' || *Exponent == '+') {
+            Exponent++;
+        }
+        if (Digits_Skip(Exponent)) {
+            Pos = Exponent;
+        }
+    }
+    *End = (char*)Pos;
+    return Variant(string(Text, Pos)).To_float64();
+}
+
 #if MEDIAINFO_CONFORMANCE
 static const char* ADM_Atmos_1_0 = "Dolby Atmos Master ADM Profile v1.0";
 static const char* ADM_Atmos_1_1 = "Dolby Atmos Master ADM Profile v1.1";
@@ -2816,7 +2852,6 @@ public:
     float64 FrameRate_Den = 0;
     vector<char> loudnessMetadata_Source;
     vector<size_t> ChannelFormat_BlockFormat_ReduceCount;
-    string OldLocale;
     vector<string> Errors_Tips[error_Type_Max][source_Max];
     File_Adm::broadcast_metadata BroadcastMetadata; // ITU-R BS.2088-2 11
     int8u BroadcastMetadata_DescriptionType = 0; // 0 = no typeDefinition, 1 = bext, 2 = ubxt, 3 = other
@@ -2825,12 +2860,6 @@ public:
 
     file_adm_private()
     {
-        auto OldLocale_Temp = setlocale(LC_NUMERIC, nullptr);
-        if (OldLocale_Temp && (*OldLocale_Temp != 'C' || *(OldLocale_Temp + 1))) {
-            OldLocale = OldLocale_Temp;
-            setlocale(LC_NUMERIC, "C");
-        }
-
         # define STRUCTS(NAME) \
             Items[item_##NAME].Init(NAME##_Attribute_Max, NAME##_Element_Max);
 
@@ -2897,13 +2926,6 @@ public:
         STRUCTS(extBsi2e);
         STRUCTS(compr1);
         STRUCTS(dynRng1);
-    }
-
-    ~file_adm_private()
-    {
-        if (!OldLocale.empty()) {
-            setlocale(LC_NUMERIC, OldLocale.c_str());
-        }
     }
 
     // Actions
@@ -3722,7 +3744,7 @@ void screenWidth_Check(file_adm_private* File_Adm_Private) {
     if (screenWidth.Attributes_Present[screenWidth_X]) {
         const auto& Element = screenWidth.Attributes[screenWidth_X];
         char* End;
-        auto Value = strtof(Element.c_str(), &End);
+        auto Value = (float32)Text_strtod(Element.c_str(), &End);
         if ((size_t)(End - Element.c_str()) != Element.size()) {
             screenWidth.AddError(Error, Adm_Message(conformance::Adm_X_Malformed, {{"actual", Element}}));
         }
@@ -4061,7 +4083,7 @@ static void Ebu_audioBlockFormat_Check(file_adm_private* File_Adm_Private, type 
         if (JumpPosition.Attributes_Present[jumpPosition_interpolationLength]) {
             const auto& interpolationLength = JumpPosition.Attributes[jumpPosition_interpolationLength];
             char* End;
-            const auto Value = strtod(interpolationLength.c_str(), &End);
+            const auto Value = Text_strtod(interpolationLength.c_str(), &End);
             if (!*End && Value > duration_Seconds) {
                 AddError_Both(conformance::Adm_interpolationLength_MoreThanDuration, {{"actual", interpolationLength}});
             }
@@ -4183,7 +4205,7 @@ static void Ebu_audioBlockFormat_Check(file_adm_private* File_Adm_Private, type 
                 if (Index < 2 && k < Elements[audioBlockFormat_position].size()) {
                     const auto& Value = Elements[audioBlockFormat_position][k];
                     char* End;
-                    Values[Index] = strtod(Value.c_str(), &End);
+                    Values[Index] = Text_strtod(Value.c_str(), &End);
                     Values_Ok[Index] = !Value.empty() && !*End;
                 }
             }
@@ -4304,7 +4326,7 @@ static void Ebu_coefficient_Check(Item_Struct& Coefficient) {
     if (Coefficient.Attributes_Present[coefficient_delay]) {
         const auto& delay = Coefficient.Attributes[coefficient_delay];
         char* End;
-        const auto Value = strtod(delay.c_str(), &End);
+        const auto Value = Text_strtod(delay.c_str(), &End);
         if (!*End && (Value < 0 || Value > 1000)) {
             Coefficient.AddError(Error, Adm_Message(conformance::Adm_delay_NotPermitted, {{"actual", delay}}), Source_Ebu3392);
         }
@@ -4474,7 +4496,7 @@ void audioBlockFormat_Check(file_adm_private* File_Adm_Private) {
     for (size_t k = 0; k < diffuses.size(); k++) {
         const auto& Element = diffuses[k];
         char* End;
-        auto Value = strtof(Element.c_str(), &End);
+        auto Value = (float32)Text_strtod(Element.c_str(), &End);
         if ((size_t)(End - Element.c_str()) != Element.size()) {
             BlockFormat.AddError(Error, Adm_Message(conformance::Adm_diffuse_Malformed, {{"k", k}, {"actual", Element}}));
         }
@@ -4492,7 +4514,7 @@ void audioBlockFormat_Check(file_adm_private* File_Adm_Private) {
     for (size_t k = 0; k < gains.size(); k++) {
         const auto& Element = gains[k];
         char* End;
-        auto Value = strtof(Element.c_str(), &End);
+        auto Value = (float32)Text_strtod(Element.c_str(), &End);
         if ((size_t)(End - Element.c_str()) != Element.size()) {
             BlockFormat.AddError(Error, Adm_Message(conformance::Adm_gainAttribute_Malformed, {{"actual", Element}}));
         }
@@ -4506,7 +4528,7 @@ void audioBlockFormat_Check(file_adm_private* File_Adm_Private) {
     for (size_t k = 0; k < importances.size(); k++) {
         const auto& Element = importances[k];
         char* End;
-        auto Value = strtof(Element.c_str(), &End);
+        auto Value = (float32)Text_strtod(Element.c_str(), &End);
         if ((size_t)(End - Element.c_str()) != Element.size()) {
             BlockFormat.AddError(Error, Adm_Message(conformance::Adm_importance_Malformed, {{"actual", Element}}));
         }
@@ -4555,7 +4577,7 @@ void audioBlockFormat_Check(file_adm_private* File_Adm_Private) {
             if (jumpPosition.Attributes_Present[jumpPosition_interpolationLength]) {
                 const auto& interpolationLength = jumpPosition.Attributes[jumpPosition_interpolationLength];
                 char* End;
-                auto Value = strtof(interpolationLength.c_str(), &End);
+                auto Value = (float32)Text_strtod(interpolationLength.c_str(), &End);
                 if ((size_t)(End - interpolationLength.c_str()) != interpolationLength.size()) {
                     BlockFormat.AddError(Error, Adm_Message(conformance::Adm_interpolationLength_Malformed, {{"actual", interpolationLength}}));
                 }
@@ -4761,12 +4783,12 @@ void audioBlockFormat_Check(file_adm_private* File_Adm_Private) {
                     }
                     const auto& Element = BlockFormat.Elements[audioBlockFormat_position][k];
                     char* End;
-                    auto Value = strtof(Element.c_str(), &End);
+                    auto Value = (float32)Text_strtod(Element.c_str(), &End);
                     if ((size_t)(End - Element.c_str()) != Element.size()) {
                         BlockFormat.AddError(Error, Adm_Message(conformance::Adm_position_Malformed, {{"k", k}, {"actual", BlockFormat.Elements[audioBlockFormat_position][k]}}));
                     }
                     else if (Value < Cartesian_0_Limits[Pos][0] || Value > Cartesian_0_Limits[Pos][1]) {
-                        BlockFormat.AddError(Error, Adm_Message(conformance::Adm_position_NotPermitted, {{"k", k}, {"actual", BlockFormat.Elements[audioBlockFormat_position][k]}, {"min", to_string(Cartesian_0_Limits[Pos][0])}, {"max", to_string(Cartesian_0_Limits[Pos][1])}}));
+                        BlockFormat.AddError(Error, Adm_Message(conformance::Adm_position_NotPermitted, {{"k", k}, {"actual", BlockFormat.Elements[audioBlockFormat_position][k]}, {"min", To_Text(Cartesian_0_Limits[Pos][0], 6)}, {"max", To_Text(Cartesian_0_Limits[Pos][1], 6)}}));
                     }
                 }
                 else {
@@ -4805,7 +4827,7 @@ void audioBlockFormat_Check(file_adm_private* File_Adm_Private) {
                     HasXYZ.set(Pos);
                     const auto& Element = BlockFormat.Elements[audioBlockFormat_position][k];
                     char* End;
-                    Values[Pos] = strtof(Element.c_str(), &End);
+                    Values[Pos] = (float32)Text_strtod(Element.c_str(), &End);
                     if ((size_t)(End - Element.c_str()) != Element.size()) {
                         ValuesAreNok = true;
                         BlockFormat.AddError(Error, Adm_Message(conformance::Adm_ElementNumber_Malformed, {{"name", item_Infos[item_audioBlockFormat].Element_Infos[k].Name}, {"actual", Element}}));
@@ -4863,7 +4885,7 @@ void audioBlockFormat_Check(file_adm_private* File_Adm_Private) {
                 }
                 auto Max = (is_cartesian || k == audioBlockFormat_depth) ? 1 : 360;
                 char* End;
-                auto Value = strtof(Element.c_str(), &End);
+                auto Value = (float32)Text_strtod(Element.c_str(), &End);
                 if ((size_t)(End - Element.c_str()) < Element.size()) {
                     BlockFormat.AddError(Error, Adm_Message(conformance::Adm_ElementNumber_Malformed, {{"name", item_Infos[item_audioBlockFormat].Element_Infos[k].Name}, {"actual", Element}}));
                 }
@@ -4940,7 +4962,7 @@ void gain_Check(file_adm_private* File_Adm_Private) {
 
     const auto& Value = BlockFormat.Elements[audioBlockFormat_gain].back();
     char* End;
-    auto Float = strtod(Value.c_str(), &End);
+    auto Float = Text_strtod(Value.c_str(), &End);
     if ((size_t)(End - Value.c_str()) != Value.size()) {
         BlockFormat.AddError(Error, audioBlockFormat_gain, E::Form, File_Adm_Private, Value);
     }
@@ -4983,7 +5005,7 @@ void coefficient_Check(file_adm_private* File_Adm_Private) {
     if (Coefficient.Attributes_Present[coefficient_gain]) {
         const auto& Value = Coefficient.Attributes[coefficient_gain];
         char* End;
-        auto Float = strtod(Value.c_str(), &End);
+        auto Float = Text_strtod(Value.c_str(), &End);
         if ((size_t)(End - Value.c_str()) != Value.size()) {
             Coefficient.AddError(Error, 0x80 | (int8u)coefficient_gain, E::Form, File_Adm_Private, Value);
         }
@@ -5053,7 +5075,7 @@ void objectDivergence_Check(file_adm_private* File_Adm_Private) {
     {
         const auto& Element = objectDivergence.Attributes[objectDivergence_azimuthRange];
         char* End;
-        auto Value = strtof(Element.c_str(), &End);
+        auto Value = (float32)Text_strtod(Element.c_str(), &End);
         if ((size_t)(End - Element.c_str()) != Element.size()) {
             objectDivergence.AddError(Error, 0x80 | (int8u)objectDivergence_azimuthRange, E::Form, File_Adm_Private, Element);
         }
@@ -5066,7 +5088,7 @@ void objectDivergence_Check(file_adm_private* File_Adm_Private) {
     {
         const auto& Element = objectDivergence.Attributes[objectDivergence_positionRange];
         char* End;
-        auto Value = strtof(Element.c_str(), &End);
+        auto Value = (float32)Text_strtod(Element.c_str(), &End);
         if ((size_t)(End - Element.c_str()) != Element.size()) {
             objectDivergence.AddError(Error, 0x80 | (int8u)objectDivergence_positionRange, E::Form, File_Adm_Private, Element);
         }
@@ -5077,7 +5099,7 @@ void objectDivergence_Check(file_adm_private* File_Adm_Private) {
 
     const auto& Element = objectDivergence_Items.back();
     char* End;
-    auto Value = strtof(Element.c_str(), &End);
+    auto Value = (float32)Text_strtod(Element.c_str(), &End);
     if ((size_t)(End - Element.c_str()) != Element.size()) {
         BlockFormat.AddError(Error, (char)audioBlockFormat_objectDivergence, E::Form, File_Adm_Private, Element);
     }
@@ -5139,7 +5161,7 @@ void zoneExclusion_Check(file_adm_private* File_Adm_Private) {
                     if (m >= zone_minX && m <= zone_maxZ) {
                         const auto& Attribute = Zone.Attributes[m - zone_minX];
                         char* End;
-                        Values.Values[m] = strtof(Attribute.c_str(), &End);
+                        Values.Values[m] = (float32)Text_strtod(Attribute.c_str(), &End);
                         if ((size_t)(End - Attribute.c_str()) != Attribute.size()) {
                             ValuesAreNok = true;
                             const auto& Info = item_Infos[item_zone].Attribute_Infos[m];
@@ -6911,7 +6933,7 @@ static double Ebu_Time(const string& Value) {
             Fraction = ((double)Numerator) / Denominator;
         }
         else {
-            Fraction = strtod(End, &End);
+            Fraction = Text_strtod(End, &End);
             if (*End) {
                 return -1;
             }
@@ -7707,8 +7729,7 @@ static void Ebu_Check(file_adm_private* File_Adm_Private, const ebu_profile_limi
             bool IsLayer = false;
             const auto& TagValues = TagGroup.Elements[tagGroup_tag];
             for (size_t j = 0; j < TagValues.size() && Tag_Pos < Tags.size(); j++, Tag_Pos++) {
-                auto Class = Tags[Tag_Pos].Attributes[tag_class];
-                transform(Class.begin(), Class.end(), Class.begin(), [](unsigned char c) { return (char)tolower(c); });
+                const auto Class = Text_LowerCase(Tags[Tag_Pos].Attributes[tag_class]);
                 if (Class == "urn:profile:production:layer") {
                     IsLayer = true;
                     const auto& Value = TagValues[j];
@@ -8039,8 +8060,7 @@ static void Ebu_Check(file_adm_private* File_Adm_Private, const ebu_profile_limi
             const auto& TagGroup = TagGroups[i];
             const auto& TagValues = TagGroup.Elements[tagGroup_tag];
             for (size_t j = 0; j < TagValues.size() && Tag_Pos < Tags.size(); j++, Tag_Pos++) {
-                auto Class = Tags[Tag_Pos].Attributes[tag_class];
-                transform(Class.begin(), Class.end(), Class.begin(), [](unsigned char c) { return (char)tolower(c); });
+                const auto Class = Text_LowerCase(Tags[Tag_Pos].Attributes[tag_class]);
                 const auto& Value = TagValues[j];
                 if (Class != "urn:profile:production:layer" || Value.empty() || Value.find_first_not_of("0123456789") != string::npos) {
                     continue;
@@ -9537,7 +9557,7 @@ void File_Adm::Streams_Fill()
         if (TrackUID.Attributes_Present[audioTrackUID_sampleRate]) {
             const auto& Element = TrackUID.Attributes[audioTrackUID_sampleRate];
             char* End;
-            auto Value = strtof(Element.c_str(), &End);
+            auto Value = (float32)Text_strtod(Element.c_str(), &End);
             if ((size_t)(End - Element.c_str()) < Element.size()) {
                 TrackUID.AddError(Error, Adm_Message(conformance::Adm_sampleRate_Malformed, {{"i", i}, {"actual", Element}}));
             }
@@ -9549,7 +9569,7 @@ void File_Adm::Streams_Fill()
         if (TrackUID.Attributes_Present[audioTrackUID_bitDepth]) {
             const auto& Element = TrackUID.Attributes[audioTrackUID_bitDepth];
             char* End;
-            auto Value = strtof(Element.c_str(), &End);
+            auto Value = (float32)Text_strtod(Element.c_str(), &End);
             if ((size_t)(End - Element.c_str()) < Element.size()) {
                 TrackUID.AddError(Error, Adm_Message(conformance::Adm_bitDepth_Malformed, {{"i", i}, {"actual", Element}}));
             }
@@ -9895,7 +9915,6 @@ void File_Adm::chna_Move(File_Adm* Adm)
         File_Adm_Private = new file_adm_private();
     File_Adm_Private->Items[item_audioTrack] = Adm->File_Adm_Private->Items[item_audioTrack];
     File_Adm_Private->chna_Streams = std::move(Adm->File_Adm_Private->chna_Streams);
-    File_Adm_Private->OldLocale = std::move(Adm->File_Adm_Private->OldLocale);
 }
 
 //***************************************************************************

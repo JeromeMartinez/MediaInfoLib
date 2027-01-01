@@ -501,11 +501,11 @@ bool File_DcpCpl::FileHeader_Begin()
                                                         //EditRate
                                                         if (!strcmp(ResItemName, "EditRate"))
                                                         {
-                                                            Resource->EditRate=atof(ResText);
+                                                            Resource->EditRate=Variant(ResText).To_float64();
                                                             const char* EditRate2=strchr(ResText, ' ');
                                                             if (EditRate2!=NULL)
                                                             {
-                                                                float64 EditRate2f=atof(EditRate2);
+                                                                float64 EditRate2f=Variant(EditRate2).To_float64();
                                                                 if (EditRate2f)
                                                                     Resource->EditRate/=EditRate2f;
                                                             }

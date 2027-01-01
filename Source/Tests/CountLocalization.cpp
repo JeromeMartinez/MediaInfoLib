@@ -9,6 +9,7 @@
 #include "MediaInfo/CountPlural.h"
 #include "ZenLib/ZtringListList.h"
 #include <algorithm>
+#include <clocale>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -826,6 +827,15 @@ std::vector<int8u> Mp4()
     return std::vector<int8u>(File.begin(), File.end());
 }
 
+// Audio definition model with decimal numbers
+std::vector<int8u> Adm()
+{
+    const std::string Text="<audioFormatExtended version=\"ITU-R_BS.2076-2\"><audioChannelFormat audioChannelFormatID=\"AC_00031001\" audioChannelFormatName=\"Object\" typeLabel=\"0003\" typeDefinition=\"Objects\">"
+                           "<audioBlockFormat audioBlockFormatID=\"AB_00031001_00000001\"><position coordinate=\"azimuth\">30.5</position><position coordinate=\"elevation\">0.5</position><gain>0.5</gain><diffuse>0.5</diffuse></audioBlockFormat>"
+                           "</audioChannelFormat></audioFormatExtended>";
+    return std::vector<int8u>(Text.begin(), Text.end());
+}
+
 void Open(MediaInfo& Info, const std::vector<int8u>& Bytes)
 {
     Info.Open_Buffer_Init(Bytes.size());
@@ -873,6 +883,25 @@ void RawFieldsPerLanguage(const std::string& Directory)
         }
     }
     Load(__T(""));
+}
+
+// Locales with another decimal separator or other letters in upper case, on Unix-like systems and on Windows
+static const char* const SystemLocales[]={"fr_FR.UTF-8", "de_DE.UTF-8", "tr_TR.UTF-8", "French_France", "German_Germany", "Turkish_Turkey"};
+
+void RawFieldsPerSystem()
+{
+    const std::vector<int8u> Files[]={Wave(), Ttml(), Tiff(), Mxf(), Png(), Mp4(), Adm()};
+    for (size_t File=0; File<sizeof(Files)/sizeof(*Files); ++File)
+    {
+        const std::map<Ztring, Ztring> Expected=RawFields(Files[File]);
+        for (size_t I=0; I<sizeof(SystemLocales)/sizeof(*SystemLocales); ++I)
+        {
+            if (!std::setlocale(LC_ALL, SystemLocales[I]))
+                continue; // Not installed
+            Check((std::string("same fields without /String with the system in ")+SystemLocales[I]).c_str(), RawFields(Files[File])==Expected);
+            std::setlocale(LC_ALL, "C");
+        }
+    }
 }
 
 // Raw value the same whatever is the language and in JSON, its text in the language only in the text output
@@ -996,6 +1025,7 @@ int main(int Argc, char** Argv)
     DecimalForms(Argv[1]);
     FallbackAndArguments(Cs);
     RawFieldsPerLanguage(Argv[1]);
+    RawFieldsPerSystem();
     MediaIntegration(Cs);
     std::cout << (Failures ? "FAIL: " : "PASS: ") << Checks << " assertions, " << Failures << " failures\n";
     return Failures ? 1 : 0;

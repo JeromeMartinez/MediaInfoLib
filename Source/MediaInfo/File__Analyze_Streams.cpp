@@ -218,17 +218,8 @@ bool Location_Compare(const string& Current, const string& CompareTo, bool& Repl
     if (Fail) {
         return false;
     }
-    string OldLocale;
-    auto OldLocale_Temp = setlocale(LC_NUMERIC, nullptr);
-    if (OldLocale_Temp && (*OldLocale_Temp != 'C' || *(OldLocale_Temp + 1))) {
-        OldLocale = OldLocale_Temp;
-        setlocale(LC_NUMERIC, "C");
-    }
-    auto Current_Deg = strtof(Current.c_str() + Pos[0][0][0], nullptr);
-    auto CompareTo_Deg = strtof(CompareTo.c_str() + Pos[0][0][0], nullptr);
-    if (!OldLocale.empty()) {
-        setlocale(LC_NUMERIC, OldLocale.c_str());
-    }
+    auto Current_Deg = Variant(Current).To_float32();
+    auto CompareTo_Deg = Variant(CompareTo).To_float32();
     auto Diff_Deg = CompareTo_Deg - Current_Deg;
     size_t Precision_Deg = max(Size[0][0][0], Size[1][0][0]);
     if (Precision_Deg >= digit_to_precision_Size) {

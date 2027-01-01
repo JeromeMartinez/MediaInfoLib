@@ -83,7 +83,7 @@ int64u SubRip_str2timecode(const char* Value)
     //Xs
     if (Length
      && Value[Length-1]=='s')
-        return (int64u)float64_int64s(atof(Value) * 1000000000);
+        return (int64u)float64_int64s(Variant(Value).To_float64() * 1000000000);
 
     //Test if HH: is present
     if (Length<5)
