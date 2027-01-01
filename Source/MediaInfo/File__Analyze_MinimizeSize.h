@@ -1362,6 +1362,9 @@ public :
     void Fill_Measure (stream_t StreamKind, size_t StreamPos, const char* Parameter, const std::string& Value, const char* Measure, bool Replace=false);
     inline void Fill_Measure(stream_t StreamKind, size_t StreamPos, const char* Parameter, int            Value, const char* Measure, int8u Radix=10, bool Replace=false) {Fill_Measure(StreamKind, StreamPos, Parameter, To_Text(Value, Radix), Measure, Replace);}
     inline void Fill_Measure(stream_t StreamKind, size_t StreamPos, const char* Parameter, float64        Value, const char* Measure, int8u AfterComma=3, bool Replace=false) {Fill_Measure(StreamKind, StreamPos, Parameter, To_Text(Value, AfterComma), Measure, Replace);}
+    template<typename... T>
+    inline void Fill_Decimal(stream_t StreamKind, size_t StreamPos, const char* Parameter, const T&... Value) {Fill(StreamKind, StreamPos, Parameter, Value...); Fill_Decimal_String(StreamKind, StreamPos, Parameter);} //Same as Fill(), with the decimal separator of the language in the text output
+    void Fill_Decimal_String (stream_t StreamKind, size_t StreamPos, const char* Parameter);
     void Fill (stream_t StreamKind, size_t StreamPos, const char* Parameter, const std::vector<std::string> &Value, const std::vector<std::string> &Id, bool Replace=false);
     inline void Fill (stream_t StreamKind, size_t StreamPos, const char* Parameter, const std::string &Value, bool Replace=false) {Fill_Text(StreamKind, StreamPos, Parameter, Text_FromUTF8(Value.c_str(), Value.size()), Replace);}
     template<typename T, typename std::enable_if<std::is_same<T, Variant>::value, int>::type=0>

@@ -2855,6 +2855,20 @@ std::string MediaInfo_Config::Language_Get (const std::string &Count, const std:
     return CountMessages::FormatUnit(Language_Count_Selected, Language_Count_Default, Language_Count_SelectedRules, Language_Count_DefaultRules, Count, Value, ValueIsAlwaysSame);
 }
 
+// Only the separator between 2 digits is replaced, e.g. "min: 0,0050 cd/m2, max: 1000 cd/m2" in French
+std::string MediaInfo_Config::Language_Get_Decimal (const std::string &Value)
+{
+    const std::string Separator=Language_Get("  Config_Text_FloatSeparator");
+    const auto IsDigit=[](char C) { return C>='0' && C<='9'; };
+    std::string ToReturn;
+    for (size_t Pos=0; Pos<Value.size(); ++Pos)
+        if (Value[Pos]=='.' && Pos && IsDigit(Value[Pos-1]) && Pos+1<Value.size() && IsDigit(Value[Pos+1]))
+            ToReturn+=Separator;
+        else
+            ToReturn+=Value[Pos];
+    return ToReturn;
+}
+
 std::string MediaInfo_Config::Language_Format (const text_table &Request)
 {
     CriticalSectionLocker CSL(CS);

@@ -160,11 +160,13 @@ MasteringDisplay_ColorPrimaries;;;Y YTY;;;Chromaticity coordinates of the source
 MasteringDisplay_ColorPrimaries_Source;;;N YTY;;;Chromaticity coordinates of the source primaries of the mastering display (source)
 MasteringDisplay_ColorPrimaries_Original;;;Y NTY;;;Chromaticity coordinates of the source primaries of the mastering display (if incoherencies)
 MasteringDisplay_ColorPrimaries_Original_Source;;;N NTY;;;Chromaticity coordinates of the source primaries of the mastering display (source if incoherencies)
-MasteringDisplay_Luminance;;;Y YTY;;;Luminance of the mastering display
+MasteringDisplay_Luminance;;;N YTY;;;Luminance of the mastering display
+MasteringDisplay_Luminance/String;;;Y NTN;;;Luminance of the mastering display, with the decimal separator of the language
 MasteringDisplay_Luminance_Source;;;N YTY;;;Luminance of the mastering display (source)
 MasteringDisplay_Luminance_Min;;;N YTY;;;Min luminance of the mastering display
 MasteringDisplay_Luminance_Max;;;N YTY;;;Max luminance of the mastering display
-MasteringDisplay_Luminance_Original;;;Y NTY;;;Luminance of the mastering display (if incoherencies)
+MasteringDisplay_Luminance_Original;;;N NTY;;;Luminance of the mastering display (if incoherencies)
+MasteringDisplay_Luminance_Original/String;;;Y NTN;;;Luminance of the mastering display (if incoherencies), with the decimal separator of the language
 MasteringDisplay_Luminance_Original_Source;;;N NTY;;;Luminance of the mastering display (source if incoherencies)
 MasteringDisplay_Luminance_Original_Min;;;N YTY;;;Min luminance of the mastering display (source if incoherencies)
 MasteringDisplay_Luminance_Original_Max;;;N YTY;;;Max luminance of the mastering display (source if incoherencies)

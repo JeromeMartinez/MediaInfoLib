@@ -4641,12 +4641,19 @@ void File__Analyze::Streams_Finish_StreamOnly_Video(size_t Pos)
         };
         const auto& Luminance_HDR10=Retrieve_Value(Stream_Video, Pos, "DolbyVision MasteringDisplay_Luminance_HDR10").To_UTF8();
         if (!Luminance_HDR10.empty() && Luminance_HDR10==Retrieve_Value(Stream_Video, Pos, "DolbyVision MasteringDisplay_Luminance").To_UTF8())
-            Clear(Stream_Video, Pos, "DolbyVision MasteringDisplay_Luminance_HDR10"); //Level 6 mastering display luminance same as the one of the RPU header, shown once
+        {
+            //Level 6 mastering display luminance same as the one of the RPU header, shown once
+            Clear(Stream_Video, Pos, "DolbyVision MasteringDisplay_Luminance_HDR10");
+            Clear(Stream_Video, Pos, "DolbyVision MasteringDisplay_Luminance_HDR10/String");
+        }
         for (const auto& Item : DolbyVision_InVideo)
         {
             const auto& Value=Retrieve_Value(Stream_Video, Pos, Item.first).To_UTF8();
             if (!Value.empty() && Value==Retrieve_Value(Stream_Video, Pos, Item.second).To_UTF8())
+            {
                 Clear(Stream_Video, Pos, Item.first);
+                Clear(Stream_Video, Pos, (string(Item.first)+"/String").c_str());
+            }
         }
         const auto& Active_DisplayAspectRatio=Retrieve_Value(Stream_Video, Pos, "DolbyVision Active_DisplayAspectRatio").To_UTF8();
         if (!Active_DisplayAspectRatio.empty() && Active_DisplayAspectRatio.find(" / ")==string::npos)
@@ -5800,6 +5807,13 @@ void File__Analyze::Streams_Finish_HumanReadable_PerStream(stream_t StreamKind, 
         string Date=Retrieve_Value(StreamKind, StreamPos, "Encoded_Library_Date").To_UTF8();
         string Encoded_Library=Retrieve_Value(StreamKind, StreamPos, "Encoded_Library").To_UTF8();
         Fill(StreamKind, StreamPos, "Encoded_Library/String", File__Analyze_Encoded_Library_String(CompanyName, Name, Version, Date, Encoded_Library), true);
+    }
+
+    //MasteringDisplay_Luminance
+    if ((StreamKind==Stream_Video && (Parameter==Video_MasteringDisplay_Luminance || Parameter==Video_MasteringDisplay_Luminance_Original))
+     || (StreamKind==Stream_Image && (Parameter==Image_MasteringDisplay_Luminance || Parameter==Image_MasteringDisplay_Luminance_Original)))
+    {
+        Fill(StreamKind, StreamPos, Parameter+1, MediaInfoLib::Config.Language_Get_Decimal(Value), true);
     }
 
     //Format_Settings_Matrix

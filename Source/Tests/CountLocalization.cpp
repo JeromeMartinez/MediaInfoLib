@@ -503,6 +503,19 @@ void Fractions()
     Equal("English unit after a fraction", Unit(__T("29.970 (30000/1001)"), __T(" fps")), __T("29,970 (30000/1001) FPS"));
 }
 
+void DecimalTexts()
+{
+    // Only a separator between 2 digits is the one of the language, without thousands separator
+    const std::string Text="min: 0.0050 cd/m2, max: 1000 cd/m2", NotDecimals="BT.2020 .5 5. 1..2";
+    Load(__T(""));
+    Equal("English decimal text", Utf8(Config.Language_Get_Decimal(Text)), Utf8(Text));
+    Load(__T("  Config_Text_FloatSeparator;,"));
+    Equal("localized decimal text", Utf8(Config.Language_Get_Decimal(Text)), __T("min: 0,0050 cd/m2, max: 1000 cd/m2"));
+    Equal("several decimals in a text", Utf8(Config.Language_Get_Decimal("1.5 / 2.25")), __T("1,5 / 2,25"));
+    Equal("dots which are not decimal separators", Utf8(Config.Language_Get_Decimal(NotDecimals)), Utf8(NotDecimals));
+    Check("empty decimal text", Config.Language_Get_Decimal(std::string()).empty());
+}
+
 void OtherLanguages(const std::string& Directory)
 {
     const Ztring En=Catalog(Directory, "en");
@@ -722,6 +735,7 @@ int main(int Argc, char** Argv)
     CatalogRules();
     InvariantUnits();
     Fractions();
+    DecimalTexts();
     ShippedCatalogs(Argv[1]);
     OtherLanguages(Argv[1]);
     DecimalForms(Argv[1]);

@@ -218,6 +218,7 @@ public :
           std::string Language_Get_Translate(const std::string &Par, const std::string &Value);
           std::string Language_Get_Translate(const char* Par, const std::string &Value) {return Language_Get_Translate(std::string(Par), Value);}
           std::string Language_Get (const std::string &Count, const std::string &Value, bool ValueIsAlwaysSame=false);
+          std::string Language_Get_Decimal(const std::string &Value); //Text with the decimal separator of the language
 
           void      Inform_Set (const text_table &NewInform);
           std::string Inform_Get ();

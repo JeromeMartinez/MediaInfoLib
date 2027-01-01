@@ -716,9 +716,7 @@ static std::string DisplayAspectRatio_String(float DAR)
         DARS=To_Text(DAR);
         IsPortrait=false;
     }
-    size_t Dot_Pos=DARS.find('.');
-    if (Dot_Pos!=string::npos)
-        DARS.replace(Dot_Pos, 1, MediaInfoLib::Config.Language_Get("  Config_Text_FloatSeparator"));
+    DARS=MediaInfoLib::Config.Language_Get_Decimal(DARS);
     size_t Colon_Pos=DARS.find(':');
     if (Colon_Pos!=string::npos && DARS.find(":1")==string::npos && MediaInfoLib::Config.Language_Get("  Language_ISO639")=="fr")
         DARS[Colon_Pos]='/';
@@ -2739,7 +2737,7 @@ void File__Analyze::DolbyVision_Streams_Fill(DV_RPU& Data, dv_source Source, siz
         vector<string> List;
         for (auto Source_Item : Data.Sources)
             List.push_back(DV_Luminance_String(DV_PQ12_ToNits((int16u)(Source_Item>>16)), DV_PQ12_ToNits((int16u)Source_Item)));
-        Fill(Stream_Video, StreamPos, "DolbyVision MasteringDisplay_Luminance", Text_Join(List));
+        Fill_Decimal(Stream_Video, StreamPos, "DolbyVision MasteringDisplay_Luminance", Text_Join(List));
     }
     if (Data.source_diagonal)
     {
@@ -2765,7 +2763,7 @@ void File__Analyze::DolbyVision_Streams_Fill(DV_RPU& Data, dv_source Source, siz
         if (!ColorPrimaries.empty())
             Fill(Stream_Video, StreamPos, "DolbyVision IntendedColorVolume_ColorPrimaries", Text_Join(ColorPrimaries));
         if (!Luminance.empty())
-            Fill(Stream_Video, StreamPos, "DolbyVision IntendedColorVolume_Luminance", Text_Join(Luminance));
+            Fill_Decimal(Stream_Video, StreamPos, "DolbyVision IntendedColorVolume_Luminance", Text_Join(Luminance));
     }
 
     // Target displays: CM 2.9 targets of the Level 2 trims, CM 4.0 targets of the Level 8 trims, anchor target and SDR definition (XML version 6)
@@ -2950,7 +2948,7 @@ void File__Analyze::DolbyVision_Streams_Fill(DV_RPU& Data, dv_source Source, siz
             }
         }
         if (!Luminance.empty())
-            Fill(Stream_Video, StreamPos, "DolbyVision MasteringDisplay_Luminance_HDR10", Text_Join(Luminance));
+            Fill_Decimal(Stream_Video, StreamPos, "DolbyVision MasteringDisplay_Luminance_HDR10", Text_Join(Luminance));
     }
 
     // Active area
@@ -3434,6 +3432,7 @@ size_t ShowSource_IsInList(video Value)
     size_t Offset = 0;
     switch (Value)
     {
+        case Video_MasteringDisplay_Luminance:
         case Video_MaxCLL:
         case Video_MaxFALL:
             Offset++;
@@ -3444,7 +3443,6 @@ size_t ShowSource_IsInList(video Value)
         case Video_matrix_coefficients:
         case Video_transfer_characteristics:
         case Video_MasteringDisplay_ColorPrimaries:
-        case Video_MasteringDisplay_Luminance:
             Offset++;
             [[fallthrough]];
         default:;
@@ -5083,6 +5081,20 @@ void File__Analyze::Fill_Measure(stream_t StreamKind, size_t StreamPos, const ch
     Fill_SetOptions(StreamKind, StreamPos, Parameter, "N NFY");
     Fill(StreamKind, StreamPos, Parameter_String.c_str(), MediaInfoLib::Config.Language_Get(Value, string(Measure)), Replace);
     Fill_SetOptions(StreamKind, StreamPos, Parameter_String.c_str(), "Y NFN");
+}
+
+//---------------------------------------------------------------------------
+// The value is as is in the XML/JSON output, its text with the decimal separator of the language is in the text output
+void File__Analyze::Fill_Decimal_String(stream_t StreamKind, size_t StreamPos, const char* Parameter)
+{
+    const string Value=Retrieve_Value(StreamKind, StreamPos, Parameter).To_UTF8();
+    if (Value.empty())
+        return;
+    string Parameter_String(Parameter);
+    Parameter_String+="/String";
+    Fill_SetOptions(StreamKind, StreamPos, Parameter, "N NTY");
+    Fill(StreamKind, StreamPos, Parameter_String.c_str(), MediaInfoLib::Config.Language_Get_Decimal(Value), true);
+    Fill_SetOptions(StreamKind, StreamPos, Parameter_String.c_str(), "Y NTN");
 }
 
 //---------------------------------------------------------------------------
