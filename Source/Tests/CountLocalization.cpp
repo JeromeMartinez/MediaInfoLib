@@ -682,14 +682,17 @@ void Le(std::vector<int8u>& Bytes, size_t Offset, unsigned Value, size_t Width)
 
 std::vector<int8u> Wave()
 {
-    const unsigned DataSize=22*2*100;
-    std::vector<int8u> Bytes(44+DataSize, 0);
-    const char* Riff="RIFF"; const char* Wave="WAVEfmt "; const char* Data="data";
-    for (size_t I=0; I<4; ++I) { Bytes[I]=Riff[I]; Bytes[36+I]=Data[I]; }
+    const unsigned DataSize=22*2*100, BextSize=602, Bext=36, DataPos=Bext+8+BextSize;
+    std::vector<int8u> Bytes(DataPos+8+DataSize, 0);
+    const char* Riff="RIFF"; const char* Wave="WAVEfmt "; const char* Data="data"; const char* BextName="bext";
+    for (size_t I=0; I<4; ++I) { Bytes[I]=Riff[I]; Bytes[Bext+I]=BextName[I]; Bytes[DataPos+I]=Data[I]; }
     for (size_t I=0; I<8; ++I) Bytes[8+I]=Wave[I];
-    Le(Bytes, 4, 36+DataSize, 4); Le(Bytes, 16, 16, 4); Le(Bytes, 20, 1, 2);
+    Le(Bytes, 4, (unsigned)Bytes.size()-8, 4); Le(Bytes, 16, 16, 4); Le(Bytes, 20, 1, 2);
     Le(Bytes, 22, 22, 2); Le(Bytes, 24, 48000, 4); Le(Bytes, 28, 48000*22*2, 4);
-    Le(Bytes, 32, 22*2, 2); Le(Bytes, 34, 16, 2); Le(Bytes, 40, DataSize, 4);
+    Le(Bytes, 32, 22*2, 2); Le(Bytes, 34, 16, 2); Le(Bytes, DataPos+4, DataSize, 4);
+    Le(Bytes, Bext+4, BextSize, 4); Le(Bytes, Bext+8+346, 2, 2); // Version
+    Le(Bytes, Bext+8+412, (unsigned)-2350, 2); // Loudness value -23.50
+    for (size_t I=414; I<422; I+=2) Le(Bytes, Bext+8+I, 0x7FFF, 2); // Other loudness values not set
     return Bytes;
 }
 
@@ -704,9 +707,12 @@ void MediaIntegration(const Ztring& Cs)
     Check("WAV has one audio stream (not 22 streams)", Info.Count_Get(Stream_Audio)==1);
     Equal("WAV raw channel count", Info.Get(Stream_Audio, 0, __T("Channel(s)")), __T("22"));
     Equal("WAV production formatted channels", Info.Get(Stream_Audio, 0, __T("Channel(s)/String")), __T("22 kan\u00E1l\u016F"));
+    Equal("WAV raw decimal value", Info.Get(Stream_Audio, 0, __T("LoudnessValue")), __T("-23.50"));
+    Equal("WAV decimal value in the text output", Info.Get(Stream_Audio, 0, __T("LoudnessValue/String")), __T("-23,50"));
     Info.Option(__T("Inform"), __T("JSON"));
     const Ztring JsonCs=Info.Inform();
     Check("JSON raw numeric channel field", JsonCs.find(__T("\"Channels\":\"22\""))!=Ztring::npos);
+    Check("JSON raw decimal field", JsonCs.find(__T("\"LoudnessValue\":\"-23.50\""))!=Ztring::npos);
     Info.Option(__T("Inform"), __T("XML"));
     const Ztring XmlCs=Info.Inform();
     Check("XML raw numeric channel field", XmlCs.find(__T("<Channels>22</Channels>"))!=Ztring::npos);

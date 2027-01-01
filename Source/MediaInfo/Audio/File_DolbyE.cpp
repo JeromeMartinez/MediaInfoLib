@@ -62,6 +62,7 @@ extern const char* AC3_ChannelLayout_lfeon[];
 extern const char* AC3_roomtyp[];
 extern const char* AC3_dmixmod[];
 extern string AC3_Level_Value(int8u Index, float Start, float Multiplier);
+extern string AC3_Level_String(const string& Value);
 extern void AC3_Level_Fill(File__Analyze* A, size_t StreamPos, int8u Index, float Start, float Multiplier, const char* Name);
 extern string AC3_dynrngprof_Get(int8u Value);
 
@@ -3714,7 +3715,7 @@ void File_DolbyE::ac3_metadata_subsegment(bool xbsi)
                 // Metadata
                 Fill(Stream_Audio, program, "AC3_Metadata dialnorm", meta[ac3_dialnorm]==0?-31:-(int)meta[ac3_dialnorm]);
                 Fill_SetOptions(Stream_Audio, program, "AC3_Metadata dialnorm", "N NT");
-                Fill(Stream_Audio, program, "AC3_Metadata dialnorm/String", std::to_string(meta[ac3_dialnorm]==0?-31:-(int)meta[ac3_dialnorm])+" dB");
+                Fill(Stream_Audio, program, "AC3_Metadata dialnorm/String", AC3_Level_String(std::to_string(meta[ac3_dialnorm]==0?-31:-(int)meta[ac3_dialnorm])));
                 Fill_SetOptions(Stream_Audio, program, "AC3_Metadata dialnorm/String", "Y NTN");
                 if (meta[ac3_compre])
                 {
@@ -3725,7 +3726,7 @@ void File_DolbyE::ac3_metadata_subsegment(bool xbsi)
                         Value=AC3_compr[meta[ac3_compr1]>>4]+20*std::log10(((float)(0x10+(meta[ac3_compr1]&0x0F)))/32);
                     Fill(Stream_Audio, program, "AC3_Metadata compr", Value, 2);
                     Fill_SetOptions(Stream_Audio, program, "AC3_Metadata compr", "N NT");
-                    Fill(Stream_Audio, program, "AC3_Metadata compr/String", To_Text(Value, 2)+" dB");
+                    Fill(Stream_Audio, program, "AC3_Metadata compr/String", AC3_Level_String(To_Text(Value, 2)));
                     Fill_SetOptions(Stream_Audio, program, "AC3_Metadata compr/String", "Y NTN");
                 }
                 else if (meta[ac3_compr1])
@@ -3742,7 +3743,7 @@ void File_DolbyE::ac3_metadata_subsegment(bool xbsi)
                         Value=AC3_dynrng[meta[ac3_dynrng1]>>5]+20*std::log10(((float)(0x20+(meta[ac3_dynrng1]&0x1F)))/64);
                     Fill(Stream_Audio, program, "AC3_Metadata dynrng", Value, 2);
                     Fill_SetOptions(Stream_Audio, program, "AC3_Metadata dynrng", "N NT");
-                    Fill(Stream_Audio, program, "AC3_Metadata dynrng/String", To_Text(Value, 2)+" dB");
+                    Fill(Stream_Audio, program, "AC3_Metadata dynrng/String", AC3_Level_String(To_Text(Value, 2)));
                     Fill_SetOptions(Stream_Audio, program, "AC3_Metadata dynrng/String", "Y NTN");
                 }
                 else if (meta[ac3_dynrng1])
@@ -3757,7 +3758,7 @@ void File_DolbyE::ac3_metadata_subsegment(bool xbsi)
                     string Value = To_Text(-3 - ((float)meta[ac3_cmixlev]) * 1.5, 1);
                     Fill(Stream_Audio, program, "AC3_Metadata cmixlev", Value);
                     Fill_SetOptions(Stream_Audio, program, "AC3_Metadata cmixlev", "N NT");
-                    Fill(Stream_Audio, program, "AC3_Metadata cmixlev/String", Value + " dB");
+                    Fill(Stream_Audio, program, "AC3_Metadata cmixlev/String", AC3_Level_String(Value));
                     Fill_SetOptions(Stream_Audio, program, "AC3_Metadata cmixlev/String", "Y NTN");
                 }
                 if (meta[ac3_surmixlev]<=2)
@@ -3765,7 +3766,7 @@ void File_DolbyE::ac3_metadata_subsegment(bool xbsi)
                     string Value = (meta[ac3_surmixlev]==2?string("-inf"):to_string(-3 - (int)meta[ac3_cmixlev] * 3));
                     Fill(Stream_Audio, program, "AC3_Metadata surmixlev", Value + " dB");
                     Fill_SetOptions(Stream_Audio, program, "AC3_Metadata surmixlev", "N NT");
-                    Fill(Stream_Audio, program, "AC3_Metadata surmixlev/String", Value + " dB");
+                    Fill(Stream_Audio, program, "AC3_Metadata surmixlev/String", AC3_Level_String(Value));
                     Fill_SetOptions(Stream_Audio, program, "AC3_Metadata surmixlev/String", "Y NTN");
                 }
                 if (meta[ac3_audprodie])
@@ -3773,7 +3774,7 @@ void File_DolbyE::ac3_metadata_subsegment(bool xbsi)
                     string Value = to_string(80 + meta[ac3_mixlevel]);
                     Fill(Stream_Audio, program, "AC3_Metadata mixlevel", Value);
                     Fill_SetOptions(Stream_Audio, program, "AC3_Metadata mixlevel", "N NT");
-                    Fill(Stream_Audio, program, "AC3_Metadata mixlevel/String", Value + " dB");
+                    Fill(Stream_Audio, program, "AC3_Metadata mixlevel/String", AC3_Level_String(Value));
                     Fill_SetOptions(Stream_Audio, program, "AC3_Metadata mixlevel/String", "Y NTN");
                     if (meta[ac3_roomtyp]) {
                         Fill(Stream_Audio, program, "AC3_Metadata roomtyp", AC3_roomtyp[meta[ac3_roomtyp] - 1]);

@@ -243,13 +243,21 @@ extern string AC3_Level_Value(int8u Index, float Start, float Multiplier)
 }
 
 //---------------------------------------------------------------------------
+extern string AC3_Level_String(const string& Value)
+{
+    if (Value == "-inf")
+        return Value + MediaInfoLib::Config.Language_Get("1", " dB").substr(1); // Not a number, only the unit is in the language
+    return MediaInfoLib::Config.Language_Get(Value, " dB");
+}
+
+//---------------------------------------------------------------------------
 extern void AC3_Level_Fill(File__Analyze* A, size_t StreamPos, int8u Index, float Start, float Multiplier, const char* Name)
 {
     string Value = AC3_Level_Value(Index, Start, Multiplier);
     A->Fill(Stream_Audio, StreamPos, Name, Value);
     A->Fill_SetOptions(Stream_Audio, StreamPos, Name, "N NT");
     string Name_String = string(Name) + "/String";
-    A->Fill(Stream_Audio, StreamPos, Name_String.c_str(), Value + " dB");
+    A->Fill(Stream_Audio, StreamPos, Name_String.c_str(), AC3_Level_String(Value));
     A->Fill_SetOptions(Stream_Audio, StreamPos, Name_String.c_str(), "Y NTN");
 }
 
@@ -1585,11 +1593,11 @@ void File_Ac3::Streams_Fill()
             Fill(Stream_Audio, 0, (P + " control_enabled").c_str(), Presentation_Current.control_enabled ? "Yes" : "No");
             Fill(Stream_Audio, 0, (P + " dialnorm").c_str(), Presentation_Current.dialogue_norm == 0 ? -31 : -Presentation_Current.dialogue_norm);
             Fill_SetOptions(Stream_Audio, 0, (P + " dialnorm").c_str(), "N NT");
-            Fill(Stream_Audio, 0, (P + " dialnorm/String").c_str(), std::to_string(Presentation_Current.dialogue_norm == 0 ? -31 : -Presentation_Current.dialogue_norm)+" dB");
+            Fill(Stream_Audio, 0, (P + " dialnorm/String").c_str(), AC3_Level_String(std::to_string(Presentation_Current.dialogue_norm == 0 ? -31 : -Presentation_Current.dialogue_norm)));
             Fill_SetOptions(Stream_Audio, 0, (P + " dialnorm/String").c_str(), "Y NTN");
             Fill(Stream_Audio, 0, (P + " mixlevel").c_str(), 70 + Presentation_Current.mix_level);
             Fill_SetOptions(Stream_Audio, 0, (P + " mixlevel").c_str(), "N NT");
-            Fill(Stream_Audio, 0, (P + " mixlevel/String").c_str(), std::to_string(70 + Presentation_Current.mix_level)+" dB");
+            Fill(Stream_Audio, 0, (P + " mixlevel/String").c_str(), AC3_Level_String(std::to_string(70 + Presentation_Current.mix_level)));
             Fill_SetOptions(Stream_Audio, 0, (P + " mixlevel/String").c_str(), "Y NTN");
         }
     }
@@ -1717,7 +1725,7 @@ void File_Ac3::Streams_Fill_PerProgram(size_t StreamPos, int8u Program, bool Has
 
         Fill(Stream_Audio, StreamPos, "dialnorm", FirstFrame_Dolby[Program].dialnorm==0?-31:-FirstFrame_Dolby[Program].dialnorm);
         Fill_SetOptions(Stream_Audio, StreamPos, "dialnorm", "N NT");
-        Fill(Stream_Audio, StreamPos, "dialnorm/String", std::to_string(FirstFrame_Dolby[Program].dialnorm==0?-31:-FirstFrame_Dolby[Program].dialnorm)+" dB");
+        Fill(Stream_Audio, StreamPos, "dialnorm/String", AC3_Level_String(std::to_string(FirstFrame_Dolby[Program].dialnorm==0?-31:-FirstFrame_Dolby[Program].dialnorm)));
         Fill_SetOptions(Stream_Audio, StreamPos, "dialnorm/String", "Y NTN");
         if (FirstFrame_Dolby[Program].compre)
         {
@@ -1728,7 +1736,7 @@ void File_Ac3::Streams_Fill_PerProgram(size_t StreamPos, int8u Program, bool Has
                 Value=AC3_compr[FirstFrame_Dolby[Program].compr>>4]+20*std::log10(((float)(0x10+(FirstFrame_Dolby[Program].compr&0x0F)))/32);
             Fill(Stream_Audio, StreamPos, "compr", Value, 2);
             Fill_SetOptions(Stream_Audio, StreamPos, "compr", "N NT");
-            Fill(Stream_Audio, StreamPos, "compr/String", To_Text(Value, 2)+" dB");
+            Fill(Stream_Audio, StreamPos, "compr/String", AC3_Level_String(To_Text(Value, 2)));
             Fill_SetOptions(Stream_Audio, StreamPos, "compr/String", "Y NTN");
         }
         if (FirstFrame_Dolby[Program].dynrnge)
@@ -1740,7 +1748,7 @@ void File_Ac3::Streams_Fill_PerProgram(size_t StreamPos, int8u Program, bool Has
                 Value=AC3_dynrng[FirstFrame_Dolby[Program].dynrng>>5]+20*std::log10(((float)(0x20+(FirstFrame_Dolby[Program].dynrng&0x1F)))/64);
             Fill(Stream_Audio, StreamPos, "dynrng", Value, 2);
             Fill_SetOptions(Stream_Audio, StreamPos, "dynrng", "N NT");
-            Fill(Stream_Audio, StreamPos, "dynrng/String", To_Text(Value, 2)+" dB");
+            Fill(Stream_Audio, StreamPos, "dynrng/String", AC3_Level_String(To_Text(Value, 2)));
             Fill_SetOptions(Stream_Audio, StreamPos, "dynrng/String", "Y NTN");
         }
 
@@ -1860,7 +1868,7 @@ void File_Ac3::Streams_Fill_PerProgram(size_t StreamPos, int8u Program, bool Has
         string Value = To_Text(-3 - ((float)cmixlev_Max[Program][0]) * 1.5, 1);
         Fill(Stream_Audio, StreamPos, "cmixlev", Value);
         Fill_SetOptions(Stream_Audio, StreamPos, "cmixlev", "N NT");
-        Fill(Stream_Audio, StreamPos, "cmixlev/String", Value + " dB");
+        Fill(Stream_Audio, StreamPos, "cmixlev/String", AC3_Level_String(Value));
         Fill_SetOptions(Stream_Audio, StreamPos, "cmixlev/String", "Y NTN");
     }
     if (surmixlev_Max[Program][0]<=2)
@@ -1868,7 +1876,7 @@ void File_Ac3::Streams_Fill_PerProgram(size_t StreamPos, int8u Program, bool Has
         string Value = (surmixlev_Max[Program][0] == 2 ? string("-inf") : to_string(-3 - (int)surmixlev_Max[Program][0] * 3));
         Fill(Stream_Audio, StreamPos, "surmixlev", Value + " dB");
         Fill_SetOptions(Stream_Audio, StreamPos, "surmixlev", "N NT");
-        Fill(Stream_Audio, StreamPos, "surmixlev/String", Value + " dB");
+        Fill(Stream_Audio, StreamPos, "surmixlev/String", AC3_Level_String(Value));
         Fill_SetOptions(Stream_Audio, StreamPos, "surmixlev/String", "Y NTN");
     }
     if (roomtyp_Max[Program][0]!=(int8u)-1)
@@ -1876,7 +1884,7 @@ void File_Ac3::Streams_Fill_PerProgram(size_t StreamPos, int8u Program, bool Has
         string Value = to_string(80 + mixlevel_Max[Program][0]);
         Fill(Stream_Audio, StreamPos, "mixlevel", Value);
         Fill_SetOptions(Stream_Audio, StreamPos, "mixlevel", "N NT");
-        Fill(Stream_Audio, StreamPos, "mixlevel/String", Value + " dB");
+        Fill(Stream_Audio, StreamPos, "mixlevel/String", AC3_Level_String(Value));
         Fill_SetOptions(Stream_Audio, StreamPos, "mixlevel/String", "Y NTN");
         if (roomtyp_Max[Program][0]) {
             Fill(Stream_Audio, StreamPos, "roomtyp", AC3_roomtyp[roomtyp_Max[Program][0] - 1]);
@@ -2124,15 +2132,15 @@ void File_Ac3::Streams_Finish_PerProgram(size_t StreamPos, int8u Program)
             float64 Average_dB = log10(Sum_Intensity / Count) * 10;
             Fill(Stream_Audio, StreamPos, "dialnorm_Average", Average_dB, 0);
             Fill_SetOptions(Stream_Audio, StreamPos, "dialnorm_Average", "N NT");
-            Fill(Stream_Audio, StreamPos, "dialnorm_Average/String", To_Text(Average_dB, 0)+" dB");
+            Fill(Stream_Audio, StreamPos, "dialnorm_Average/String", AC3_Level_String(To_Text(Average_dB, 0)));
             Fill_SetOptions(Stream_Audio, StreamPos, "dialnorm_Average/String", "Y NTN");
             Fill(Stream_Audio, StreamPos, "dialnorm_Minimum", -Minimum_Raw);
             Fill_SetOptions(Stream_Audio, StreamPos, "dialnorm_Minimum", "N NT");
-            Fill(Stream_Audio, StreamPos, "dialnorm_Minimum/String", std::to_string(-Minimum_Raw)+" dB");
+            Fill(Stream_Audio, StreamPos, "dialnorm_Minimum/String", AC3_Level_String(std::to_string(-Minimum_Raw)));
             Fill_SetOptions(Stream_Audio, StreamPos, "dialnorm_Minimum/String", "Y NTN");
             Fill(Stream_Audio, StreamPos, "dialnorm_Maximum", -Maximum_Raw);
             Fill_SetOptions(Stream_Audio, StreamPos, "dialnorm_Maximum", "N NTN");
-            Fill(Stream_Audio, StreamPos, "dialnorm_Maximum/String", std::to_string(-Maximum_Raw)+" dB");
+            Fill(Stream_Audio, StreamPos, "dialnorm_Maximum/String", AC3_Level_String(std::to_string(-Maximum_Raw)));
             Fill_SetOptions(Stream_Audio, StreamPos, "dialnorm_Maximum/String", "Y NTN");
             Fill(Stream_Audio, StreamPos, "dialnorm_Count", Count);
             Fill_SetOptions(Stream_Audio, StreamPos, "dialnorm_Count", "N NTN");
@@ -2160,15 +2168,15 @@ void File_Ac3::Streams_Finish_PerProgram(size_t StreamPos, int8u Program)
             float64 Average_dB = log10(Sum_Intensity / Count) * 10;
             Fill(Stream_Audio, StreamPos, "compr_Average", Average_dB, 2);
             Fill_SetOptions(Stream_Audio, StreamPos, "compr_Average", "N NT");
-            Fill(Stream_Audio, StreamPos, "compr_Average/String", To_Text(Average_dB, 2)+" dB");
+            Fill(Stream_Audio, StreamPos, "compr_Average/String", AC3_Level_String(To_Text(Average_dB, 2)));
             Fill_SetOptions(Stream_Audio, StreamPos, "compr_Average/String", "N NTN");
             Fill(Stream_Audio, StreamPos, "compr_Minimum", Minimum_dB, 2);
             Fill_SetOptions(Stream_Audio, StreamPos, "compr_Minimum", "N NT");
-            Fill(Stream_Audio, StreamPos, "compr_Minimum/String", To_Text(Minimum_dB, 2)+" dB");
+            Fill(Stream_Audio, StreamPos, "compr_Minimum/String", AC3_Level_String(To_Text(Minimum_dB, 2)));
             Fill_SetOptions(Stream_Audio, StreamPos, "compr_Minimum/String", "N NTN");
             Fill(Stream_Audio, StreamPos, "compr_Maximum", Maximum_dB, 2);
             Fill_SetOptions(Stream_Audio, StreamPos, "compr_Maximum", "N NT");
-            Fill(Stream_Audio, StreamPos, "compr_Maximum/String", To_Text(Maximum_dB, 2)+" dB");
+            Fill(Stream_Audio, StreamPos, "compr_Maximum/String", AC3_Level_String(To_Text(Maximum_dB, 2)));
             Fill_SetOptions(Stream_Audio, StreamPos, "compr_Maximum/String", "N NTN");
             Fill(Stream_Audio, StreamPos, "compr_Count", Count);
             Fill_SetOptions(Stream_Audio, StreamPos, "compr_Count", "N NT");
@@ -2200,15 +2208,15 @@ void File_Ac3::Streams_Finish_PerProgram(size_t StreamPos, int8u Program)
             float64 Average_dB = log10(Sum_Intensity / Count) * 10;
             Fill(Stream_Audio, StreamPos, "dynrng_Average", Average_dB, 2);
             Fill_SetOptions(Stream_Audio, StreamPos, "dynrng_Average", "N NT");
-            Fill(Stream_Audio, StreamPos, "dynrng_Average/String", To_Text(Average_dB, 2)+" dB");
+            Fill(Stream_Audio, StreamPos, "dynrng_Average/String", AC3_Level_String(To_Text(Average_dB, 2)));
             Fill_SetOptions(Stream_Audio, StreamPos, "dynrng_Average/String", "N NTN");
             Fill(Stream_Audio, StreamPos, "dynrng_Minimum", Minimum_dB, 2);
             Fill_SetOptions(Stream_Audio, StreamPos, "dynrng_Minimum", "N NT");
-            Fill(Stream_Audio, StreamPos, "dynrng_Minimum/String", To_Text(Minimum_dB, 2)+" dB");
+            Fill(Stream_Audio, StreamPos, "dynrng_Minimum/String", AC3_Level_String(To_Text(Minimum_dB, 2)));
             Fill_SetOptions(Stream_Audio, StreamPos, "dynrng_Minimum/String", "N NTN");
             Fill(Stream_Audio, StreamPos, "dynrng_Maximum", Maximum_dB, 2);
             Fill_SetOptions(Stream_Audio, StreamPos, "dynrng_Maximum", "N NT");
-            Fill(Stream_Audio, StreamPos, "dynrng_Maximum/String", To_Text(Maximum_dB, 2)+" dB");
+            Fill(Stream_Audio, StreamPos, "dynrng_Maximum/String", AC3_Level_String(To_Text(Maximum_dB, 2)));
             Fill_SetOptions(Stream_Audio, StreamPos, "dynrng_Maximum/String", "N NTN");
             Fill(Stream_Audio, StreamPos, "dynrng_Count", Count);
             Fill_SetOptions(Stream_Audio, StreamPos, "dynrng_Count", "N NT");

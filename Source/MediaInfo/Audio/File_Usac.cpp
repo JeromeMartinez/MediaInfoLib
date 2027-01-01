@@ -2142,8 +2142,8 @@ void File_Usac::Fill_Loudness(const char* Prefix, bool NoConCh)
         }
         if (Ids.empty())
             continue;
-        Fill(Stream_Audio, 0, (FieldPrefix + "SamplePeakLevel" + FieldSuffix).c_str(), SamplePeakLevel, Ids);
-        Fill(Stream_Audio, 0, (FieldPrefix + "TruePeakLevel" + FieldSuffix).c_str(), TruePeakLevel, Ids);
+        Fill_Decimal(Stream_Audio, 0, (FieldPrefix + "SamplePeakLevel" + FieldSuffix).c_str(), SamplePeakLevel, Ids);
+        Fill_Decimal(Stream_Audio, 0, (FieldPrefix + "TruePeakLevel" + FieldSuffix).c_str(), TruePeakLevel, Ids);
         for (int8u j = 0; j < 16; j++)
         {
             string Field;
@@ -2151,7 +2151,7 @@ void File_Usac::Fill_Loudness(const char* Prefix, bool NoConCh)
                 Field = LoudnessMeaning[j - 1];
             else
                 Field = To_Text(j);
-            Fill(Stream_Audio, 0, (FieldPrefix + "Loudness_" + Field + FieldSuffix).c_str(), Measurements[j], Ids);
+            Fill_Decimal(Stream_Audio, 0, (FieldPrefix + "Loudness_" + Field + FieldSuffix).c_str(), Measurements[j], Ids);
         }
     }
 

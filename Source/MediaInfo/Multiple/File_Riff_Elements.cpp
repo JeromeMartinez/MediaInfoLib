@@ -4477,15 +4477,15 @@ void File_Riff::WAVE_bext_ubxt(bool IsUbxt)
             if (Version>=2)
             {
                 if (LoudnessValue!=0x7FFF)
-                    Fill(Stream_Audio, StreamPos_Last, "LoudnessValue", (float)((int16s)LoudnessValue)/100, 2, ReplaceOther);
+                    Fill_Decimal(Stream_Audio, StreamPos_Last, "LoudnessValue", (float)((int16s)LoudnessValue)/100, 2, ReplaceOther);
                 if (LoudnessRange!=0x7FFF)
-                    Fill(Stream_Audio, StreamPos_Last, "LoudnessRange", (float)((int16s)LoudnessRange)/100, 2, ReplaceOther);
+                    Fill_Decimal(Stream_Audio, StreamPos_Last, "LoudnessRange", (float)((int16s)LoudnessRange)/100, 2, ReplaceOther);
                 if (MaxTruePeakLevel!=0x7FFF)
-                    Fill(Stream_Audio, StreamPos_Last, "MaxTruePeakLevel", (float)((int16s)MaxTruePeakLevel)/100, 2, ReplaceOther);
+                    Fill_Decimal(Stream_Audio, StreamPos_Last, "MaxTruePeakLevel", (float)((int16s)MaxTruePeakLevel)/100, 2, ReplaceOther);
                 if (MaxMomentaryLoudness!=0x7FFF)
-                    Fill(Stream_Audio, StreamPos_Last, "MaxMomentaryLoudness", (float)((int16s)MaxMomentaryLoudness)/100, 2, ReplaceOther);
+                    Fill_Decimal(Stream_Audio, StreamPos_Last, "MaxMomentaryLoudness", (float)((int16s)MaxMomentaryLoudness)/100, 2, ReplaceOther);
                 if (MaxShortTermLoudness!=0x7FFF)
-                    Fill(Stream_Audio, StreamPos_Last, "MaxShortTermLoudness", (float)((int16s)MaxShortTermLoudness)/100, 2, ReplaceOther);
+                    Fill_Decimal(Stream_Audio, StreamPos_Last, "MaxShortTermLoudness", (float)((int16s)MaxShortTermLoudness)/100, 2, ReplaceOther);
             }
         }
     FILLING_END();

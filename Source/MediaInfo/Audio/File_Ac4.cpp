@@ -1363,7 +1363,7 @@ void File_Ac4::Streams_Fill()
         if (IsDolbyAtmos)
             Fill(Stream_Audio, 0, (P+" DolbyAtmos").c_str(), "Yes");
         if (Presentation_Current.LoudnessInfo.dialnorm_bits!=(int8u)-1)
-            Fill(Stream_Audio, 0, (P+" DialogueNormalization").c_str(), -0.25*Presentation_Current.LoudnessInfo.dialnorm_bits, 2);
+            Fill_Decimal(Stream_Audio, 0, (P+" DialogueNormalization").c_str(), -0.25*Presentation_Current.LoudnessInfo.dialnorm_bits, 2);
         if (!Presentation_Current.Language.empty())
         {
             Fill(Stream_Audio, 0, (P+" Language").c_str(), Presentation_Current.Language);
@@ -1383,7 +1383,7 @@ void File_Ac4::Streams_Fill()
                     string IntegratedLoudness_Speech=To_Text((L.loudspchgat-1024)/10.0, 1);
                     Fill(Stream_Audio, 0, (P+" Loudness IntegratedLoudness_Speech").c_str(), IntegratedLoudness_Speech);
                     Fill_SetOptions(Stream_Audio, 0, (P+" Loudness IntegratedLoudness_Speech").c_str(), "N NFY");
-                    IntegratedLoudness_Speech+=" LKFS";
+                    IntegratedLoudness_Speech=MediaInfoLib::Config.Language_Get(IntegratedLoudness_Speech, " LKFS");
                     if (L.loudspchgat_dialgate_prac_type)
                     {
                         string Type=Value(Ac4_loud_dialgate_prac_type, L.loudspchgat_dialgate_prac_type);
@@ -1425,7 +1425,7 @@ void File_Ac4::Streams_Fill()
                     string Type=Value(Ac4_lra_prac_type, L.lra_prac_type);
                     Fill(Stream_Audio, 0, (P+" Loudness Loudness_Range_Type").c_str(), Type);
                     Fill_SetOptions(Stream_Audio, 0, (P+" Loudness Loudness_Range_Type").c_str(), "N NTY");
-                    Loudness_Range+=" LU ("+Type+')';
+                    Loudness_Range=MediaInfoLib::Config.Language_Get(Loudness_Range, " LU")+" ("+Type+')';
                     Fill(Stream_Audio, 0, (P+" Loudness Loudness_Range/String").c_str(), Loudness_Range);
                     Fill_SetOptions(Stream_Audio, 0, (P+" Loudness Loudness_Range/String").c_str(), "Y NTN");
                 }
@@ -1796,7 +1796,7 @@ void File_Ac4::Streams_Fill()
         }
 
         if (Substream_Info->second.LoudnessInfo.dialnorm_bits!=(int8u)-1)
-            Fill(Stream_Audio, 0, (S+" dialnorm").c_str(), -0.25*Substream_Info->second.LoudnessInfo.dialnorm_bits, 2);
+            Fill_Decimal(Stream_Audio, 0, (S+" dialnorm").c_str(), -0.25*Substream_Info->second.LoudnessInfo.dialnorm_bits, 2);
         {
             const preprocessing& P=Substream_Info->second.Preprocessing;
             bitset<3> Preprocessing_Available;

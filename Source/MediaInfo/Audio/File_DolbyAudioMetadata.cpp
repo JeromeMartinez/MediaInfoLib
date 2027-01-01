@@ -414,21 +414,21 @@ void File_DolbyAudioMetadata::Dolby_Atmos_Supplemental_Metadata_Segment()
             {
                 Fill(Stream_Audio, 0, (FieldPrefix+" Trim_Center").c_str(), center_trim);
                 Fill_SetOptions(Stream_Audio, 0, (FieldPrefix+" Trim_Center").c_str(), "N NTY");
-                Fill(Stream_Audio, 0, (FieldPrefix+" Trim_Center/String").c_str(), To_Text(center_trim, 2)+" dB");
+                Fill(Stream_Audio, 0, (FieldPrefix+" Trim_Center/String").c_str(), MediaInfoLib::Config.Language_Get(To_Text(center_trim, 2), " dB"));
                 Fill_SetOptions(Stream_Audio, 0, (FieldPrefix+" Trim_Center/String").c_str(), "Y NTN");
             }
             if (surround_trim)
             {
                 Fill(Stream_Audio, 0, (FieldPrefix+" Trim_Surround").c_str(), surround_trim);
                 Fill_SetOptions(Stream_Audio, 0, (FieldPrefix+" Trim_Surround").c_str(), "N NTY");
-                Fill(Stream_Audio, 0, (FieldPrefix+" Trim_Surround/String").c_str(), To_Text(surround_trim, 2)+" dB");
+                Fill(Stream_Audio, 0, (FieldPrefix+" Trim_Surround/String").c_str(), MediaInfoLib::Config.Language_Get(To_Text(surround_trim, 2), " dB"));
                 Fill_SetOptions(Stream_Audio, 0, (FieldPrefix+" Trim_Surround/String").c_str(), "Y NTN");
             }
             if (height_trim)
             {
                 Fill(Stream_Audio, 0, (FieldPrefix+" Trim_Height").c_str(), height_trim);
                 Fill_SetOptions(Stream_Audio, 0, (FieldPrefix+" Trim_Height").c_str(), "N NTY");
-                Fill(Stream_Audio, 0, (FieldPrefix+" Trim_Height/String").c_str(), To_Text(height_trim, 2)+" dB");
+                Fill(Stream_Audio, 0, (FieldPrefix+" Trim_Height/String").c_str(), MediaInfoLib::Config.Language_Get(To_Text(height_trim, 2), " dB"));
                 Fill_SetOptions(Stream_Audio, 0, (FieldPrefix+" Trim_Height/String").c_str(), "Y NTN");
             }
             if (frontback_balance_ohfl_amount)
@@ -436,14 +436,14 @@ void File_DolbyAudioMetadata::Dolby_Atmos_Supplemental_Metadata_Segment()
                 float32 frontback_balance_ohfl=((float32)frontback_balance_ohfl_amount)/127;
                 if (frontback_balance_ohfl_direction)
                     frontback_balance_ohfl=-frontback_balance_ohfl;
-                Fill(Stream_Audio, 0, (FieldPrefix+" Balance_FrontBackOverheadFloor").c_str(), frontback_balance_ohfl, 2);
+                Fill_Decimal(Stream_Audio, 0, (FieldPrefix+" Balance_FrontBackOverheadFloor").c_str(), frontback_balance_ohfl, 2);
             }
             if (frontback_balance_lstr_amount)
             {
                 float32 frontback_balance_lstr=((float32)frontback_balance_lstr_amount)/127;
                 if (frontback_balance_lstr_direction)
                     frontback_balance_lstr=-frontback_balance_lstr;
-                Fill(Stream_Audio, 0, (FieldPrefix+" Balance_FrontBackListener").c_str(), frontback_balance_lstr, 2);
+                Fill_Decimal(Stream_Audio, 0, (FieldPrefix+" Balance_FrontBackListener").c_str(), frontback_balance_lstr, 2);
             }
         }
         Element_End0();
