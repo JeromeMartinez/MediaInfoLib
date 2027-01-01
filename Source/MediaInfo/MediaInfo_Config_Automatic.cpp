@@ -1282,6 +1282,7 @@ void MediaInfo_Config_DefaultLanguage (InfoTable &Info)
     "Title;Title\n"
     "Title_More;Title, more info\n"
     "Top4ToTop2;Four tops to two tops\n"
+    "TopBackToBack;Top backs to back\n"
     "TopBackToFront;Top backs to front\n"
     "TopBackToSide;Top backs to side\n"
     "TopFrontToBack;Top fronts to back\n"
