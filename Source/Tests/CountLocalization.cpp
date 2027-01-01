@@ -615,7 +615,7 @@ void DecimalForms(const std::string& Directory)
     static const Case Cases[]={
         {"sk", "1.5", " channel", __T("1,5 kan\u00E1la")},
         {"pl", "1.5", " channel", __T("1,5 kana\u0142u")},
-        {"uk", "1.5", " channel", __T("1.5 \u043A\u0430\u043D\u0430\u043B\u0443")},
+        {"uk", "1.5", " channel", __T("1,5 \u043A\u0430\u043D\u0430\u043B\u0443")},
         {"be", "1.5", " channel", __T("1,5 \u043A\u0430\u043D\u0430\u043B\u0430")},
         {"lt", "1.5", " channel", __T("1,5 kanalo")},
         {"ru", "1.5", " channel", __T("1,5 \u043A\u0430\u043D\u0430\u043B\u0430")},
@@ -623,7 +623,7 @@ void DecimalForms(const std::string& Directory)
         {"hr", "1.1", " channel", __T("1,1 kanal")},
         {"hr", "1.5", " channel", __T("1,5 kanala")},
         {"ru", "25.000", " fps", __T("25,000 \u043A\u0430\u0434\u0440\u0430/\u0441\u0435\u043A")},
-        {"uk", "25.000", " fps", __T("25.000 \u043A\u0430\u0434\u0440\u0443/\u0441\u0435\u043A")},
+        {"uk", "25.000", " fps", __T("25,000 \u043A\u0430\u0434\u0440\u0443/\u0441\u0435\u043A")},
         {"be", "29.970", " fps", __T("29,970 \u043A\u0430\u0434\u0440\u0430/\u0441\u0435\u043A")},
         {"be", "25.000", " fps", __T("25,000 \u043A\u0430\u0434\u0440\u0430\u045E/\u0441\u0435\u043A")}, // CLDR n operand: whole value
         {"pl", "70.0", " Byte", __T("70,0 bajta")}
@@ -632,7 +632,9 @@ void DecimalForms(const std::string& Directory)
     {
         Load(Catalog(Directory, Cases[I].Locale));
         const std::string Label=std::string("shipped decimal form ")+Cases[I].Locale+" "+Cases[I].Count+Cases[I].Name;
-        Equal(Label.c_str(), Unit(Utf8(Cases[I].Count), Utf8(Cases[I].Name)), Cases[I].Expected);
+        Ztring Expected=Cases[I].Expected;
+        Expected.replace(std::string(Cases[I].Count).find('.'), 1, Utf8(Config.Language_Get("  Config_Text_FloatSeparator"))); // The separator is the choice of the catalog
+        Equal(Label.c_str(), Unit(Utf8(Cases[I].Count), Utf8(Cases[I].Name)), Expected);
     }
 }
 
