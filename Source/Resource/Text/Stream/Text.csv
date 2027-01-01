@@ -211,7 +211,7 @@ TimeCode_DropFrame;;;N NT;;;Time code drop frame;;
 TimeCode_Settings;;;Y YTY;;;Additional time code settings;;
 TimeCode_Source;;;Y YTY;;;Time code source (Container, Stream, SystemScheme1, SDTI, ANC, etc.);;
 TimeCode_MaxFrameNumber;;;Y YTY;;;Maximum frame number in time codes;;
-TimeCode_MaxFrameNumber_Theory;;;Y YTY;;;Theoritical maximum frame number in time codes;;
+TimeCode_MaxFrameNumber_Theory;;;Y YTY;;;Theoretical maximum frame number in time codes;;
 StreamSize;; byte;N YIY;;;Size of this stream, in bytes;;
 StreamSize/String;;;Y NT;;;Size of this stream, with measurement (measured in powers of 1024) and percentage value (e.g. 10.5 MiB (98%));;
 StreamSize/String1;;;N NT;;;Size of this stream, with measurement (measured in powers of 1024) rounded to the nearest integer (e.g. 11 MiB);;

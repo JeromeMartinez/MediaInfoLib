@@ -1283,7 +1283,7 @@ TimeCode;Time code
 TimeCode_FirstFrame;Time code of first frame
 TimeCode_LastFrame;Time code of last frame
 TimeCode_MaxFrameNumber;Maximum frame number in time codes
-TimeCode_MaxFrameNumber_Theory;Theoritical maximum frame number in time codes
+TimeCode_MaxFrameNumber_Theory;Theoretical maximum frame number
 TimeCode_Settings;Time code settings
 TimeCode_Source;Time code source
 TimeCode_Stripped;Time code, stripped

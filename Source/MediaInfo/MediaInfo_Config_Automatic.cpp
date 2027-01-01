@@ -1309,7 +1309,7 @@ void MediaInfo_Config_DefaultLanguage (InfoTable &Info)
     "TimeCode_FirstFrame;Time code of first frame\n"
     "TimeCode_LastFrame;Time code of last frame\n"
     "TimeCode_MaxFrameNumber;Maximum frame number in time codes\n"
-    "TimeCode_MaxFrameNumber_Theory;Theoritical maximum frame number in time codes\n"
+    "TimeCode_MaxFrameNumber_Theory;Theoretical maximum frame number\n"
     "TimeCode_Settings;Time code settings\n"
     "TimeCode_Source;Time code source\n"
     "TimeCode_Stripped;Time code, stripped\n"
