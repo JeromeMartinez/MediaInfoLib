@@ -1801,7 +1801,7 @@ void File_Ac3::Streams_Fill_PerProgram(size_t StreamPos, int8u Program, bool Has
         }
         Fill(Stream_Audio, StreamPos, "TimeCode_FirstFrame", TimeStamp_FirstFrame_String);
         Fill_SetOptions(Stream_Audio, StreamPos, "TimeCode_FirstFrame", "N YCY");
-        Fill(Stream_Audio, StreamPos, "TimeCode_FirstFrame/String", TimeStamp_FirstFrame_String+" ("+TimeCode_FrameRate+" fps), embedded in stream");
+        Fill(Stream_Audio, StreamPos, "TimeCode_FirstFrame/String", TimeStamp_FirstFrame_String+" ("+MediaInfoLib::Config.Language_Get_Decimal(TimeCode_FrameRate)+" fps), embedded in stream");
         Fill_SetOptions(Stream_Audio, StreamPos, "TimeCode_FirstFrame/String", "Y NTN");
         Fill(Stream_Audio, StreamPos, "TimeCode_FirstFrame_FrameRate", TimeCode_FrameRate);
         Fill_SetOptions(Stream_Audio, StreamPos, "TimeCode_FirstFrame_FrameRate", "N YFY");

@@ -8301,7 +8301,7 @@ void File__Analyze::Value_Value123(stream_t StreamKind, size_t StreamPos, size_t
                 for (; i<List2.size(); i++)
                 {
                     List2[i]+=" (";
-                    List2[i]+=SamplesPerFrame_List[i];
+                    List2[i]+=MediaInfoLib::Config.Language_Get_Decimal(SamplesPerFrame_List[i]);
                     List2[i]+=" SPF)";
                 }
             }

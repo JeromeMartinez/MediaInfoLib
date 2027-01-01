@@ -322,7 +322,7 @@ void File_DolbyAudioMetadata::Dolby_Atmos_Metadata_Segment()
         {
             string FrameRate=To_Text(frames_per_second_Values[frames_per_second]);
             Fill(Stream_Audio, 0, "Dolby_Atmos_Metadata AssociatedVideo_FrameRate", FrameRate);
-            FrameRate+=" FPS";
+            FrameRate=MediaInfoLib::Config.Language_Get(FrameRate, " fps");
             switch (frames_per_second)
             {
                 case 4:
