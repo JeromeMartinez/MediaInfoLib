@@ -243,6 +243,8 @@ void File_ApeTag::Data_Parse()
     else if (Key=="ORIGINAL ARTIST(S)/PERFORMER(S)") Fill(Stream_General, 0, General_Original_Performer, Value);
     else if (Key=="MP3GAIN_MINMAX") Fill(Stream_Audio, 0, "MP3Gain, Min/Max", Value);
     else if (Key=="MP3GAIN_UNDO") Fill(Stream_Audio, 0, "MP3Gain, Undo", Value);
+    else if (Key=="REPLAYGAIN_ALBUM_GAIN") Fill(Stream_General, 0, General_Album_ReplayGain_Gain, Variant(Value).To_float64(), 2, true);
+    else if (Key=="REPLAYGAIN_ALBUM_PEAK") Fill(Stream_General, 0, General_Album_ReplayGain_Peak, Variant(Value).To_float64(), 6, true);
     else if (Key=="REPLAYGAIN_TRACK_GAIN") Fill(Stream_Audio, 0, Audio_ReplayGain_Gain, Variant(Value).To_float64(), 2, true);
     else if (Key=="REPLAYGAIN_TRACK_PEAK") Fill(Stream_Audio, 0, Audio_ReplayGain_Peak, Variant(Value).To_float64(), 6, true);
     else if (IsBinary && Key.rfind("COVER ART (", 0) == 0) { /* Already handled by Attachment */ }
