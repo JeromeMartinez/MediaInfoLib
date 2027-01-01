@@ -16,6 +16,11 @@
 #include <map>
 #include <vector>
 
+namespace MediaInfoLib
+{
+void MediaInfo_Config_DefaultLanguage(InfoTable &Info);
+}
+
 using namespace MediaInfoLib;
 using namespace ZenLib;
 
@@ -540,6 +545,27 @@ void EnglishTexts()
     Equal("name of a language with its country in English", Utf8(Config.Language_Name_Get(std::vector<std::string>{"fr", "CA"}, false)), __T("French (CA)"));
 }
 
+void EnglishTable(const std::string& Directory)
+{
+    // The table of the library has the plural configuration of the English catalog, and only its numbered forms
+    ZtringListList En(Catalog(Directory, "en"));
+    static const char* Rows[]={"  Config_Text_PluralRules", "  Config_Text_PluralRule.one", "  Config_Text_PluralLegacy"};
+    for (size_t I=0; I<sizeof(Rows)/sizeof(*Rows); ++I)
+        Equal("plural configuration of the English table", Utf8(Config.Language_Get_Default(Rows[I])), En(Utf8(Rows[I])));
+    InfoTable Table;
+    MediaInfo_Config_DefaultLanguage(Table);
+    for (size_t Line=0; Line<Table.size(); ++Line)
+    {
+        std::string Key=Table.Text(Line, 0);
+        if (Key.size()<3 || Key[0]!=' ' || Key[1]==' ' || Key[Key.size()-1]<'1' || Key[Key.size()-1]>'9')
+            continue;
+        const std::string Label="numbered form"+Key+" of the English table";
+        const bool Used=Key[Key.size()-1]<='2';
+        Key[Key.size()-1]='1'+'2'-Key[Key.size()-1]; // The other form
+        Check(Label.c_str(), Used && Table.Find(Key)!=InfoTable::Unknown);
+    }
+}
+
 void OtherLanguages(const std::string& Directory)
 {
     const Ztring En=Catalog(Directory, "en");
@@ -1021,6 +1047,7 @@ int main(int Argc, char** Argv)
     DecimalTexts();
     EnglishTexts();
     ShippedCatalogs(Argv[1]);
+    EnglishTable(Argv[1]);
     OtherLanguages(Argv[1]);
     DecimalForms(Argv[1]);
     FallbackAndArguments(Cs);

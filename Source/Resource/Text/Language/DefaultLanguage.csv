@@ -1,4 +1,7 @@
   Language_ISO639;en
+  Config_Text_PluralRules;1
+  Config_Text_PluralRule.one;v == 0 && i == 1
+  Config_Text_PluralLegacy;one=1,other=2
   Author_Email;Info@MediaArea.net
   Author_Name;Zen
   Author_OldNames;Initial translator
@@ -10,43 +13,31 @@
   Config_Text_ThousandsSeparator; 
  audio stream1; audio stream
  audio stream2; audio streams
- audio stream3; audio streams
  bit1; bit
  bit2; bits
- bit3; bits
  bps; b/s
  Bps; B/s
  Byte1; Byte
  Byte2; Bytes
- Byte3; Bytes
  channel1; channel
  channel2; channels
- channel3; channels
  chapter1; chapter
  chapter2; chapters
- chapter3; chapters
  chapters stream1; chapters stream
  chapters stream2; chapters streams
- chapters stream3; chapters streams
  character1; character
  character2; characters
- character3; characters
  day1; day
  day2; days
- day3; days
  dB0;0 dB
  dB1; dB
  dB2; dB
- dB3; dB
  file1; file
  file2; files
- file3; files
  fps1; FPS
  fps2; FPS
- fps3; FPS
  frame1; frame
  frame2; frames
- frame3; frames
  GB; GB
  Gb; Gb
  Gbps; Gb/s
@@ -55,21 +46,16 @@
  GiB; GiB
  GibiByte1; GibiByte
  GibiByte2; GibiBytes
- GibiByte3; GibiBytes
  GiBps; GiB/s
  GigaBit1; GigaBit
  GigaBit2; GigaBits
- GigaBit3; GigaBits
  GigaByte1; GigaByte
  GigaByte2; GigaBytes
- GigaByte3; GigaBytes
  hour1; hour
  hour2; hours
- hour3; hours
  Hz; Hz
  image stream1; image stream
  image stream2; image streams
- image stream3; image streams
  KB; kB
  Kb; kb
  KBps; kB/s
@@ -78,80 +64,58 @@
  KiB; KiB
  KibiBit1; KibiBit
  KibiBit2; KibiBits
- KibiBit3; KibiBits
  KibiByte1; KibiByte
  KibiByte2; KibiBytes
- KibiByte3; KibiBytes
  KiBps; KiB/s
  KiloBit1; KiloBit
  KiloBit2; KiloBits
- KiloBit3; KiloBits
  KiloByte1; KiloByte
  KiloByte2; KiloBytes
- KiloByte3; KiloBytes
  MB; MB
  Mb; Mb
  Mbps; Mb/s
  MBps; MB/s
  MebiBit1; MebiBit
  MebiBit2; MebiBits
- MebiBit3; MebiBits
  MebiByte1; MebiByte
  MebiByte2; MebiBytes
- MebiByte3; MebiBytes
  MegaBit1; MegaBit
  MegaBit2; MegaBits
- MegaBit3; MegaBits
  MegaByte1; MegaByte
  MegaByte2; MegaBytes
- MegaByte3; MegaBytes
  MHz; MHz
  MiB; MiB
  Mib; Mib
  MiBps; MiB/s
  millisecond1; millisecond
  millisecond2; milliseconds
- millisecond3; milliseconds
  minute1; minute
  minute2; minutes
- minute3; minutes
  month1; month
  month2; months
- month3; months
  object1; object
  object2; objects
- object3; objects
  pixel1; pixel
  pixel2; pixels
- pixel3; pixels
  second1; second
  second2; seconds
- second3; seconds
  slice per frame1; slice per frame
  slice per frame2; slices per frame
- slice per frame3; slices per frame
  star1; star
  star2; stars
- star3; stars
  text stream1; text stream
  text stream2; text streams
- text stream3; text streams
  video frames1; video frame
  video frames2; video frames
- video frames3; video frames
  video stream1; video stream
  video stream2; video streams
- video stream3; video streams
  warppoint0;No warppoints
  warppoint1; warppoint
  warppoint2; warppoints
- warppoint3; warppoints
  week1; week
  week2; weeks
- week3; weeks
  year1; year
  year2; years
- year3; years
 , ;, 
 : ;: 
 3D;3D

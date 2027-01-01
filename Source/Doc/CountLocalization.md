@@ -70,6 +70,9 @@ individual `Source/Resource/Plugin/Language/*.csv` catalogs. The PreRelease
 workflow merges individual catalogs with `Language_Others_Run` before splitting
 them with `Language_All_Run`. Do not run the split step on a metadata-only matrix.
 
+In MediaInfoLib, the English table `Source/Resource/Text/Language/DefaultLanguage.csv`
+has the metadata of the English catalog, so its units have only forms `1` and `2`.
+
 ## Public GUI interface
 
 `MediaInfo::Option_Static("Language_Format")` returns `"1"` when supported.
