@@ -339,7 +339,7 @@ void File_Mpegh3da::Streams_Fill()
             LabelString+=' ';
         LabelString+='('+Type+')';
     }
-    if (LabelString.empty())
+    if (!LabelString.empty())
         Fill(Stream_Audio, 0, "Label/String", LabelString);
     Fill_SetOptions(Stream_Audio, 0, "Label/String", "Y NTN");
     if (audioSceneInfoID)
