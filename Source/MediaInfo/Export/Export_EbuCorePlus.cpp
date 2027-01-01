@@ -570,10 +570,11 @@ void Type_Replace(jnode* Node, const char* Type)
 // Display aspect ratio, as a value and as an image format ("16x9")
 void AspectRatio(jnode* Track, MediaInfo_Internal& MI, stream_t StreamKind, size_t StreamPos)
 {
-    const string AspectRatio=MI.Retrieve(StreamKind, StreamPos, "DisplayAspectRatio").To_UTF8();
+    const Variant AspectRatio_Value=MI.Retrieve(StreamKind, StreamPos, "DisplayAspectRatio");
+    const string AspectRatio=AspectRatio_Value.To_UTF8();
     if (AspectRatio.empty())
         return;
-    const string AspectRatio_String=MI.Retrieve(StreamKind, StreamPos, "DisplayAspectRatio/String").To_UTF8();
+    const string AspectRatio_String=DisplayAspectRatio_Name(AspectRatio_Value.To_float32(), false);
     const bool IsRatio=AspectRatio_String.find(':')!=string::npos;
     Track->String("ec:aspectRatio", IsRatio?AspectRatio_String:AspectRatio);
     if (IsRatio)

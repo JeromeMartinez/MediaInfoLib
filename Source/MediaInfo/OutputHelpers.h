@@ -220,6 +220,9 @@ std::string To_JSON (Node& Cur_Node, const int& Level, bool Print_Header=false, 
 
 bool ExternalMetadata(const std::string& FileName, const std::string& ExternalMetadata, const std::string& ExternalMetaDataConfig, const std::vector<std::string>& Parents, const std::string& PlaceHolder, Node* Main, Node** MI_Info); //*MI_Info is set to NULL if the node is put in Main
 
+//Usual name of a display aspect ratio, e.g. "16:9" or "2.35:1", or the number if it has no usual name. In the language (e.g. "16/9" or "2,35:1" in French) for the text output only
+std::string DisplayAspectRatio_Name(float DAR, bool InLanguage);
+
 //Inform_HideEnvironment option: fields filled from the file system or from the library version, not from the file content
 bool Field_IsEnvironment(MediaInfo_Internal& MI, stream_t StreamKind, size_t Parameter);
 

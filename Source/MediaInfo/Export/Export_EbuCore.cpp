@@ -648,7 +648,7 @@ void EbuCore_Transform_Video(Node* Parent, MediaInfo_Internal &MI, size_t Stream
     //aspectRatio
     if (!MI.Retrieve(Stream_Video, StreamPos, Video_DisplayAspectRatio).empty())
     {
-        string AspectRatioString=MI.Retrieve(Stream_Video, StreamPos, Video_DisplayAspectRatio_String).To_UTF8();
+        string AspectRatioString=DisplayAspectRatio_Name(MI.Retrieve(Stream_Video, StreamPos, Video_DisplayAspectRatio).To_float32(), false);
         size_t AspectRatioString_Pos=AspectRatioString.find(':');
         string factorNumerator, factorDenominator;
         if (AspectRatioString_Pos!=(size_t)-1)

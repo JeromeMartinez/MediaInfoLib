@@ -691,8 +691,8 @@ void File__Analyze::Attachment(const char* MuxingMode, const std::string& Descri
 }
 
 //---------------------------------------------------------------------------
-// Display aspect ratio with its usual name (e.g. 16:9, 2.39:1, portrait 9:16, 1:2.39)
-static std::string DisplayAspectRatio_String(float DAR)
+// Display aspect ratio with its usual name (e.g. 16:9, 2.39:1, portrait 9:16, 1:2.39), in the language for the text output only
+std::string DisplayAspectRatio_Name(float DAR, bool InLanguage)
 {
     //Portrait: name of the inverted ratio, mirrored
     bool IsPortrait=DAR>0 && DAR<1;
@@ -716,10 +716,13 @@ static std::string DisplayAspectRatio_String(float DAR)
         DARS=To_Text(DAR);
         IsPortrait=false;
     }
-    DARS=MediaInfoLib::Config.Language_Get_Decimal(DARS);
-    size_t Colon_Pos=DARS.find(':');
-    if (Colon_Pos!=string::npos && DARS.find(":1")==string::npos && MediaInfoLib::Config.Language_Get("  Language_ISO639")=="fr")
-        DARS[Colon_Pos]='/';
+    if (InLanguage)
+    {
+        DARS=MediaInfoLib::Config.Language_Get_Decimal(DARS);
+        size_t Colon_Pos=DARS.find(':');
+        if (Colon_Pos!=string::npos && DARS.find(":1")==string::npos && MediaInfoLib::Config.Language_Get("  Language_ISO639")=="fr")
+            DARS[Colon_Pos]='/';
+    }
     if (IsPortrait)
     {
         size_t Separator_Pos=DARS.find_first_of(":/");
@@ -2994,7 +2997,7 @@ void File__Analyze::DolbyVision_Streams_Fill(DV_RPU& Data, dv_source Source, siz
             auto Value=To_Text(AspectRatio, 3);
             if (find(List.begin(), List.end(), Value)==List.end())
                 List.push_back(Value);
-            auto Value_String=DisplayAspectRatio_String((float)AspectRatio);
+            auto Value_String=DisplayAspectRatio_Name((float)AspectRatio, true);
             if (find(List_String.begin(), List_String.end(), Value_String)==List_String.end())
                 List_String.push_back(Value_String);
         }
@@ -8436,7 +8439,7 @@ void File__Analyze::DisplayAspectRatio_Fill(const fill_value& Value, stream_t St
     }
 
     // /String version
-    Fill(StreamKind, StreamPos, Parameter_DisplayAspectRatio+1, DisplayAspectRatio_String(DAR.To_float32()), true);
+    Fill(StreamKind, StreamPos, Parameter_DisplayAspectRatio+1, DisplayAspectRatio_Name(DAR.To_float32(), true), true);
 }
 
 //---------------------------------------------------------------------------
