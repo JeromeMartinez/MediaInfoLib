@@ -25501,7 +25501,7 @@ void File_Mxf::CameraUnitAcquisitionMetadata_ASC_CDL_V12()
     Get_BF2(sat,                                                "sat");
 
     FILLING_BEGIN();
-        string ValueS="sR="+To_Text(sR, 1)+" sG="+To_Text(sG, 1)+" sB="+To_Text(sB, 1)+" oR="+To_Text(oR, 1)+" oG="+To_Text(oG, 1)+" oB="+To_Text(oB, 1)+" pR="+To_Text(pR, 1)+" pG="+To_Text(pG, 1)+" pB="+To_Text(pB, 1)+" sat="+To_Text(sat, 1);
+        string ValueS="sR="+To_Text(sR, 3)+" sG="+To_Text(sG, 3)+" sB="+To_Text(sB, 3)+" oR="+To_Text(oR, 3)+" oG="+To_Text(oG, 3)+" oB="+To_Text(oB, 3)+" pR="+To_Text(pR, 3)+" pG="+To_Text(pG, 3)+" pB="+To_Text(pB, 3)+" sat="+To_Text(sat, 3);
         AcquisitionMetadata_Add(Code2, ValueS);
     FILLING_END();
 }
