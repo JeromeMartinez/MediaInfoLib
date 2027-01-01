@@ -60,6 +60,23 @@ static const char* SmpteSt209450_ComponentMix_Names[6]=
     "Component",
 };
 
+//---------------------------------------------------------------------------
+void File_SmpteSt209450::Infos_Fill(File__Analyze* Parent, stream_t StreamKind, size_t StreamPos, const std::vector<std::pair<std::string, std::string> >& Infos, bool Replace)
+{
+    static const char* const Decimals[]={ "HdrReferenceWhite", "HdrHeadroom", "ColorPrimaries", "ComponentMix" }; //End of the name of the fields with decimal numbers
+    for (const auto& Info : Infos)
+    {
+        bool IsDecimal=false;
+        for (const string End : Decimals)
+            if (Info.first.size()>=End.size() && !Info.first.compare(Info.first.size()-End.size(), End.size(), End))
+                IsDecimal=true;
+        if (IsDecimal)
+            Parent->Fill_Decimal(StreamKind, StreamPos, Info.first.c_str(), Info.second, Replace);
+        else
+            Parent->Fill(StreamKind, StreamPos, Info.first.c_str(), Info.second, Replace);
+    }
+}
+
 //***************************************************************************
 // Constructor/Destructor
 //***************************************************************************

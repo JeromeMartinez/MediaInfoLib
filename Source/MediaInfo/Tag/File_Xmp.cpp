@@ -669,13 +669,13 @@ void File_Xmp::GainMap_Fill()
                 BaseHeadroom = GainMap.BaseHeadroom;
                 AlternateHeadroom = GainMap.AlternateHeadroom;
             }
-            Fill(GainMap_StreamKind, StreamPos_Last, "GainMap_BaseHeadroom", GainMap_Value(BaseHeadroom));
-            Fill(GainMap_StreamKind, StreamPos_Last, "GainMap_AlternateHeadroom", GainMap_Value(AlternateHeadroom));
-            Fill(GainMap_StreamKind, StreamPos_Last, "GainMap_Min", GainMap_Values(GainMap.GainMapMin, GainMap.ChannelCount));
-            Fill(GainMap_StreamKind, StreamPos_Last, "GainMap_Max", GainMap_Values(GainMap.GainMapMax, GainMap.ChannelCount));
-            Fill(GainMap_StreamKind, StreamPos_Last, "GainMap_Gamma", GainMap_Values(GainMap.Gamma, GainMap.ChannelCount));
-            Fill(GainMap_StreamKind, StreamPos_Last, "GainMap_BaseOffset", GainMap_Values(BaseIsHDR ? GainMap.OffsetHDR : GainMap.OffsetSDR, GainMap.ChannelCount));
-            Fill(GainMap_StreamKind, StreamPos_Last, "GainMap_AlternateOffset", GainMap_Values(BaseIsHDR ? GainMap.OffsetSDR : GainMap.OffsetHDR, GainMap.ChannelCount));
+            Fill_Decimal(GainMap_StreamKind, StreamPos_Last, "GainMap_BaseHeadroom", GainMap_Value(BaseHeadroom));
+            Fill_Decimal(GainMap_StreamKind, StreamPos_Last, "GainMap_AlternateHeadroom", GainMap_Value(AlternateHeadroom));
+            Fill_Decimal(GainMap_StreamKind, StreamPos_Last, "GainMap_Min", GainMap_Values(GainMap.GainMapMin, GainMap.ChannelCount));
+            Fill_Decimal(GainMap_StreamKind, StreamPos_Last, "GainMap_Max", GainMap_Values(GainMap.GainMapMax, GainMap.ChannelCount));
+            Fill_Decimal(GainMap_StreamKind, StreamPos_Last, "GainMap_Gamma", GainMap_Values(GainMap.Gamma, GainMap.ChannelCount));
+            Fill_Decimal(GainMap_StreamKind, StreamPos_Last, "GainMap_BaseOffset", GainMap_Values(BaseIsHDR ? GainMap.OffsetHDR : GainMap.OffsetSDR, GainMap.ChannelCount));
+            Fill_Decimal(GainMap_StreamKind, StreamPos_Last, "GainMap_AlternateOffset", GainMap_Values(BaseIsHDR ? GainMap.OffsetSDR : GainMap.OffsetHDR, GainMap.ChannelCount));
         }
     }
 
@@ -685,9 +685,9 @@ void File_Xmp::GainMap_Fill()
         Fill(GainMap_StreamKind, StreamPos_Last, "GainMap_Format", "Apple XMP");
         auto Headroom = Variant(GainMap_Apple_Headroom).To_float64();
         if (Headroom > 0)
-            Fill(GainMap_StreamKind, StreamPos_Last, "GainMap_AlternateHeadroom", GainMap_Value((float32)log2(Headroom)));
+            Fill_Decimal(GainMap_StreamKind, StreamPos_Last, "GainMap_AlternateHeadroom", GainMap_Value((float32)log2(Headroom)));
         else if (GainMap_Apple_Exif_Present && GainMap_Apple_Exif_Headroom > 0)
-            Fill(GainMap_StreamKind, StreamPos_Last, "GainMap_AlternateHeadroom", GainMap_Value((float32)GainMap_Apple_Exif_Headroom));
+            Fill_Decimal(GainMap_StreamKind, StreamPos_Last, "GainMap_AlternateHeadroom", GainMap_Value((float32)GainMap_Apple_Exif_Headroom));
     }
 }
 

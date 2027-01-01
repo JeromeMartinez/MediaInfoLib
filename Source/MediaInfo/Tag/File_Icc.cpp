@@ -687,8 +687,7 @@ void File_Icc::HAGC(int32u Format, int32u Size)
 
         FILLING_BEGIN();
             if (Fill_HDR_Format(StreamKind_Last, StreamPos_Last, MI.HDR))
-                for (const auto& Info : MI.Infos)
-                    Fill(StreamKind_Last, StreamPos_Last, Info.first.c_str(), Info.second);
+                File_SmpteSt209450::Infos_Fill(this, StreamKind_Last, StreamPos_Last, MI.Infos);
         FILLING_END();
     #else //defined(MEDIAINFO_SMPTEST209450_YES)
         Skip_XX(Metadata_Size,                                  "SMPTE ST 2094-50 metadata");

@@ -823,8 +823,7 @@ void File_Png::haTM()
 
         FILLING_BEGIN();
             if (Fill_HDR_Format(StreamKind_Last, StreamPos_Last, MI.HDR)) //Before the static metadata, not again if the same metadata is in the ICC profile
-                for (const auto& Info : MI.Infos)
-                    Fill(StreamKind_Last, StreamPos_Last, Info.first.c_str(), Info.second);
+                File_SmpteSt209450::Infos_Fill(this, StreamKind_Last, StreamPos_Last, MI.Infos);
         FILLING_END();
     #endif //defined(MEDIAINFO_SMPTEST209450_YES)
 

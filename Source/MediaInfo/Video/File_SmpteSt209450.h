@@ -35,6 +35,7 @@ public :
     //Out
     std::map<std::string, Variant> HDR; //HDR format fields (HDR_Format, HDR_Format_Version, HDR_Format_Settings) from the metadata of the first frame, for Fill_HDR_Format()
     std::vector<std::pair<std::string, std::string> > Infos; //Other fields from the metadata of the first frame
+    static void Infos_Fill(File__Analyze* Parent, stream_t StreamKind, size_t StreamPos, const std::vector<std::pair<std::string, std::string> >& Infos, bool Replace=false);
 
     //Constructor/Destructor
     File_SmpteSt209450();

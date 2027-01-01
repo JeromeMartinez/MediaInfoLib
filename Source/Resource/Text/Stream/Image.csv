@@ -144,9 +144,11 @@ colour_range;;;Y YTY;;;Color range for YUV color space
 colour_range_Source;;;N YTY;;;Colour range for YUV colour space (source)
 colour_range_Original;;;Y NTY;;;Colour range for YUV colour space (if incoherencies)
 colour_range_Original_Source;;;N NTY;;;Colour range for YUV colour space (source if incoherencies)
-colour_primaries;;;Y YTY;;;Chromaticity coordinates of the source primaries
+colour_primaries;;;N YTY;;;Chromaticity coordinates of the source primaries
+colour_primaries/String;;;Y NTN;;;Chromaticity coordinates of the source primaries, with the decimal separator of the language
 colour_primaries_Source;;;N YTY;;;Chromaticity coordinates of the source primaries (source)
-colour_primaries_Original;;;Y NTY;;;Chromaticity coordinates of the source primaries (if incoherencies)
+colour_primaries_Original;;;N NTY;;;Chromaticity coordinates of the source primaries (if incoherencies)
+colour_primaries_Original/String;;;Y NTN;;;Chromaticity coordinates of the source primaries (if incoherencies), with the decimal separator of the language
 colour_primaries_Original_Source;;;N NTY;;;Chromaticity coordinates of the source primaries (source if incoherencies)
 transfer_characteristics;;;Y YTY;;;Opto-electronic transfer characteristic of the source picture
 transfer_characteristics_Source;;;N YTY;;;Opto-electronic transfer characteristic of the source picture (source)
@@ -156,9 +158,11 @@ matrix_coefficients;;;Y YTY;;;Matrix coefficients used in deriving luma and chro
 matrix_coefficients_Source;;;N YTY;;;Matrix coefficients used in deriving luma and chroma signals from the green, blue, and red primaries (source)
 matrix_coefficients_Original;;;Y NTY;;;Matrix coefficients used in deriving luma and chroma signals from the green, blue, and red primaries (if incoherencies)
 matrix_coefficients_Original_Source;;;N NTY;;;Matrix coefficients used in deriving luma and chroma signals from the green, blue, and red primaries (source if incoherencies)
-MasteringDisplay_ColorPrimaries;;;Y YTY;;;Chromaticity coordinates of the source primaries of the mastering display
+MasteringDisplay_ColorPrimaries;;;N YTY;;;Chromaticity coordinates of the source primaries of the mastering display
+MasteringDisplay_ColorPrimaries/String;;;Y NTN;;;Chromaticity coordinates of the source primaries of the mastering display, with the decimal separator of the language
 MasteringDisplay_ColorPrimaries_Source;;;N YTY;;;Chromaticity coordinates of the source primaries of the mastering display (source)
-MasteringDisplay_ColorPrimaries_Original;;;Y NTY;;;Chromaticity coordinates of the source primaries of the mastering display (if incoherencies)
+MasteringDisplay_ColorPrimaries_Original;;;N NTY;;;Chromaticity coordinates of the source primaries of the mastering display (if incoherencies)
+MasteringDisplay_ColorPrimaries_Original/String;;;Y NTN;;;Chromaticity coordinates of the source primaries of the mastering display (if incoherencies), with the decimal separator of the language
 MasteringDisplay_ColorPrimaries_Original_Source;;;N NTY;;;Chromaticity coordinates of the source primaries of the mastering display (source if incoherencies)
 MasteringDisplay_Luminance;;;N YTY;;;Luminance of the mastering display
 MasteringDisplay_Luminance/String;;;Y NTN;;;Luminance of the mastering display, with the decimal separator of the language

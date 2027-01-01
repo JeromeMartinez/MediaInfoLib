@@ -2733,7 +2733,7 @@ void File__Analyze::DolbyVision_Streams_Fill(DV_RPU& Data, dv_source Source, siz
             if (find(List.begin(), List.end(), Value)==List.end())
                 List.push_back(Value);
         }
-        Fill(Stream_Video, StreamPos, "DolbyVision MasteringDisplay_ColorPrimaries", Text_Join(List));
+        Fill_Decimal(Stream_Video, StreamPos, "DolbyVision MasteringDisplay_ColorPrimaries", Text_Join(List));
     }
     if (!Data.Sources.empty())
     {
@@ -2764,7 +2764,7 @@ void File__Analyze::DolbyVision_Streams_Fill(DV_RPU& Data, dv_source Source, siz
             }
         }
         if (!ColorPrimaries.empty())
-            Fill(Stream_Video, StreamPos, "DolbyVision IntendedColorVolume_ColorPrimaries", Text_Join(ColorPrimaries));
+            Fill_Decimal(Stream_Video, StreamPos, "DolbyVision IntendedColorVolume_ColorPrimaries", Text_Join(ColorPrimaries));
         if (!Luminance.empty())
             Fill_Decimal(Stream_Video, StreamPos, "DolbyVision IntendedColorVolume_Luminance", Text_Join(Luminance));
     }
@@ -2905,7 +2905,7 @@ void File__Analyze::DolbyVision_Streams_Fill(DV_RPU& Data, dv_source Source, siz
                 List.push_back(Value);
         }
         if (!List.empty())
-            Fill(Stream_Video, StreamPos, "DolbyVision CreativeEnvironment", Text_Join(List));
+            Fill_Decimal(Stream_Video, StreamPos, "DolbyVision CreativeEnvironment", Text_Join(List));
     }
 
     // Light levels
@@ -3435,6 +3435,8 @@ size_t ShowSource_IsInList(video Value)
     size_t Offset = 0;
     switch (Value)
     {
+        case Video_colour_primaries:
+        case Video_MasteringDisplay_ColorPrimaries:
         case Video_MasteringDisplay_Luminance:
         case Video_MaxCLL:
         case Video_MaxFALL:
@@ -3442,10 +3444,8 @@ size_t ShowSource_IsInList(video Value)
             [[fallthrough]];
         case Video_colour_description_present:
         case Video_colour_range:
-        case Video_colour_primaries:
         case Video_matrix_coefficients:
         case Video_transfer_characteristics:
-        case Video_MasteringDisplay_ColorPrimaries:
             Offset++;
             [[fallthrough]];
         default:;

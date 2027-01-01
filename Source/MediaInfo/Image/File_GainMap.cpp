@@ -127,13 +127,13 @@ void File_GainMap::Data_Parse()
     }
 
     FILLING_BEGIN();
-        Fill(StreamKind, 0, "GainMap_BaseHeadroom", GainMap_Value(base_hdr_headroom_numerator, base_hdr_headroom_denominator));
-        Fill(StreamKind, 0, "GainMap_AlternateHeadroom", GainMap_Value(alternate_hdr_headroom_numerator, alternate_hdr_headroom_denominator));
-        Fill(StreamKind, 0, "GainMap_Min", GainMap_Values(gain_map_min_numerator, gain_map_min_denominator, channel_count));
-        Fill(StreamKind, 0, "GainMap_Max", GainMap_Values(gain_map_max_numerator, gain_map_max_denominator, channel_count));
-        Fill(StreamKind, 0, "GainMap_Gamma", GainMap_Values(gamma_numerator, gamma_denominator, channel_count));
-        Fill(StreamKind, 0, "GainMap_BaseOffset", GainMap_Values(base_offset_n, base_offset_denominator, channel_count));
-        Fill(StreamKind, 0, "GainMap_AlternateOffset", GainMap_Values(alternate_offset_n, alternate_offset_denominator, channel_count));
+        Fill_Decimal(StreamKind, 0, "GainMap_BaseHeadroom", GainMap_Value(base_hdr_headroom_numerator, base_hdr_headroom_denominator));
+        Fill_Decimal(StreamKind, 0, "GainMap_AlternateHeadroom", GainMap_Value(alternate_hdr_headroom_numerator, alternate_hdr_headroom_denominator));
+        Fill_Decimal(StreamKind, 0, "GainMap_Min", GainMap_Values(gain_map_min_numerator, gain_map_min_denominator, channel_count));
+        Fill_Decimal(StreamKind, 0, "GainMap_Max", GainMap_Values(gain_map_max_numerator, gain_map_max_denominator, channel_count));
+        Fill_Decimal(StreamKind, 0, "GainMap_Gamma", GainMap_Values(gamma_numerator, gamma_denominator, channel_count));
+        Fill_Decimal(StreamKind, 0, "GainMap_BaseOffset", GainMap_Values(base_offset_n, base_offset_denominator, channel_count));
+        Fill_Decimal(StreamKind, 0, "GainMap_AlternateOffset", GainMap_Values(alternate_offset_n, alternate_offset_denominator, channel_count));
         Fill(StreamKind, 0, "GainMap_UseBaseColorSpace", use_base_colour_space ? "Yes" : "No");
     FILLING_END();
 

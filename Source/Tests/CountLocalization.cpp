@@ -800,6 +800,31 @@ std::vector<int8u> Mxf()
     return std::vector<int8u>(File.begin(), File.end());
 }
 
+// Mastering display with unusual primaries, SMPTE ST 2094-50 and gain map metadata
+std::vector<int8u> Png()
+{
+    const auto Chunk=[](const char* Name, const std::string& Value) { return Be(Value.size(), 4)+Name+Value+Be(0, 4); }; // CRC is not checked
+    const std::string Display=Be(33500, 2)+Be(16100, 2)+Be(13250, 2)+Be(34500, 2)+Be(7500, 2)+Be(3000, 2)+Be(15635, 2)+Be(16450, 2)+Be(10000000, 4)+Be(50, 4);
+    const std::string ToneMap=Be(0xC0, 2)+Be(1017, 2)+Be(23045, 2)+Be(0x80, 1); // 203.4 cd/m2, headroom of 2.3045
+    std::string GainMap(5, 0);
+    for (size_t I=0; I<7; ++I) // Headrooms, minimum, maximum, gamma, offsets
+        GainMap+=Be(I==1 || I==3?23:0, 4)+Be(10, 4);
+    const std::string File=Be(0x89504E470D0A1A0A, 8)+Chunk("IHDR", Be(16, 4)+Be(9, 4)+Be(16, 1)+Be(2, 1)+Be(0, 3))
+                          +Chunk("mDCV", Display)+Chunk("haTM", ToneMap)+Chunk("gmAP", GainMap)+Chunk("IDAT", std::string(8, 0))+Chunk("IEND", std::string());
+    return std::vector<int8u>(File.begin(), File.end());
+}
+
+// Ambient viewing environment
+std::vector<int8u> Mp4()
+{
+    const auto Atom=[](const char* Name, const std::string& Value) { return Be(8+Value.size(), 4)+Name+Value; };
+    const std::string Ambient=Atom("amve", Be(3141234, 4)+Be(15000, 2)+Be(16000, 2));
+    const std::string Entry=Atom("hvc1", std::string(7, 0)+Be(1, 1)+std::string(16, 0)+Be(16, 2)+Be(9, 2)+std::string(50, 0)+Ambient);
+    const std::string Track=Atom("trak", Atom("mdia", Atom("hdlr", std::string(8, 0)+"vide"+std::string(13, 0))+Atom("minf", Atom("stbl", Atom("stsd", Be(0, 4)+Be(1, 4)+Entry)))));
+    const std::string File=Atom("ftyp", "isom"+Be(0, 4)+"isom")+Atom("moov", Track);
+    return std::vector<int8u>(File.begin(), File.end());
+}
+
 void Open(MediaInfo& Info, const std::vector<int8u>& Bytes)
 {
     Info.Open_Buffer_Init(Bytes.size());
@@ -828,7 +853,7 @@ std::map<Ztring, Ztring> RawFields(const std::vector<int8u>& Bytes)
 void RawFieldsPerLanguage(const std::string& Directory)
 {
     static const char* Locales[]={"ar", "cs", "fr", "ja", "ru", "zh-CN"};
-    const std::vector<int8u> Files[]={Wave(), Ttml(), Tiff(), Mxf()};
+    const std::vector<int8u> Files[]={Wave(), Ttml(), Tiff(), Mxf(), Png(), Mp4()};
     for (size_t File=0; File<sizeof(Files)/sizeof(*Files); ++File)
     {
         Load(__T(""));
@@ -863,11 +888,12 @@ void LocalizedFields(const char* Format, const std::vector<int8u>& Bytes, const 
     for (size_t I=0; I<Size; ++I)
     {
         const Ztring Name=Fields[I].Name, Raw=Fields[I].Raw, InLanguage=Fields[I].Text;
+        const Ztring JsonName=Name.substr(Name.rfind(__T(' '))+1); // Without the name of its group
         const std::string Label=Format+(" "+Name.To_UTF8());
         Equal((Label+" raw").c_str(), Info.Get(Fields[I].Kind, 0, Name), Raw);
         Equal((Label+" in the language").c_str(), Info.Get(Fields[I].Kind, 0, Name+__T("/String")), InLanguage);
-        Check((Label+" raw in JSON").c_str(), Raw.empty() || Json.find(__T("\"")+Name+__T("\":\"")+Raw)!=Ztring::npos);
-        Check((Label+" in the language not in JSON").c_str(), Json.find(Name+__T("_String"))==Ztring::npos);
+        Check((Label+" raw in JSON").c_str(), Raw.empty() || Json.find(__T("\"")+JsonName+__T("\":\"")+Raw)!=Ztring::npos);
+        Check((Label+" in the language not in JSON").c_str(), Json.find(JsonName+__T("_String"))==Ztring::npos);
         Check((Label+" in the language in the text output").c_str(), InLanguage.empty() || Text.find(__T(": ")+InLanguage)!=Ztring::npos);
     }
 }
@@ -925,6 +951,20 @@ void MediaIntegration(const Ztring& Cs)
         {Stream_Other, __T("CameraAttributes_FirstFrame"), __T("Camera 1.10"), __T("")}
     };
     LocalizedFields("MXF", Mxf(), Camera);
+    static const LocalizedField Hdr[]={
+        {Stream_Image, __T("MasteringDisplay_ColorPrimaries"), __T("R: x=0.670000 y=0.322000, G: x=0.265000 y=0.690000, B: x=0.150000 y=0.060000, White point: x=0.312700 y=0.329000"), __T("R: x=0,670000 y=0,322000, G: x=0,265000 y=0,690000, B: x=0,150000 y=0,060000, White point: x=0,312700 y=0,329000")},
+        {Stream_Image, __T("MasteringDisplay_Luminance"), __T("min: 0.0050 cd/m2, max: 1000 cd/m2"), __T("min: 0,0050 cd/m2, max: 1000 cd/m2")},
+        {Stream_Image, __T("HdrReferenceWhite"), __T("203.4 cd/m2"), __T("203,4 cd/m2")},
+        {Stream_Image, __T("HeadroomAdaptiveToneMap BaselineHdrHeadroom"), __T("2.3045"), __T("2,3045")},
+        {Stream_Image, __T("HeadroomAdaptiveToneMap ReferenceWhiteToneMapping"), __T("Yes"), __T("")},
+        {Stream_Image, __T("GainMap_Max"), __T("2.3"), __T("2,3")}
+    };
+    LocalizedFields("PNG", Png(), Hdr);
+    static const LocalizedField Ambient[]={
+        {Stream_Video, __T("AmbientViewingEnvironment_Illuminance"), __T("314.123"), __T("314,1234 lux")},
+        {Stream_Video, __T("AmbientViewingEnvironment_Chromaticity"), __T("x=0.30000, y=0.32000"), __T("x=0,30000, y=0,32000")}
+    };
+    LocalizedFields("MP4", Mp4(), Ambient);
     Load(__T(""));
 }
 }

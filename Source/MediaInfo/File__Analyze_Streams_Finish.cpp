@@ -5853,9 +5853,14 @@ void File__Analyze::Streams_Finish_HumanReadable_PerStream(stream_t StreamKind, 
 
     //Decimal numbers without measure in the table
     if ((StreamKind==Stream_General && Parameter==General_Album_ReplayGain_Peak)
-     || (StreamKind==Stream_Video && (Parameter==Video_Bits__Pixel_Frame_ || Parameter==Video_MasteringDisplay_Luminance || Parameter==Video_MasteringDisplay_Luminance_Original))
+     || (StreamKind==Stream_Video && (Parameter==Video_Bits__Pixel_Frame_
+      || Parameter==Video_colour_primaries || Parameter==Video_colour_primaries_Original
+      || Parameter==Video_MasteringDisplay_ColorPrimaries || Parameter==Video_MasteringDisplay_ColorPrimaries_Original
+      || Parameter==Video_MasteringDisplay_Luminance || Parameter==Video_MasteringDisplay_Luminance_Original))
      || (StreamKind==Stream_Audio && (Parameter==Audio_Compression_Ratio || Parameter==Audio_ReplayGain_Peak))
-     || (StreamKind==Stream_Image && (Parameter==Image_MasteringDisplay_Luminance || Parameter==Image_MasteringDisplay_Luminance_Original)))
+     || (StreamKind==Stream_Image && (Parameter==Image_colour_primaries || Parameter==Image_colour_primaries_Original
+      || Parameter==Image_MasteringDisplay_ColorPrimaries || Parameter==Image_MasteringDisplay_ColorPrimaries_Original
+      || Parameter==Image_MasteringDisplay_Luminance || Parameter==Image_MasteringDisplay_Luminance_Original)))
     {
         Fill(StreamKind, StreamPos, Parameter+1, MediaInfoLib::Config.Language_Get_Decimal(Value), true);
     }

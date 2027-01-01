@@ -1116,8 +1116,9 @@ void File_T35::itu_t_t35_B5_0090_0001()
 //---------------------------------------------------------------------------
 void File_T35::SmpteSt209450_Fill(File__Analyze* Parent, stream_t StreamKind, size_t StreamPos)
 {
-    for (const auto& Info : SmpteSt209450_Infos)
-        Parent->Fill(StreamKind, StreamPos, Info.first.c_str(), Info.second, true);
+    #if defined(MEDIAINFO_SMPTEST209450_YES)
+        File_SmpteSt209450::Infos_Fill(Parent, StreamKind, StreamPos, SmpteSt209450_Infos, true);
+    #endif //defined(MEDIAINFO_SMPTEST209450_YES)
 }
 
 //---------------------------------------------------------------------------

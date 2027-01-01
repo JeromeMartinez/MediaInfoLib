@@ -9588,12 +9588,10 @@ void File_Mpeg4::moov_trak_mdia_minf_stbl_stsd_xxxx_amve()
 
     //Filling
     if (ambient_viewing_environment_illuminance && !ambient_viewing_environment_illuminance_string.empty()) {
-        Fill(Stream_Video, 0, "AmbientViewingEnvironment_Illuminance", ambient_viewing_environment_illuminance);
-        Fill_SetOptions(Stream_Video, 0, "AmbientViewingEnvironment_Illuminance", "N NF");
-        Fill(Stream_Video, 0, "AmbientViewingEnvironment_Illuminance/String", ambient_viewing_environment_illuminance_string);
+        Fill_Localized(Stream_Video, 0, "AmbientViewingEnvironment_Illuminance", To_Text(ambient_viewing_environment_illuminance), MediaInfoLib::Config.Language_Get_Decimal(ambient_viewing_environment_illuminance_string));
     }
     if (!ambient_viewing_environment_chromaticity.empty()) {
-        Fill(Stream_Video, 0, "AmbientViewingEnvironment_Chromaticity", ambient_viewing_environment_chromaticity);
+        Fill_Decimal(Stream_Video, 0, "AmbientViewingEnvironment_Chromaticity", ambient_viewing_environment_chromaticity);
     }
 }
 
