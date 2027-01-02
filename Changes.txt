@@ -8,6 +8,7 @@ No break in binary compatibily (no crash), but some details.
 - Language: the texts of the camera settings (e.g. ShutterSpeed_Time_String), of the guard bands of Dolby E, of the ambient viewing environment, and of the density and bit rate mode of images are no more in the XML and JSON outputs, their raw value is
 - Language: Info_Parameters and Info_Parameters_CSV do not reset the language to English any more
 - Language: typos fixed in the English names of some fields of the text output (e.g. "Maximum overall bit rate" instead of "Maximum Overall bit rate", "Art director" instead of "ArtDirector")
+- Language: fields of the text output which were displayed with their technical name have an English name (e.g. "Duration of last frame" instead of "Duration_LastFrame", "Original color primaries" instead of "colour_primaries_Original")
 - Conformance: ConformanceErrors and ConformanceWarnings are always the count of items, no more "Yes" if the file extension is not expected or if the ID of a MP4 track is not unique
 
 26.10 --> 26.12

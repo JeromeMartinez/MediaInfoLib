@@ -157,6 +157,7 @@ AdmProfile;ADM profile
 Advanced;Advanced
 Advanced mode;Advanced mode
 Album;Album
+Album_More;Album, more info
 Album_ReplayGain_Gain;Album replay gain
 Album_ReplayGain_Peak;Album replay gain peak
 Alignment;Alignment
@@ -217,12 +218,16 @@ Cancel;Cancel
 CaptionServiceName;Caption service name
 CatalogNumber;Catalog number
 Channel(s);Channel(s)
+Channel(s)_Original;Original channel(s)
 ChannelCoded;Channel coded
 ChannelConfiguration;Channel configuration
 ChannelFormat;Channel format
 ChannelLayout;Channel layout
+ChannelLayout_Original;Original channel layout
 ChannelMode;Channel mode
 ChannelPositions;Channel positions
+ChannelPositions_Original;Original channel positions
+Chapter;Chapter
 Chapter(s);Chapter(s)
 Chapters;Chapters
 Chapters stream(s);Chapters stream(s)
@@ -274,12 +279,17 @@ Collection;Collection
 Colorimetry;Colorimetry
 ColorSpace;Color space
 colour_primaries;Color primaries
+colour_primaries_Original;Original color primaries
 colour_range;Color range
+colour_range_Original;Original color range
+Comic;Comic
+Comic_More;Comic, more info
 Comment;Comment
 CommissionedBy;Commissioned by
 Compilation;Compilation
 ComplementaryObject;Complementary object
 CompleteName;Complete name
+CompleteName_Last;Complete name of last file
 CompletionDate;Completion Date
 ComplexityIndex;Complexity index
 CompliantWith;Compliant with
@@ -305,6 +315,7 @@ Copyright;Copyright
 CopyrightYear;Copyright Year
 CostumeDesigner;Costume designer
 Count;Count
+Countries;Countries
 Country;Country
 Cover;Cover
 Cover_Datas;Cover data
@@ -347,6 +358,7 @@ DolbyVision2;Dolby Vision 2
 Dolby_Atmos_Metadata;Dolby Atmos metadata
 DolbyAtmos;Dolby Atmos
 DolbyVision;Dolby Vision
+Domain;Domain
 Donate;Donate
 DotsPerInch;Dots per inch
 Downmix;Downmix
@@ -356,8 +368,11 @@ DrcSets_Count;DRC set count
 DrcSets_Effects;DRC effect type(s)
 dynrngprof;Line (dynrng) profile
 Duration;Duration
+Duration_Base;Time base
 Duration_End;End time
 Duration_End_Command;End time (commands)
+Duration_FirstFrame;Duration of first frame
+Duration_LastFrame;Duration of last frame
 Duration_Start;Start time
 Duration_Start_Command;Start time (commands)
 Duration_Start2End;Duration of the visible content
@@ -378,6 +393,7 @@ Encoded_Library_Settings;Encoding settings
 Encoded_OperatingSystem;Writing operating system
 Encoded_Original;Original support
 EncodedBy;Encoded by
+Encryption;Encryption
 EnhancementLayer;Enhancement layer
 EPG_Positions;EPG positions (internal)
 EpisodeTitleNumber;Episode Title Number
@@ -467,6 +483,7 @@ FrameRate_Maximum;Maximum frame rate
 FrameRate_Minimum;Minimum frame rate
 FrameRate_Mode;Frame rate mode
 FrameRate_Mode_CFR;Constant
+FrameRate_Mode_Original;Original frame rate mode
 FrameRate_Mode_VFR;Variable
 FrameRate_Nominal;Nominal frame rate
 FrameRate_Original;Original frame rate
@@ -723,6 +740,7 @@ Known codecs;Known codecs
 Known formats;Known formats
 Known parameters;Known parameters
 Label;Label
+LabelCode;Label code
 Language;Language
 Language_aa;Afar
 Language_ab;Abkhazian
@@ -936,6 +954,7 @@ Language_zh-Hant;Chinese (Traditional)
 Language_zu;Zulu
 Language_zxx;No linguistic content or not applicable
 LawRating;Law rating
+LawRating_Reason;Law rating, reason
 LCCN;LCCN
 LfeAttenuationKnown;LFE attenuation known
 LfeMixGain;LFE mix gain
@@ -986,21 +1005,26 @@ Lyrics;Lyrics
 Mastered_Date;Mastered date
 MasteredBy;Mastered by
 MasteringDisplay_ColorPrimaries;Mastering display color primaries
+MasteringDisplay_ColorPrimaries_Original;Original mastering display primaries
 MasteringDisplay_Diagonal;Mastering display diagonal
 MasteringDisplay_ID;Mastering display ID
 MasteringDisplay_Luminance;Mastering display luminance
 MasteringDisplay_Luminance_HDR10;Mastering display luminance (HDR10)
+MasteringDisplay_Luminance_Original;Original mastering display luminance
 MasteringDisplay_Name;Mastering display name
 Matrix_Channel(s);Matrix encoding, Channel(s)
 Matrix_ChannelPositions;Matrix encoding, channel positions
 matrix_coefficients;Matrix coefficients
+matrix_coefficients_Original;Original matrix coefficients
 Matrix_Format;Matrix encoding, format
 MaxCLL;Maximum Content Light Level
 MaxCLL_Analysis;MaxCLL (Level 1 analysis)
 MaxCLL_Level6;MaxCLL (Level 6)
+MaxCLL_Original;Original MaxCLL
 MaxFALL;Maximum Frame-Average Light Level
 MaxFALL_Analysis;MaxFALL (Level 1 analysis)
 MaxFALL_Level6;MaxFALL (Level 6)
+MaxFALL_Original;Original MaxFALL
 MaxGain;Max gain
 MaximumMomentaryLoudness;Maximum momentary loudness
 MaxTruePeak;Max true peak
@@ -1017,6 +1041,7 @@ MenuID;Menu ID
 Metadata_Format;Metadata format
 Metadata_Format_Type;Type of the metadata frame
 Metadata_MuxingMode;Metadata muxing mode
+Mirror;Mirror
 MixType;Mix type
 mn; min
 Mood;Mood
@@ -1026,7 +1051,9 @@ ms; ms
 MSDI;MSDI
 MultipleStream;Multiple-stream
 MusicBy;Music by
+MultiView_BaseProfile;Profile of the base view
 MultiView_Count;Count of views
+MultiView_Layout;Layout of views
 MuxingMode;Muxing mode
 MuxingMode_MoreInfo;Muxing mode, more info
 MuxingMode_PackedBitstream;Packed bitstream
@@ -1080,6 +1107,7 @@ OverallBitRate_Maximum;Maximum overall bit rate
 OverallBitRate_Minimum;Minimum overall bit rate
 OverallBitRate_Mode;Overall bit rate mode
 OverallBitRate_Nominal;Nominal overall bit rate
+Owner;Owner
 PackageName;Package name
 PackFormat;Pack format
 Part;Part
@@ -1120,6 +1148,7 @@ PreviousDownmixType5ch;Previous Downmix Type 5-ch
 PreviousMixType2ch;Previous Mix Type 2-ch
 PrimaryAudioLanguage;Primary Audio Language
 Producer;Producer
+Producer_Copyright;Producer copyright
 ProductionDesigner;Production designer
 ProductionNumber;Production Number
 ProductionStudio;Production studio
@@ -1143,6 +1172,7 @@ RenderMode;Render mode
 ReplayGain_Gain;Replay gain
 ReplayGain_Peak;Replay gain peak
 Resolution;Resolution
+Rotation;Rotation
 s; s
 SamplePeakLevel;Sample peak level
 SamplePeakLevel_Album;Sample peak level (album)
@@ -1163,12 +1193,15 @@ ScreenToCenter;Screen to center
 ScreenToFront;Screen to front
 SDRDefinition;SDR definition
 Season;Season
+Season_Position;Season number
+Season_Position_Total;Count of seasons
 SecondaryAudioLanguage;Secondary Audio Language
 see below;see below
 Send HeaderFile;Please send me the Header file here: http://sourceforge.net/projects/mediainfo/ (Bug section)
 Separator_Columns;columns separator
 Separator_Lines;lines separator
 SeriesTitle;Series Title
+Service;Service
 ServiceChannel;Service channel number
 ServiceKind;Service kind
 ServiceName;Service name
@@ -1196,6 +1229,8 @@ SoundCategory;Sound category
 SoundEngineer;Sound engineer
 Source;Source
 Source_Duration;Source duration
+Source_Duration_FirstFrame;Source duration of first frame
+Source_Duration_LastFrame;Source duration of last frame
 Source_FrameCount;Source frame count
 Source_SamplingCount;Source sample count
 Source_StreamSize;Source stream size
@@ -1262,7 +1297,9 @@ TimeCode_Settings;Time code settings
 TimeCode_Source;Time code source
 TimeCode_Stripped;Time code, stripped
 TimeStamp;Time stamp
+TimeStamp_FirstFrame;Time stamp of first frame
 TimeZone;Timezone
+TimeZones;Timezones
 Title;Title
 Title_More;Title, more info
 Top4ToTop2;Four tops to two tops
@@ -1281,6 +1318,7 @@ TrackFormat;Track format
 TrackIndex;Track index
 TrackUID;Track UID
 transfer_characteristics;Transfer characteristics
+transfer_characteristics_Original;Original transfer characteristics
 Translator;Translator
 Transport;Transport
 Tree;Tree
