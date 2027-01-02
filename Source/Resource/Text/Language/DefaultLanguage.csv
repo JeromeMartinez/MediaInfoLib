@@ -127,7 +127,7 @@
 7.1.2ch;7.1.2
 7.1ch;7.1
 About;About
-About_Hint;How to contact me and find last version
+About_Hint;How to contact me and find the latest version
 Accompaniment;Accompaniment
 AC3_Metadata;AC-3 metadata
 Active_DisplayAspectRatio;Active display aspect ratio
@@ -185,7 +185,7 @@ Balance_FrontBackOverheadFloor;Front/back overhead/floor balance
 BarCode;Bar code
 BaseLayer_ColorRange;Base layer color range
 Basic;Basic
-Basic_Note;Note : for more information about this file, you must select a different view (Sheet, Tree...)
+Basic_Note;Note: for more information about this file, you must select a different view (Sheet, Tree...)
 BedChannelConfiguration;Bed channel configuration
 BedChannelCount;Bed channel count
 BinauralRenderMode;Binaural render mode
@@ -216,7 +216,7 @@ ChannelPositions;Channel positions
 Chapter(s);Chapter(s)
 Chapters;Chapters
 Chapters stream(s);Chapters stream(s)
-Chapters_Codec_List;Chapters Codecs
+Chapters_Codec_List;Chapters codecs
 Chapters_No;No chapters
 ChaptersCount;Count of chapter streams
 CharacterSet;Character set
@@ -297,7 +297,7 @@ CostumeDesigner;Costume designer
 Count;Count
 Country;Country
 Cover;Cover
-Cover_Datas;Cover datas
+Cover_Datas;Cover data
 Cover_Description;Cover description
 Cover_Mime;Cover MIME
 Cover_Type;Cover type
@@ -387,7 +387,7 @@ Family;Family
 Fax;Fax
 File;File
 File size;File size
-File_Append;Append to the existing file (Warning : be careful to have the same parameters)
+File_Append;Append to the existing file (Warning: be careful to have the same parameters)
 File_Created_Date;File creation date
 File_Created_Date_Local;File creation date (local)
 File_Hint;Select a multimedia file to examine
@@ -683,7 +683,7 @@ IdentClockStart;Ident Clock Start
 IFrameInterval;I-Frame interval
 Image;Image
 Image stream(s);Image streams
-Image_Codec_List;Codecs Image
+Image_Codec_List;Image codecs
 ImageCount;Count of image streams
 ImmersiveStereo;Immersive stereo
 Info;Info
@@ -1066,10 +1066,10 @@ OtherIdentifierType;Other Identifier Type
 Output;Output
 Output format;Output format
 OverallBitRate;Overall bit rate
-OverallBitRate_Maximum;Maximum Overall bit rate
-OverallBitRate_Minimum;Minimum Overall bit rate
+OverallBitRate_Maximum;Maximum overall bit rate
+OverallBitRate_Minimum;Minimum overall bit rate
 OverallBitRate_Mode;Overall bit rate mode
-OverallBitRate_Nominal;Nominal Overall bit rate
+OverallBitRate_Nominal;Nominal overall bit rate
 PackageName;Package name
 PackFormat;Pack format
 Part;Part
@@ -1119,7 +1119,7 @@ ProgrammeHasText;Programme Has Text
 ProgrammeTextLanguage;Programme Text Language
 ProgrammeTitle;Programme Title
 Publisher;Publisher
-Purchased_Date;purchased date
+Purchased_Date;Purchased date
 Quote character;Quote character
 RadioStation;Radio station
 Rating;Rating
@@ -1137,7 +1137,7 @@ s; s
 SamplePeakLevel;Sample peak level
 SamplePeakLevel_Album;Sample peak level (album)
 SamplesPerFrame;Samples per frame
-SamplingCount;Samples count
+SamplingCount;Sample count
 SamplingRate;Sampling rate
 Save;Save
 ScanOrder;Scan order
@@ -1155,7 +1155,7 @@ SDRDefinition;SDR definition
 Season;Season
 SecondaryAudioLanguage;Secondary Audio Language
 see below;see below
-Send HeaderFile;Please send me the Header file here : http://sourceforge.net/projects/mediainfo/ (Bug section)
+Send HeaderFile;Please send me the Header file here: http://sourceforge.net/projects/mediainfo/ (Bug section)
 Separator_Columns;columns separator
 Separator_Lines;lines separator
 SeriesTitle;Series Title
@@ -1198,7 +1198,7 @@ StoreMethod_SeparatedFields_1;Separated fields (1 field per block)
 StoreMethod_SeparatedFields_2;Separated fields (2 fields per block)
 Stream;Stream
 Stream_MoreInfo;More information about the stream
-StreamCount;Count of stream of this kind
+StreamCount;Count of streams of this kind
 StreamFormat;Stream format
 StreamID;Stream ID
 streamIdentifier;Stream identifier
@@ -1263,7 +1263,7 @@ TopFrontToBack;Top fronts to back
 TopFrontToFront;Top fronts to front
 TopFrontToSide;Top fronts to side
 Total;Total
-TotalNumberOfParts;Total Number Of Parts
+TotalNumberOfParts;Total number of parts
 TotalProgrammeDuration;Total Programme Duration
 Track;Track name
 Track_Count;Track count
@@ -1321,7 +1321,7 @@ Unknown;Unknown
 Url;Url
 Video;Video
 Video stream(s);Video stream(s)
-Video_Codec_List;Codecs Video
+Video_Codec_List;Video codecs
 Video_Delay;Delay relative to video
 Video_No;No video
 Video0_Delay;Video0 delay
@@ -1330,7 +1330,7 @@ VideoComments;Video Comments
 VideoCount;Count of video streams
 View;View
 View_Hint;Change the means of viewing information
-Warning : more streams in the files;Warning : there are more streams in the files
+Warning : more streams in the files;Warning: there are more streams in the files
 Web;Web
 WebSite_Audio;Go to the web site of this audio codec
 WebSite_Audio_More;Go to the web site (%Url%) to find this audio codec
