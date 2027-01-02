@@ -76,7 +76,6 @@
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
-#include <cwctype>
 #include <new>
 #include <string>
 #include <type_traits>
@@ -3148,11 +3147,29 @@ inline std::string To_Text_Digits(int64u Value, size_t Digits, int8u Radix=10)
 
 //---------------------------------------------------------------------------
 // Lower case and upper case, by wide character if there are characters which are not ASCII
+// The letters are in a table because towlower() and towupper() depend on the locale of the system (e.g. no accented letter in the "C" locale, not the same "i" in Turkish)
 inline std::string Text_Case(const std::string& Text, bool IsUpper)
 {
+    static const struct {int32u First; int32u Last; int32s ToLower;} Ranges[]= //Upper case letters, distance of the lower case letters, which are between the upper case ones if it is 1
+    {
+        {0x0041, 0x005A,    32}, //ASCII
+        {0x00C0, 0x00D6,    32}, {0x00D8, 0x00DE,    32}, {0x0100, 0x012E,     1}, {0x0132, 0x0136,     1}, {0x0139, 0x0147,     1}, {0x014A, 0x0176,     1}, {0x0178, 0x0178,  -121}, {0x0179, 0x017D,     1}, //Latin
+        {0x018F, 0x018F,   202}, {0x01A0, 0x01A0,     1}, {0x01AF, 0x01AF,     1}, {0x01CD, 0x01DB,     1}, {0x01F8, 0x021E,     1}, {0x0222, 0x0232,     1}, {0x1E00, 0x1E94,     1}, {0x1EA0, 0x1EFE,     1},
+        {0x0386, 0x0386,    38}, {0x0388, 0x038A,    37}, {0x038C, 0x038C,    64}, {0x038E, 0x038F,    63}, {0x0391, 0x03A1,    32}, {0x03A3, 0x03AB,    32}, //Greek
+        {0x0400, 0x040F,    80}, {0x0410, 0x042F,    32}, {0x048A, 0x04BE,     1}, {0x04C0, 0x04C0,    15}, {0x04C1, 0x04CD,     1}, {0x04D0, 0x052E,     1}, //Cyrillic
+        {0x0531, 0x0556,    48}, {0x1C90, 0x1CBA, -3008}, {0x1CBD, 0x1CBF, -3008}, {0xFF21, 0xFF3A,    32}, //Armenian, Georgian, full width
+    };
     std::wstring Wide=Variant(Text).To_Unicode();
     for (auto& Character : Wide)
-        Character=(wchar_t)(IsUpper?towupper(Character):towlower(Character));
+        for (const auto& Range : Ranges)
+        {
+            const int32s Upper=(int32s)Character-(IsUpper?Range.ToLower:0);
+            if (Upper>=(int32s)Range.First && Upper<=(int32s)Range.Last && (Range.ToLower!=1 || !((Upper-Range.First)&1)))
+            {
+                Character=(wchar_t)(Upper+(IsUpper?0:Range.ToLower));
+                break;
+            }
+        }
     return Variant(Wide).To_UTF8();
 }
 inline std::string Text_LowerCase(const std::string& Text)

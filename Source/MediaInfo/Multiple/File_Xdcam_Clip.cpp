@@ -84,7 +84,7 @@ bool File_Xdcam_Clip::FileHeader_Begin()
                 if (RelatedFiles_CanBeSearched(File_Name)
                  && FileName::FullName_Get(File_Name).size()>7
                  && !File_Name.compare(File_Name.size()-7, 4, __T("M01."))
-                 && Ztring(File_Name.substr(File_Name.size()-3)).MakeLowerCase()==__T("xml"))
+                 && Text_LowerCase(Ztring(File_Name.substr(File_Name.size()-3)).To_UTF8())=="xml")
                 {
                     Ztring MXF_File=File_Name;
                     MXF_File.resize(MXF_File.size()-7);

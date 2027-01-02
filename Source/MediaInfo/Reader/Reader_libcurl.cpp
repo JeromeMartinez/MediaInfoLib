@@ -167,7 +167,7 @@ namespace Http
                 }
             }
 
-            std::transform(Protocol.begin(), Protocol.end(), Protocol.begin(), ::tolower);
+            Protocol=Text_LowerCase(Protocol);
         }
 
         string ToString()
@@ -457,10 +457,7 @@ static string Reader_libcurl_Origin(const string& Url)
     if (Host_Begin==string::npos)
         return string();
     Host_Begin+=3;
-    string ToReturn=Url.substr(0, Url.find_first_of("/?#", Host_Begin));
-    for (auto& Character : ToReturn)
-        if (Character>='A' && Character<='Z') //Not Text_LowerCase(), which gives an ASCII letter for some other characters
-            Character+='a'-'A';
+    string ToReturn=Text_LowerCase(Url.substr(0, Url.find_first_of("/?#", Host_Begin)));
     const size_t User_End=ToReturn.find('@', Host_Begin);
     if (User_End!=string::npos)
         ToReturn.erase(Host_Begin, User_End+1-Host_Begin);

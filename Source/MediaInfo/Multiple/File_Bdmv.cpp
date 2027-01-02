@@ -472,13 +472,11 @@ static string Bdmv_Decimal_Hexa(int64u Number)
 
 //---------------------------------------------------------------------------
 // The file (name of 10 characters) is in its folder of a Blu-ray disc, else the files of the other folders can not be found from its name
-static bool Bdmv_IsInFolder(const Ztring& File_Name, const Char* Folder)
+static bool Bdmv_IsInFolder(const Ztring& File_Name, const char* Folder)
 {
     if (!RelatedFiles_CanBeSearched(File_Name) || FileName::FullName_Get(File_Name).size()!=10)
         return false;
-    Ztring Name=FileName::FolderName_Get(File_Name);
-    Name.MakeUpperCase();
-    return Name==Folder;
+    return Text_UpperCase(FileName::FolderName_Get(File_Name).To_UTF8())==Folder;
 }
 
 //---------------------------------------------------------------------------
@@ -791,7 +789,7 @@ void File_Bdmv::Clpi_ProgramInfo()
     std::map<int16u, size_t> PIDs_StreamPos;
     if (Config->File_Bdmv_ParseTargetedFile_Get())
     {
-        if (Bdmv_IsInFolder(File_Name, __T("CLIPINF")))
+        if (Bdmv_IsInFolder(File_Name, "CLIPINF"))
         {
             const string file=Variant::From_String(File_Name.substr(File_Name.size()-10, 5));
             string M2TS_File="STREAM";
@@ -1334,7 +1332,7 @@ void File_Bdmv::Mpls_PlayList_PlayItem()
 
     Mpls_PlayList_PlayItem_STN_table();
 
-    if (Clip_Information_file_names.find(Clip_Information_file_name)==Clip_Information_file_names.end() && Bdmv_IsInFolder(File_Name, __T("PLAYLIST")))
+    if (Clip_Information_file_names.find(Clip_Information_file_name)==Clip_Information_file_names.end() && Bdmv_IsInFolder(File_Name, "PLAYLIST"))
     {
         string CLPI_File="CLIPINF";
         CLPI_File+=PathSeparator;
@@ -1543,7 +1541,7 @@ void File_Bdmv::Mpls_PlayList_SubPlayItem(int8u SubPath_type, int16u Pos)
     FILLING_BEGIN();
         if (SubPath_type==8 && Pos!=(int16u)-1) //MVC
         {
-            if (Bdmv_IsInFolder(File_Name, __T("PLAYLIST")))
+            if (Bdmv_IsInFolder(File_Name, "PLAYLIST"))
             {
                 string CLPI_File="CLIPINF";
                 CLPI_File+=PathSeparator;

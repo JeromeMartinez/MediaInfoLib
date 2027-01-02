@@ -46,9 +46,7 @@ static bool P2_Clip_IsInClipFolder(const Ztring& File_Name)
 {
     if (FileName::FullName_Get(File_Name).size()!=10)
         return false;
-    Ztring Folder=FileName::FolderName_Get(File_Name);
-    Folder.MakeUpperCase();
-    return Folder==__T("CLIP");
+    return Text_UpperCase(FileName::FolderName_Get(File_Name).To_UTF8())=="CLIP";
 }
 #endif //defined(MEDIAINFO_REFERENCES_YES) && defined(MEDIAINFO_FILE_YES) && defined(MEDIAINFO_DIRECTORY_YES) && defined(MEDIAINFO_MXF_YES)
 

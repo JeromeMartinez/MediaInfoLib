@@ -1609,10 +1609,7 @@ void File_DcpCpl::Conformance_Composition(const XMLElement* Root, const char* Na
                 Warnings_Core.Add(conformance::DcpCpl_ApplicationIdentification_NotExpectedSmpte, {{"actual", Id}});
             else
             {
-                auto Id_Lower=Id;
-                for (auto& Char : Id_Lower)
-                    Char=(char)tolower((unsigned char)Char);
-                if (Id_Lower.find("smpte")!=string::npos)
+                if (Text_LowerCase(Id).find("smpte")!=string::npos)
                     Warnings_Core.Add(conformance::DcpCpl_ApplicationIdentification_NotExpectedSmpteMisspelled, {{"actual", Id}});
                 else
                     Infos_Core.Add(conformance::DcpCpl_ApplicationIdentification_NotExpected, {{"actual", Id}});
@@ -1891,7 +1888,7 @@ void File_DcpCpl::Conformance_OutputProfileList(const XMLElement* Root, const ch
         const auto List=Dir::GetAllFileNames(ZenLib::FileName(File_Name).Path_Get(), Dir::Include_Files);
         for (const auto& Name : List)
         {
-            if (Cpl_IsFound || Name==File_Name || Name.size()<4 || Ztring(Name.substr(Name.size()-4)).MakeLowerCase()!=__T(".xml") || File::Size_Get(Name)>0x1000000)
+            if (Cpl_IsFound || Name==File_Name || Name.size()<4 || Text_LowerCase(Ztring(Name.substr(Name.size()-4)).To_UTF8())!=".xml" || File::Size_Get(Name)>0x1000000)
                 continue;
             XMLDocument Document;
             if (Document.LoadFile(Name.To_Local().c_str())!=XML_SUCCESS)

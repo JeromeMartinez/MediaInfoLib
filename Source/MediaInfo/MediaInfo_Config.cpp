@@ -4528,7 +4528,7 @@ static string UsacProfile_Name(int8u AudioProfileLevelIndication)
 }
 static string Profile_Normalize(string Name) //Case, hyphens and underscores are ignored
 {
-    transform(Name.begin(), Name.end(), Name.begin(), [](unsigned char c) { return toupper(c); });
+    Name=Text_UpperCase(Name);
     Name.erase(remove_if(Name.begin(), Name.end(), [](char c) { return c == '-' || c == '_'; }), Name.end());
     return Name;
 }

@@ -591,17 +591,18 @@ void File__Analyze::Attachment(const char* MuxingMode, const std::string& Descri
         return;
     }
 
-    auto containsWord = [](const std::string& text, const std::string& word) {
+    auto isLetter = [](char c) { return c >= 'a' && c <= 'z'; }; // The text is in lower case
+    auto containsWord = [&](const std::string& text, const std::string& word) {
         auto pos = text.find(word);
         while (pos != std::string::npos)
         {
             bool leftOk =
                 (pos == 0) ||
-                !std::isalpha(static_cast<unsigned char>(text[pos - 1]));
+                !isLetter(text[pos - 1]);
 
             bool rightOk =
                 (pos + word.size() >= text.size()) ||
-                !std::isalpha(static_cast<unsigned char>(text[pos + word.size()]));
+                !isLetter(text[pos + word.size()]);
             if (leftOk && rightOk)
                 return true;
 

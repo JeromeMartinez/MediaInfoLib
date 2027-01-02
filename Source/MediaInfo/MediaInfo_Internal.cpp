@@ -1357,8 +1357,7 @@ void MediaInfo_Internal::Entry()
                 {
                     FileName Test(Config.File_Names[0]);
                     const FileName Main_Name(Test.FullName_Get());
-                    Ztring FileExtension=Main_Name.Extension_Get();
-                    FileExtension.MakeLowerCase();
+                    const Ztring FileExtension=Variant(Text_LowerCase(Main_Name.Extension_Get().To_UTF8())).To_Ztring();
 
                     //Names as in a DXW file next to the file, from its folder
                     static const Char* const SideCar_Extensions[]={__T("cap"), __T("dfxp"), __T("sami"), __T("sc2"), __T("scc"), __T("smi"), __T("srt"), __T("stl"), __T("ttml"), __T("ssa"), __T("ass"), __T("vtt")};

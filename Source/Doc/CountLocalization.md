@@ -15,6 +15,10 @@ is in the field with the same name followed by `/String`, used by the text outpu
 In the parsers, `Fill_Measure` (number with a unit), `Fill_Decimal` (decimal number
 without unit) and `Fill_Localized` (other texts) fill both fields.
 
+The locale of the system has no effect either: numbers are read with `Variant` and
+letters are changed with `Text_LowerCase` and `Text_UpperCase`, not with functions
+such as `strtod` and `tolower`, which depend on it.
+
 ## Catalog rule metadata
 
 MediaInfo catalogs define rules in the metadata rows below. For example, English:

@@ -717,14 +717,10 @@ static bool Mpeg_Psi_IsInSsifFolder(const Ztring& File_Name)
 {
     if (!RelatedFiles_CanBeSearched(File_Name))
         return false;
-    static const Char* const Folders[]={__T("SSIF"), __T("STREAM"), __T("BDMV")};
+    static const char* const Folders[]={"SSIF", "STREAM", "BDMV"};
     for (size_t Levels_Up=0; Levels_Up<sizeof(Folders)/sizeof(*Folders); Levels_Up++)
-    {
-        Ztring Folder=FileName::FolderName_Get(File_Name, Levels_Up);
-        Folder.MakeUpperCase();
-        if (Folder!=Folders[Levels_Up])
+        if (Text_UpperCase(FileName::FolderName_Get(File_Name, Levels_Up).To_UTF8())!=Folders[Levels_Up])
             return false;
-    }
     return true;
 }
 #endif //defined(MEDIAINFO_DIRECTORY_YES)

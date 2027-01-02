@@ -7,6 +7,7 @@
 #include "MediaInfo/MediaInfo.h"
 #include "MediaInfo/MediaInfo_Config.h"
 #include "MediaInfo/CountPlural.h"
+#include "MediaInfo/Variant.h"
 #include "ZenLib/ZtringListList.h"
 #include <algorithm>
 #include <clocale>
@@ -930,6 +931,20 @@ void RawFieldsPerSystem()
     }
 }
 
+void Letters()
+{
+    // The locale of the system is not used, neither for accented letters nor for the "i" which is not the same in Turkish
+    for (size_t I=0; I<=sizeof(SystemLocales)/sizeof(*SystemLocales); ++I)
+    {
+        if (I && !std::setlocale(LC_ALL, SystemLocales[I-1]))
+            continue; // Not installed
+        Equal("text in lower case", Utf8(Text_LowerCase("TITLE I \xC3\x89\xC4\x8C\xC5\xB8 \xCE\xA9 \xD0\x94\xD0\x81 \xE1\xBA\xBE")), Utf8("title i \xC3\xA9\xC4\x8D\xC3\xBF \xCF\x89 \xD0\xB4\xD1\x91 \xE1\xBA\xBF"));
+        Equal("text in upper case", Utf8(Text_UpperCase("title i \xC3\xA9\xC4\x8D\xC3\xBF \xCF\x89 \xD0\xB4\xD1\x91 \xE1\xBA\xBF")), Utf8("TITLE I \xC3\x89\xC4\x8C\xC5\xB8 \xCE\xA9 \xD0\x94\xD0\x81 \xE1\xBA\xBE"));
+        Equal("letters without another case", Utf8(Text_UpperCase("\xC3\x97\xC3\x9F\xC4\xB1\xC3\xB7")), Utf8("\xC3\x97\xC3\x9F\xC4\xB1\xC3\xB7"));
+        std::setlocale(LC_ALL, "C");
+    }
+}
+
 // Raw value the same whatever is the language and in JSON, its text in the language only in the text output
 struct LocalizedField { stream_t Kind; const Char* Name; const Char* Raw; const Char* Text; };
 template<size_t Size>
@@ -1053,6 +1068,7 @@ int main(int Argc, char** Argv)
     FallbackAndArguments(Cs);
     RawFieldsPerLanguage(Argv[1]);
     RawFieldsPerSystem();
+    Letters();
     MediaIntegration(Cs);
     std::cout << (Failures ? "FAIL: " : "PASS: ") << Checks << " assertions, " << Failures << " failures\n";
     return Failures ? 1 : 0;
