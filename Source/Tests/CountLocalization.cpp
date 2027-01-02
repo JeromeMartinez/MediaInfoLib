@@ -981,6 +981,27 @@ void LocalizedFields(const char* Format, const std::vector<int8u>& Bytes, const 
     }
 }
 
+void ParameterList(const Ztring& Cs)
+{
+    // The list of the fields is in English and the language in use is not changed
+    static const Char* const Options[]={__T("Info_Parameters"), __T("Info_Parameters_CSV")};
+    for (size_t I=0; I<sizeof(Options)/sizeof(*Options); ++I)
+    {
+        Load(__T(""));
+        const Ztring English=MediaInfo::Option_Static(Options[I]);
+        Load(Cs);
+        MediaInfo Info;
+        Open(Info, Wave());
+        const Ztring Text=Info.Inform();
+        Equal("list of the fields in English", MediaInfo::Option_Static(Options[I]), English);
+        Equal("same language after the list of the fields", Info.Inform(), Text);
+        Info.Close();
+        Open(Info, Wave());
+        Equal("same language for the file opened after the list of the fields", Info.Inform(), Text);
+    }
+    Load(__T(""));
+}
+
 void Summaries(const Ztring& Cs)
 {
     // The counts have their unit in the language in the summaries, they are numbers in the other outputs
@@ -1112,6 +1133,7 @@ int main(int Argc, char** Argv)
     RawFieldsPerLanguage(Argv[1]);
     RawFieldsPerSystem();
     Letters();
+    ParameterList(Cs);
     Summaries(Cs);
     MediaIntegration(Cs);
     std::cout << (Failures ? "FAIL: " : "PASS: ") << Checks << " assertions, " << Failures << " failures\n";

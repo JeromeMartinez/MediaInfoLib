@@ -3686,25 +3686,24 @@ static std::string Info_Read(const text_table& Fields, const char* Name, size_t 
 text_table MediaInfo_Config::Info_Parameters_Get (bool Complete)
 {
     text_table ToReturn;
-    {
-    CriticalSectionLocker CSL(CS);
 
-    //Loading all
-    MediaInfo_Config_General(Info[Stream_General]);
-    MediaInfo_Config_Video(Info[Stream_Video]);
-    MediaInfo_Config_Audio(Info[Stream_Audio]);
-    MediaInfo_Config_Text(Info[Stream_Text]);
-    MediaInfo_Config_Other(Info[Stream_Other]);
-    MediaInfo_Config_Image(Info[Stream_Image]);
-    MediaInfo_Config_Menu(Info[Stream_Menu]);
+    //Loading all, in other tables than Info because it has the names in the language and the hidden fields
+    text_table Tables[Stream_Max];
+    MediaInfo_Config_General(Tables[Stream_General]);
+    MediaInfo_Config_Video(Tables[Stream_Video]);
+    MediaInfo_Config_Audio(Tables[Stream_Audio]);
+    MediaInfo_Config_Text(Tables[Stream_Text]);
+    MediaInfo_Config_Other(Tables[Stream_Other]);
+    MediaInfo_Config_Image(Tables[Stream_Image]);
+    MediaInfo_Config_Menu(Tables[Stream_Menu]);
 
     //Building
     for (size_t StreamKind=0; StreamKind<Stream_Max; StreamKind++)
     {
         if (StreamKind)
             ToReturn.emplace_back(); //Separation of the kinds of stream
-        ToReturn.push_back({Info_Read(Info[StreamKind], "StreamKind", Info_Text)});
-        for (const auto& Field : Info[StreamKind])
+        ToReturn.push_back({Info_Read(Tables[StreamKind], "StreamKind", Info_Text)});
+        for (const auto& Field : Tables[StreamKind])
             if (!Field.empty() && !Field[Info_Name].empty())
             {
                 if (Complete)
@@ -3713,10 +3712,6 @@ text_table MediaInfo_Config::Info_Parameters_Get (bool Complete)
                     ToReturn.push_back({Field[Info_Name], Info_Info<Field.size()?Field[Info_Info]:std::string()});
             }
     }
-    }
-
-    //Reset of language file
-    Language_Set(text_table()); //TODO: it is reseted to English, it should actually not modify the language config (MediaInfo_Config_xxx() modifies the language config)
 
     return ToReturn;
 }
