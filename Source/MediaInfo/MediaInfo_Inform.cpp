@@ -592,9 +592,11 @@ string MediaInfo_Internal::Inform()
         CSV=true;
     #endif //defined(MEDIAINFO_CSV_YES)
 
+    const string lang=MediaInfoLib::Config.Language_Get("  Language_ISO639");
+    const bool IsRtl=lang=="ar" || lang=="fa" || lang=="he"; //Written from right to left
     if (HTML)
         Retour+="<!DOCTYPE html>\n"
-            "<html lang=\"" + MediaInfoLib::Config.Language_Get("  Language_ISO639") + "\">\n"
+            "<html lang=\"" + lang + (IsRtl?"\" dir=\"rtl\">\n":"\">\n") +
             "  <head>\n"
             "    <meta charset=\"utf-8\">\n"
             "    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
@@ -630,6 +632,8 @@ string MediaInfo_Internal::Inform()
             "        max-height: 90vh;\n"
             "        cursor: pointer;\n"
             "      }\n";
+    if (HTML && IsRtl)
+        Retour+="      td, td div { unicode-bidi: plaintext; text-align: right; }\n"; //Each value in its own direction, e.g. "44.1 kHz" and "-6.50 dB"
     #if defined(MEDIAINFO_EBUQC_YES)
     if (HTML && MediaInfoLib::Config.Conformance_EbuQcCards_Get())
         Retour+=Export_EbuQc::Html_Style();
