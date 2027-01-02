@@ -710,7 +710,7 @@ void MediaInfo_Config_DefaultLanguage (InfoTable &Info)
     "Hint;Hint\n"
     "HomeTheaterAvr;Home theater AVR\n"
     "How many audio streams?;How many audio streams?\n"
-    "How many chapters streams?;How many chapters streams?\n"
+    "How many other streams?;How many other streams?\n"
     "How many text streams?;How many text streams?\n"
     "How many video streams?;How many video streams?\n"
     "HTML;HTML\n"
