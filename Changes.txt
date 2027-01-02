@@ -7,6 +7,7 @@ No break in binary compatibily (no crash), but some details.
 - Language: Genre, Cover_Type, Rating, MuxingMode (video), the lists of languages (e.g. Audio_Language_List), the presentations and groups of AC-4, the titles and signal groups of MPEG-H are always in English, the text in the language is in the "/String" version
 - Language: the texts of the camera settings (e.g. ShutterSpeed_Time_String), of the guard bands of Dolby E, of the ambient viewing environment, and of the density and bit rate mode of images are no more in the XML and JSON outputs, their raw value is
 - Language: typos fixed in the English names of some fields of the text output (e.g. "Maximum overall bit rate" instead of "Maximum Overall bit rate", "Art director" instead of "ArtDirector")
+- Conformance: ConformanceErrors and ConformanceWarnings are always the count of items, no more "Yes" if the file extension is not expected or if the ID of a MP4 track is not unique
 
 26.10 --> 26.12
 ---------------

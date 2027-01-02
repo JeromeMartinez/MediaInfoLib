@@ -6015,7 +6015,6 @@ void File__Analyze::Fill_Conformance(const conformance_errors& Errors, const str
 #endif
 
 //---------------------------------------------------------------------------
-#if MEDIAINFO_CONFORMANCE
 void File__Analyze::Fill_Conformance_Text(stream_t StreamKind, size_t StreamPos, const string& Field, const string& Text, const string& Data, bool ReplaceYes)
 {
     //Parent fields, after the "Conformance<Level>" one
@@ -6033,29 +6032,36 @@ void File__Analyze::Fill_Conformance_Text(stream_t StreamKind, size_t StreamPos,
     if (ReplaceYes && Retrieve_Value(StreamKind, StreamPos, Field.c_str()) == "Yes") {
         Clear(StreamKind, StreamPos, Field.c_str());
     }
-    const auto IsNew = Retrieve_IsEmpty(StreamKind, StreamPos, Field.c_str());
+    #if MEDIAINFO_CONFORMANCE
+        const auto IsNew = Retrieve_IsEmpty(StreamKind, StreamPos, Field.c_str());
+    #endif //MEDIAINFO_CONFORMANCE
     Fill(StreamKind, StreamPos, Field.c_str(), Text);
-    if (!Data.empty()) {
-        Fill_SetConformance(StreamKind, StreamPos, Field.c_str(), Data, IsNew);
-    }
+    #if MEDIAINFO_CONFORMANCE
+        if (!Data.empty()) {
+            Fill_SetConformance(StreamKind, StreamPos, Field.c_str(), Data, IsNew);
+        }
+    #endif //MEDIAINFO_CONFORMANCE
 }
-#endif //MEDIAINFO_CONFORMANCE
 
 //---------------------------------------------------------------------------
-void File__Analyze::Fill_Conformance_Field(stream_t StreamKind, size_t StreamPos, conformance::id Id, const conformance::args& Args, bool Replace)
+void File__Analyze::Fill_Conformance_Field(stream_t StreamKind, size_t StreamPos, conformance::id Id, const conformance::args& Args)
 {
     const auto& Message = conformance::Message_Get(Id);
-    const auto Field = string("Conformance") + Conformance_Type_String[Message.Level] + ' ' + conformance::Field_Get(Id, Args);
+    const auto Level = string("Conformance") + Conformance_Type_String[Message.Level];
+    const auto Field = Level + ' ' + conformance::Field_Get(Id, Args);
     const auto Text = conformance::Text_Get(Id, Args);
-    #if MEDIAINFO_CONFORMANCE
-        const auto IsNew = Replace || Retrieve_IsEmpty(StreamKind, StreamPos, Field.c_str());
-    #endif //MEDIAINFO_CONFORMANCE
-    Fill(StreamKind, StreamPos, Field.c_str(), Text, true, Replace);
+    if (Retrieve_Value(StreamKind, StreamPos, Field.c_str()).To_UTF8().find(Text) != string::npos) {
+        return; // Already there, e.g. found again in the next frame
+    }
+
+    Fill(StreamKind, StreamPos, Level.c_str(), Retrieve_Value(StreamKind, StreamPos, Level.c_str()).To_int64u() + 1, 10, true); // Added to the count of the items already in the stream
+    string Data_Serialized;
     #if MEDIAINFO_CONFORMANCE
         conformance::data Data;
         conformance::Data_Set(Data, Id, Args);
-        Fill_SetConformance(StreamKind, StreamPos, Field.c_str(), conformance::Data_Serialize(Data), IsNew);
+        Data_Serialized = conformance::Data_Serialize(Data);
     #endif //MEDIAINFO_CONFORMANCE
+    Fill_Conformance_Text(StreamKind, StreamPos, Field, Text, Data_Serialized);
 }
 
 //---------------------------------------------------------------------------

@@ -3237,8 +3237,7 @@ void File__Analyze::Streams_Finish_StreamOnly_General(size_t StreamPos)
     const auto& FileExtension_Invalid = Retrieve_Value(Stream_General, StreamPos, "FileExtension_Invalid").To_UTF8();
     if (!FileExtension_Invalid.empty()) {
         Fill_SetOptions(Stream_General, StreamPos, "FileExtension_Invalid", "N NT"); //The expected extensions are in the conformance warning
-        Fill(Stream_General, StreamPos, "ConformanceWarnings", "Yes", Unlimited, true, true);
-        Fill_Conformance_Field(Stream_General, StreamPos, conformance::General_FileExtension_NotExpected, {{"actual", Retrieve_Value(Stream_General, StreamPos, General_FileExtension).To_UTF8()}, {"expected", FileExtension_Invalid}}, true);
+        Fill_Conformance_Field(Stream_General, StreamPos, conformance::General_FileExtension_NotExpected, {{"actual", Retrieve_Value(Stream_General, StreamPos, General_FileExtension).To_UTF8()}, {"expected", FileExtension_Invalid}});
     }
 
     //Audio_Channels_Total
