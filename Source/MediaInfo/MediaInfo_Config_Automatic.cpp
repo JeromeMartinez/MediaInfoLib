@@ -53,6 +53,10 @@ void MediaInfo_Config_DefaultLanguage (InfoTable &Info)
     " chapters stream2; chapters streams\n"
     " character1; character\n"
     " character2; characters\n"
+    " conformance error1; conformance error\n"
+    " conformance error2; conformance errors\n"
+    " conformance warning1; conformance warning\n"
+    " conformance warning2; conformance warnings\n"
     " day1; day\n"
     " day2; days\n"
     " dB0;0 dB\n"
@@ -123,12 +127,18 @@ void MediaInfo_Config_DefaultLanguage (InfoTable &Info)
     " object2; objects\n"
     " pixel1; pixel\n"
     " pixel2; pixels\n"
+    " presentation1; presentation\n"
+    " presentation2; presentations\n"
+    " programme1; programme\n"
+    " programme2; programmes\n"
     " second1; second\n"
     " second2; seconds\n"
     " slice per frame1; slice per frame\n"
     " slice per frame2; slices per frame\n"
     " star1; star\n"
     " star2; stars\n"
+    " substream1; substream\n"
+    " substream2; substreams\n"
     " text stream1; text stream\n"
     " text stream2; text streams\n"
     " video frames1; video frame\n"
@@ -7263,12 +7273,12 @@ void MediaInfo_Config_Company (InfoTable &Info)
 void MediaInfo_Config_Summary (text_table &Info)
 {
     InfoTable_Write(Info,
-    "General;[%Format/String%][ (%Format_Profile%)][ (%Format_Commercial_IfAny%)]$if(%Format/String%,$: $)%FileSize/String%[, %Duration/String%]$if(%ConformanceErrors%, \\(%ConformanceErrors% conformance errors\\))$if(%ConformanceWarnings%, \\(%ConformanceWarnings% conformance warnings\\))\n"
-    "Video;[%Language/String%, ][%BitRate/String%$if(%BitRate_Nominal/String%, \\(%BitRate_Nominal/String%\\)), ][%Width%*][%Height%][ (%DisplayAspectRatio/String%), ][$at$ %FrameRate/String%, ][%Format/String%][ (%CodecID/Hint%)][ (%Standard%)]$if(%MuxingMode/String%, \\(%MuxingMode/String%\\))$if(%Format_Version%, \\(%Format_Version%\\))$if(%Format_Profile%, \\(%Format_Profile%\\))$if(%Format_Settings%, \\(%Format_Settings%\\))[ (%Format_Commercial_IfAny%)][, %HDR_Format_Commercial%]$if(%ConformanceErrors%, \\(%ConformanceErrors% conformance errors\\))$if(%ConformanceWarnings%, \\(%ConformanceWarnings% conformance warnings\\))\n"
-    "Audio;[%Language/String%, ][%BitRate/String%$if(%BitRate_Nominal/String%, \\(%BitRate_Nominal/String%\\)), ][%SamplingRate/String%, ][%BitDepth/String%, ][%Channel(s)_Original/String%  / ][%Channel(s)/String%, ][%Format/String%][ (%CodecID/Hint%)]$if(%MuxingMode%, \\(%MuxingMode%\\))$if(%Format_Version%, \\(%Format_Version%\\))$if(%Format_Profile%, \\(%Format_Profile%\\))$if(%Format_Settings%, \\(%Format_Settings%\\))[ (%Format_Commercial_IfAny%)][, %NumberOfProgrammes% programmes][, %NumberOfObjects% objects][, %NumberOfPresentations% presentations][, %NumberOfSubstreams% substreams][ (%AdmProfile_Format% ADM profile)]$if(%ConformanceErrors%, \\(%ConformanceErrors% conformance errors\\))$if(%ConformanceWarnings%, \\(%ConformanceWarnings% conformance warnings\\))\n"
-    "Text;[%Language/String%, ][%Format/String%][ (%Format_Commercial_IfAny%)]$if(%MuxingMode%, \\(%MuxingMode%\\))$if(%ConformanceErrors%, \\(%ConformanceErrors% conformance errors\\))$if(%ConformanceWarnings%, \\(%ConformanceWarnings% conformance warnings\\))\n"
-    "Image;[%Language/String%, ][%Width%*][%Height%][ (%DisplayAspectRatio/String%)][, %Format/String%]$if(%ConformanceErrors%, \\(%ConformanceErrors% conformance errors\\))$if(%ConformanceWarnings%, \\(%ConformanceWarnings% conformance warnings\\))\n"
-    "Chapters;[%Language/String%, ]%Total% chapters[, %Format/String%][ (%Format_Commercial_IfAny%)]$if(%ConformanceErrors%, \\(%ConformanceErrors% conformance errors\\))$if(%ConformanceWarnings%, \\(%ConformanceWarnings% conformance warnings\\))\n"
+    "General;[%Format/String%][ (%Format_Profile%)][ (%Format_Commercial_IfAny%)]$if(%Format/String%,$: $)%FileSize/String%[, %Duration/String%]$if(%ConformanceErrors/String%, \\(%ConformanceErrors/String%\\))$if(%ConformanceWarnings/String%, \\(%ConformanceWarnings/String%\\))\n"
+    "Video;[%Language/String%, ][%BitRate/String%$if(%BitRate_Nominal/String%, \\(%BitRate_Nominal/String%\\)), ][%Width%*][%Height%][ (%DisplayAspectRatio/String%), ][$at$ %FrameRate/String%, ][%Format/String%][ (%CodecID/Hint%)][ (%Standard%)]$if(%MuxingMode/String%, \\(%MuxingMode/String%\\))$if(%Format_Version%, \\(%Format_Version%\\))$if(%Format_Profile%, \\(%Format_Profile%\\))$if(%Format_Settings%, \\(%Format_Settings%\\))[ (%Format_Commercial_IfAny%)][, %HDR_Format_Commercial%]$if(%ConformanceErrors/String%, \\(%ConformanceErrors/String%\\))$if(%ConformanceWarnings/String%, \\(%ConformanceWarnings/String%\\))\n"
+    "Audio;[%Language/String%, ][%BitRate/String%$if(%BitRate_Nominal/String%, \\(%BitRate_Nominal/String%\\)), ][%SamplingRate/String%, ][%BitDepth/String%, ][%Channel(s)_Original/String%  / ][%Channel(s)/String%, ][%Format/String%][ (%CodecID/Hint%)]$if(%MuxingMode%, \\(%MuxingMode%\\))$if(%Format_Version%, \\(%Format_Version%\\))$if(%Format_Profile%, \\(%Format_Profile%\\))$if(%Format_Settings%, \\(%Format_Settings%\\))[ (%Format_Commercial_IfAny%)][, %NumberOfProgrammes/String%][, %NumberOfObjects/String%][, %NumberOfPresentations/String%][, %NumberOfSubstreams/String%][ ($AdmProfile$$: $%AdmProfile_Format%)]$if(%ConformanceErrors/String%, \\(%ConformanceErrors/String%\\))$if(%ConformanceWarnings/String%, \\(%ConformanceWarnings/String%\\))\n"
+    "Text;[%Language/String%, ][%Format/String%][ (%Format_Commercial_IfAny%)]$if(%MuxingMode%, \\(%MuxingMode%\\))$if(%ConformanceErrors/String%, \\(%ConformanceErrors/String%\\))$if(%ConformanceWarnings/String%, \\(%ConformanceWarnings/String%\\))\n"
+    "Image;[%Language/String%, ][%Width%*][%Height%][ (%DisplayAspectRatio/String%)][, %Format/String%]$if(%ConformanceErrors/String%, \\(%ConformanceErrors/String%\\))$if(%ConformanceWarnings/String%, \\(%ConformanceWarnings/String%\\))\n"
+    "Chapters;[%Language/String%, ]%Total% chapters[, %Format/String%][ (%Format_Commercial_IfAny%)]$if(%ConformanceErrors/String%, \\(%ConformanceErrors/String%\\))$if(%ConformanceWarnings/String%, \\(%ConformanceWarnings/String%\\))\n"
     );
 }
 

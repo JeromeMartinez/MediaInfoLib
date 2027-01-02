@@ -5850,6 +5850,27 @@ void File__Analyze::Streams_Finish_HumanReadable_PerStream(stream_t StreamKind, 
         Fill(StreamKind, StreamPos, "Rating/String", Rating_String(Value), true);
     }
 
+    //Counts of items, for the summaries
+    static const char* const Counts[][2]=
+    {
+        {"ConformanceErrors", " conformance error"},
+        {"ConformanceWarnings", " conformance warning"},
+        {"NumberOfObjects", " object"},
+        {"NumberOfPresentations", " presentation"},
+        {"NumberOfProgrammes", " programme"},
+        {"NumberOfSubstreams", " substream"},
+    };
+    for (const auto& Count : Counts)
+    {
+        if (ParameterName!=Count[0] || Value.empty())
+            continue;
+        const string Name=ParameterName+"/String";
+        const bool IsNew=Retrieve_IsEmpty(StreamKind, StreamPos, Name.c_str());
+        Fill(StreamKind, StreamPos, Name.c_str(), MediaInfoLib::Config.Language_Get(Value, Count[1]), true);
+        if (IsNew)
+            Fill_SetOptions(StreamKind, StreamPos, Name.c_str(), "N NTN"); //The name of the field in the text output already tells what is counted
+    }
+
     //Decimal numbers without measure in the table
     if ((StreamKind==Stream_General && Parameter==General_Album_ReplayGain_Peak)
      || (StreamKind==Stream_Video && (Parameter==Video_Bits__Pixel_Frame_

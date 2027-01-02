@@ -863,6 +863,18 @@ std::vector<int8u> Adm()
     return std::vector<int8u>(Text.begin(), Text.end());
 }
 
+// 1 presentation of 2 substreams in IAMF, without object
+std::vector<int8u> Iamf()
+{
+    const auto Obu=[](unsigned Type, const std::string& Value) { return Be(Type<<3, 1)+Be(Value.size(), 1)+Value; };
+    const std::string Gain=Be(0x80, 3)+Be(0, 2);
+    const std::string File=Obu(0x1F, "iamf"+Be(0, 2))
+                          +Obu(0x00, Be(0, 1)+"ipcm"+Be(0x8008, 2)+Be(0, 2)+Be(16, 2)+Be(48000, 4)) // Frames of 1024 samples of 16 bits
+                          +Obu(0x01, Be(0x01000002, 4)+Be(0x00010020, 4)+Be(0x100200, 3)) // Channels
+                          +Obu(0x02, Be(0x0101, 4)+Be(0x010000, 3)+Gain+Gain+Be(0x0180, 2)+Be(0, 5));
+    return std::vector<int8u>(File.begin(), File.end());
+}
+
 void Open(MediaInfo& Info, const std::vector<int8u>& Bytes)
 {
     Info.Open_Buffer_Init(Bytes.size());
@@ -891,7 +903,7 @@ std::map<Ztring, Ztring> RawFields(const std::vector<int8u>& Bytes)
 void RawFieldsPerLanguage(const std::string& Directory)
 {
     static const char* Locales[]={"ar", "cs", "fr", "ja", "ru", "zh-CN"};
-    const std::vector<int8u> Files[]={Wave(), Ttml(), Tiff(), Mxf(), Png(), Mp4()};
+    const std::vector<int8u> Files[]={Wave(), Ttml(), Tiff(), Mxf(), Png(), Mp4(), Iamf()};
     for (size_t File=0; File<sizeof(Files)/sizeof(*Files); ++File)
     {
         Load(__T(""));
@@ -967,6 +979,37 @@ void LocalizedFields(const char* Format, const std::vector<int8u>& Bytes, const 
         Check((Label+" in the language not in JSON").c_str(), Json.find(JsonName+__T("_String"))==Ztring::npos);
         Check((Label+" in the language in the text output").c_str(), InLanguage.empty() || Text.find(__T(": ")+InLanguage)!=Ztring::npos);
     }
+}
+
+void Summaries(const Ztring& Cs)
+{
+    // The counts have their unit in the language in the summaries, they are numbers in the other outputs
+    MediaInfo Info;
+    Load(With(With(With(With(Cs, __T(" presentation.other;{count} P")), __T(" substream.other;{count} S")), __T(" conformance warning.other;{count} W")), __T("AdmProfile;A")));
+    Open(Info, Iamf());
+    Equal("raw count of presentations", Info.Get(Stream_Audio, 0, __T("NumberOfPresentations")), __T("1"));
+    Equal("count of presentations in the language", Info.Get(Stream_Audio, 0, __T("NumberOfPresentations/String")), __T("1 P"));
+    Equal("count of substreams in the language", Info.Get(Stream_Audio, 0, __T("NumberOfSubstreams/String")), __T("2 S"));
+    Info.Option(__T("Inform"), __T("JSON"));
+    Check("only raw counts in JSON", Info.Inform().find(__T("\"NumberOfPresentations\":\"1\",\"NumberOfSubstreams\":\"2\",\"NumberOfObjects\":\"0\"}"))!=Ztring::npos);
+    Info.Option(__T("Inform"), __T(""));
+    Check("only numbers in the text output", Info.Inform().find(__T(": 1 P"))==Ztring::npos);
+    Info.Option(__T("Inform"), __T("Summary"));
+    Check("counts in the summary of an audio stream", Info.Get(Stream_Audio, 0, __T("Inform")).find(__T(", 1 P, 2 S"))!=Ztring::npos);
+    Info.Close();
+    const std::string Adm="<audioFormatExtended version=\"ITU-R_BS.2076-2\"><profileList><profile profileName=\"P\" profileVersion=\"1\" profileLevel=\"1\">P</profile></profileList></audioFormatExtended>";
+    Open(Info, std::vector<int8u>(Adm.begin(), Adm.end()));
+    Check("ADM profile in the summary of an audio stream", Info.Get(Stream_Audio, 0, __T("Inform")).find(__T(" (A: P)"))!=Ztring::npos);
+    Info.Close();
+    Info.Option(__T("File_FileName"), __T("Image.wav"));
+    Open(Info, Tiff());
+    Equal("count of conformance warnings", Info.Get(Stream_General, 0, __T("ConformanceWarnings")), __T("1"));
+    Check("count of conformance warnings in the summary of the file", Info.Get(Stream_General, 0, __T("Inform")).find(__T(" (1 W)"))!=Ztring::npos);
+    Info.Close();
+    Load(__T(""));
+    Open(Info, Tiff());
+    Check("count of conformance warnings in the English summary", Info.Get(Stream_General, 0, __T("Inform")).find(__T(" (1 conformance warning)"))!=Ztring::npos);
+    Info.Option(__T("Inform"), __T(""));
 }
 
 void MediaIntegration(const Ztring& Cs)
@@ -1069,6 +1112,7 @@ int main(int Argc, char** Argv)
     RawFieldsPerLanguage(Argv[1]);
     RawFieldsPerSystem();
     Letters();
+    Summaries(Cs);
     MediaIntegration(Cs);
     std::cout << (Failures ? "FAIL: " : "PASS: ") << Checks << " assertions, " << Failures << " failures\n";
     return Failures ? 1 : 0;

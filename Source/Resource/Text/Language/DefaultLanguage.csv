@@ -27,6 +27,10 @@
  chapters stream2; chapters streams
  character1; character
  character2; characters
+ conformance error1; conformance error
+ conformance error2; conformance errors
+ conformance warning1; conformance warning
+ conformance warning2; conformance warnings
  day1; day
  day2; days
  dB0;0 dB
@@ -97,12 +101,18 @@
  object2; objects
  pixel1; pixel
  pixel2; pixels
+ presentation1; presentation
+ presentation2; presentations
+ programme1; programme
+ programme2; programmes
  second1; second
  second2; seconds
  slice per frame1; slice per frame
  slice per frame2; slices per frame
  star1; star
  star2; stars
+ substream1; substream
+ substream2; substreams
  text stream1; text stream
  text stream2; text streams
  video frames1; video frame
